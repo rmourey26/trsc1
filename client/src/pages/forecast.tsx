@@ -9,29 +9,26 @@ type ForecastPeriod = "30" | "60" | "90";
 export default function Forecast() {
   const [period, setPeriod] = useState<ForecastPeriod>("30");
 
-  const { data: forecastData, isLoading } = useQuery({
+  const { data: forecastData, isLoading } = useQuery<{
+    period: number;
+    currentBalance: string;
+    projectedBalance: string;
+    balanceChange: string;
+    confidence: number;
+    avgDailyIncome: string;
+    avgDailyExpense: string;
+    avgDailyNet: string;
+    forecastPoints: Array<{ day: number; balance: number; date: string }>;
+  }>({
     queryKey: ["/api/forecast", period],
   });
 
-  // Generate mock forecast data for visualization
-  const generateForecastData = () => {
-    const days = parseInt(period);
-    const data = [];
-    let balance = 5000;
-    
-    for (let i = 0; i <= days; i += days / 10) {
-      const variance = Math.random() * 500 - 250;
-      balance += variance;
-      data.push({
-        day: `Day ${Math.floor(i)}`,
-        balance: Math.max(balance, 1000),
-        predicted: Math.max(balance + (Math.random() * 300 - 150), 1000),
-      });
-    }
-    return data;
-  };
-
-  const chartData = generateForecastData();
+  // Transform forecast data for chart visualization
+  const chartData = forecastData?.forecastPoints.map(point => ({
+    day: `Day ${point.day}`,
+    balance: point.balance,
+    predicted: point.balance,
+  })) || [];
 
   return (
     <div className="space-y-8">
@@ -56,8 +53,16 @@ export default function Forecast() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">$5,247.00</div>
-                <p className="text-xs text-muted-foreground mt-1">As of today</p>
+                {isLoading ? (
+                  <div className="h-10 bg-muted rounded animate-pulse" />
+                ) : (
+                  <>
+                    <div className="text-3xl font-bold" data-testid="text-current-balance">
+                      ${forecastData?.currentBalance || "0.00"}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">As of today</p>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -68,8 +73,18 @@ export default function Forecast() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-primary">$6,890.00</div>
-                <p className="text-xs text-chart-4 mt-1">+$1,643 in {period} days</p>
+                {isLoading ? (
+                  <div className="h-10 bg-muted rounded animate-pulse" />
+                ) : (
+                  <>
+                    <div className={`text-3xl font-bold ${parseFloat(forecastData?.balanceChange || "0") >= 0 ? 'text-chart-4' : 'text-destructive'}`} data-testid="text-projected-balance">
+                      ${forecastData?.projectedBalance || "0.00"}
+                    </div>
+                    <p className={`text-xs mt-1 ${parseFloat(forecastData?.balanceChange || "0") >= 0 ? 'text-chart-4' : 'text-destructive'}`} data-testid="text-balance-change">
+                      {parseFloat(forecastData?.balanceChange || "0") >= 0 ? '+' : ''}${forecastData?.balanceChange || "0.00"} in {period} days
+                    </p>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -80,8 +95,14 @@ export default function Forecast() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">87%</div>
-                <p className="text-xs text-muted-foreground mt-1">Based on patterns</p>
+                {isLoading ? (
+                  <div className="h-10 bg-muted rounded animate-pulse" />
+                ) : (
+                  <>
+                    <div className="text-3xl font-bold" data-testid="text-confidence">{forecastData?.confidence || 0}%</div>
+                    <p className="text-xs text-muted-foreground mt-1">Based on patterns</p>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -147,24 +168,32 @@ export default function Forecast() {
                 <CardDescription>Expected income in {period} days</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Salary</span>
-                  <span className="font-semibold text-chart-4">$4,200.00</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Freelance</span>
-                  <span className="font-semibold text-chart-4">$1,500.00</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Other</span>
-                  <span className="font-semibold text-chart-4">$300.00</span>
-                </div>
-                <div className="pt-4 border-t">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">Total Expected</span>
-                    <span className="text-xl font-bold text-chart-4">$6,000.00</span>
+                {isLoading ? (
+                  <div className="space-y-3">
+                    <div className="h-5 bg-muted rounded animate-pulse" />
+                    <div className="h-5 bg-muted rounded animate-pulse" />
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Daily Average</span>
+                      <span className="font-semibold text-chart-4" data-testid="text-daily-income">
+                        ${forecastData?.avgDailyIncome || "0.00"}
+                      </span>
+                    </div>
+                    <div className="pt-4 border-t">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">Total Expected</span>
+                        <span className="text-xl font-bold text-chart-4" data-testid="text-total-income">
+                          ${(parseFloat(forecastData?.avgDailyIncome || "0") * period).toFixed(2)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Based on last 30 days
+                      </p>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -174,50 +203,75 @@ export default function Forecast() {
                 <CardDescription>Expected expenses in {period} days</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Housing</span>
-                  <span className="font-semibold text-destructive">$1,800.00</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Food & Dining</span>
-                  <span className="font-semibold text-destructive">$600.00</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Transportation</span>
-                  <span className="font-semibold text-destructive">$400.00</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Other</span>
-                  <span className="font-semibold text-destructive">$557.00</span>
-                </div>
-                <div className="pt-4 border-t">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">Total Expected</span>
-                    <span className="text-xl font-bold text-destructive">$3,357.00</span>
+                {isLoading ? (
+                  <div className="space-y-3">
+                    <div className="h-5 bg-muted rounded animate-pulse" />
+                    <div className="h-5 bg-muted rounded animate-pulse" />
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Daily Average</span>
+                      <span className="font-semibold text-destructive" data-testid="text-daily-expense">
+                        ${forecastData?.avgDailyExpense || "0.00"}
+                      </span>
+                    </div>
+                    <div className="pt-4 border-t">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">Total Expected</span>
+                        <span className="text-xl font-bold text-destructive" data-testid="text-total-expense">
+                          ${(parseFloat(forecastData?.avgDailyExpense || "0") * period).toFixed(2)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Based on last 30 days
+                      </p>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>
 
-          <Card className="bg-primary/5 border-primary/20">
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
+          {!isLoading && forecastData && (
+            <Card className={`${forecastData.confidence < 30 || parseFloat(forecastData.balanceChange) < 0 ? 'bg-destructive/5 border-destructive/20' : 'bg-primary/5 border-primary/20'}`}>
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                  <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${forecastData.confidence < 30 || parseFloat(forecastData.balanceChange) < 0 ? 'bg-destructive/10' : 'bg-primary/10'}`}>
+                    {forecastData.confidence < 30 || parseFloat(forecastData.balanceChange) < 0 ? (
+                      <svg className="w-6 h-6 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                    ) : (
+                      <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-1">Forecast Insight</h4>
+                    <p className="text-sm text-muted-foreground" data-testid="text-forecast-insight">
+                      {forecastData.confidence < 30 ? (
+                        <>
+                          We need more transaction history to provide an accurate forecast. Keep using SaverFlow and we'll be able to give you better predictions soon.
+                        </>
+                      ) : parseFloat(forecastData.balanceChange) >= 0 ? (
+                        <>
+                          Based on your spending patterns, you're on track to save an extra ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
+                          Consider setting up an automatic transfer to your savings goal to lock in this progress.
+                        </>
+                      ) : (
+                        <>
+                          Based on your spending patterns, your balance may decrease by ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
+                          Review your expenses or consider ways to increase your income to improve your cash flow.
+                        </>
+                      )}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold mb-1">Forecast Insight</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Based on your spending patterns, you're on track to save an extra $1,643 over the next {period} days. 
-                    Consider setting up an automatic transfer to your savings goal to lock in this progress.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
     </div>

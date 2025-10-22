@@ -423,11 +423,101 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
   app.get("/api/forecast/:period", requireAuth, async (req: Request, res: Response) => {
     try {
-      // For MVP, this is a placeholder - real implementation would analyze transactions
-      // and predict future cash flow
-      res.json({ 
-        period: req.params.period,
-        forecast: "Generated",
+      const userId = req.session.userId!;
+      const period = parseInt(req.params.period);
+      
+      if (![30, 60, 90].includes(period)) {
+        return res.status(400).json({ error: "Period must be 30, 60, or 90 days" });
+      }
+
+      // Get user's accounts and transactions
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+
+      // Calculate current total balance
+      const currentBalance = accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
+
+      // Analyze historical spending patterns (last 30 days)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const recentTransactions = transactions.filter(t => 
+        new Date(t.date) >= thirtyDaysAgo
+      );
+
+      // Calculate average daily income and expenses
+      const totalIncome = recentTransactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      
+      const totalExpenses = recentTransactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+
+      const avgDailyIncome = totalIncome / 30;
+      const avgDailyExpense = totalExpenses / 30;
+      const avgDailyNet = avgDailyIncome - avgDailyExpense;
+
+      // Generate forecast data points (one per week for the period)
+      const forecastPoints = [];
+      const pointsCount = Math.ceil(period / 7);
+      let runningBalance = currentBalance;
+
+      for (let i = 0; i <= pointsCount; i++) {
+        const daysFromNow = Math.min(i * 7, period);
+        runningBalance = currentBalance + (avgDailyNet * daysFromNow);
+        
+        // Add some variance for realism (±5% of the change)
+        const variance = i > 0 ? (Math.random() - 0.5) * Math.abs(avgDailyNet) * daysFromNow * 0.1 : 0;
+        
+        forecastPoints.push({
+          day: daysFromNow,
+          balance: Math.max(runningBalance + variance, 0),
+          date: new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        });
+      }
+
+      // Calculate projected end balance
+      const projectedBalance = currentBalance + (avgDailyNet * period);
+      const balanceChange = projectedBalance - currentBalance;
+
+      // Calculate confidence based on transaction volume and consistency
+      const transactionCount = recentTransactions.length;
+      const hasRegularIncome = recentTransactions.filter(t => t.type === 'income').length >= 2;
+      let confidence = 0; // Start at zero
+      
+      // Need minimum transaction volume for any confidence
+      if (transactionCount === 0) {
+        confidence = 0;
+      } else if (transactionCount < 5) {
+        confidence = 15;
+      } else if (transactionCount < 10) {
+        confidence = 35;
+      } else if (transactionCount < 20) {
+        // 10-19 transactions: fixed at 50%
+        confidence = 50;
+      } else if (transactionCount < 30) {
+        // 20-29 transactions: fixed at 70%
+        confidence = 70;
+      } else {
+        // 30+ transactions: start at 80% and add bonuses
+        confidence = 80;
+        if (hasRegularIncome) confidence += 10;
+        if (Math.abs(avgDailyNet) > 0) confidence += 5;
+      }
+      
+      confidence = Math.min(confidence, 95); // Cap at 95%
+
+      res.json({
+        period,
+        currentBalance: currentBalance.toFixed(2),
+        projectedBalance: projectedBalance.toFixed(2),
+        balanceChange: balanceChange.toFixed(2),
+        confidence,
+        avgDailyIncome: avgDailyIncome.toFixed(2),
+        avgDailyExpense: avgDailyExpense.toFixed(2),
+        avgDailyNet: avgDailyNet.toFixed(2),
+        forecastPoints,
       });
     } catch (error) {
       console.error("Forecast error:", error);
