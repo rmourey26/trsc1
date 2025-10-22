@@ -1,0 +1,164 @@
+// Reference: javascript_database blueprint
+import {
+  users,
+  accounts,
+  transactions,
+  savingsGoals,
+  aiSuggestions,
+  type User,
+  type InsertUser,
+  type Account,
+  type InsertAccount,
+  type Transaction,
+  type InsertTransaction,
+  type SavingsGoal,
+  type InsertSavingsGoal,
+  type AiSuggestion,
+  type InsertAiSuggestion,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+
+  // Account operations
+  getAccountsByUserId(userId: string): Promise<Account[]>;
+  getAccount(id: string): Promise<Account | undefined>;
+  createAccount(account: InsertAccount): Promise<Account>;
+
+  // Transaction operations
+  getTransactionsByUserId(userId: string): Promise<Transaction[]>;
+  getTransactionsByAccountId(accountId: string): Promise<Transaction[]>;
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+
+  // Savings Goal operations
+  getGoalsByUserId(userId: string): Promise<SavingsGoal[]>;
+  getGoal(id: string): Promise<SavingsGoal | undefined>;
+  createGoal(goal: InsertSavingsGoal): Promise<SavingsGoal>;
+  updateGoal(id: string, currentAmount: string): Promise<SavingsGoal | undefined>;
+
+  // AI Suggestion operations
+  getSuggestionsByUserId(userId: string): Promise<AiSuggestion[]>;
+  getSuggestion(id: string): Promise<AiSuggestion | undefined>;
+  createSuggestion(suggestion: InsertAiSuggestion): Promise<AiSuggestion>;
+  updateSuggestionStatus(id: string, status: string): Promise<AiSuggestion | undefined>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  // Account operations
+  async getAccountsByUserId(userId: string): Promise<Account[]> {
+    return await db.select().from(accounts).where(eq(accounts.userId, userId));
+  }
+
+  async getAccount(id: string): Promise<Account | undefined> {
+    const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
+    return account || undefined;
+  }
+
+  async createAccount(insertAccount: InsertAccount): Promise<Account> {
+    const [account] = await db.insert(accounts).values(insertAccount).returning();
+    return account;
+  }
+
+  // Transaction operations
+  async getTransactionsByUserId(userId: string): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.date));
+  }
+
+  async getTransactionsByAccountId(accountId: string): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.accountId, accountId))
+      .orderBy(desc(transactions.date));
+  }
+
+  async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
+    const [transaction] = await db.insert(transactions).values(insertTransaction).returning();
+    return transaction;
+  }
+
+  // Savings Goal operations
+  async getGoalsByUserId(userId: string): Promise<SavingsGoal[]> {
+    return await db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId));
+  }
+
+  async getGoal(id: string): Promise<SavingsGoal | undefined> {
+    const [goal] = await db.select().from(savingsGoals).where(eq(savingsGoals.id, id));
+    return goal || undefined;
+  }
+
+  async createGoal(insertGoal: InsertSavingsGoal): Promise<SavingsGoal> {
+    const [goal] = await db.insert(savingsGoals).values(insertGoal).returning();
+    return goal;
+  }
+
+  async updateGoal(id: string, currentAmount: string): Promise<SavingsGoal | undefined> {
+    const [goal] = await db
+      .update(savingsGoals)
+      .set({ currentAmount })
+      .where(eq(savingsGoals.id, id))
+      .returning();
+    return goal || undefined;
+  }
+
+  // AI Suggestion operations
+  async getSuggestionsByUserId(userId: string): Promise<AiSuggestion[]> {
+    return await db
+      .select()
+      .from(aiSuggestions)
+      .where(eq(aiSuggestions.userId, userId))
+      .orderBy(desc(aiSuggestions.createdAt));
+  }
+
+  async getSuggestion(id: string): Promise<AiSuggestion | undefined> {
+    const [suggestion] = await db.select().from(aiSuggestions).where(eq(aiSuggestions.id, id));
+    return suggestion || undefined;
+  }
+
+  async createSuggestion(insertSuggestion: InsertAiSuggestion): Promise<AiSuggestion> {
+    const [suggestion] = await db.insert(aiSuggestions).values(insertSuggestion).returning();
+    return suggestion;
+  }
+
+  async updateSuggestionStatus(id: string, status: string): Promise<AiSuggestion | undefined> {
+    const [suggestion] = await db
+      .update(aiSuggestions)
+      .set({ status })
+      .where(eq(aiSuggestions.id, id))
+      .returning();
+    return suggestion || undefined;
+  }
+}
+
+export const storage = new DatabaseStorage();

@@ -1,0 +1,440 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import session from "express-session";
+import bcrypt from "bcrypt";
+import { storage } from "./storage";
+import { insertUserSchema, insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema } from "@shared/schema";
+import { loginSchema, suggestionUpdateSchema } from "@shared/validation";
+import { ZodError } from "zod";
+import OpenAI from "openai";
+
+// Session user extension
+declare module "express-session" {
+  interface SessionData {
+    userId: string;
+  }
+}
+
+// Initialize OpenAI with Replit AI Integrations
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
+
+// Auth middleware
+const requireAuth = (req: Request, res: Response, next: Function) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+};
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Require SESSION_SECRET for security
+  if (!process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET environment variable must be set");
+  }
+
+  // Session configuration
+  app.use(
+    session({
+      secret: process.env.SESSION_SECRET,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: process.env.NODE_ENV === "production",
+        httpOnly: true,
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
+      },
+    })
+  );
+
+  // ===== AUTH ROUTES =====
+  
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      // Validate request body
+      const { fullName, email, username, password } = insertUserSchema.parse(req.body);
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+
+      const existingEmail = await storage.getUserByEmail(email);
+      if (existingEmail) {
+        return res.status(400).json({ error: "Email already exists" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Create user
+      const user = await storage.createUser({
+        fullName,
+        email,
+        username,
+        password: hashedPassword,
+      });
+
+      // Set session
+      req.session.userId = user.id;
+
+      // Create sample data for demo
+      const account = await storage.createAccount({
+        userId: user.id,
+        accountName: "Main Checking",
+        accountType: "checking",
+        balance: "5247.00",
+        institution: "Demo Bank",
+        lastFour: "4321",
+        isConnected: true,
+      });
+
+      // Create sample transactions
+      const transactions = [
+        {
+          accountId: account.id,
+          userId: user.id,
+          amount: "3200.00",
+          description: "Monthly Salary",
+          category: "Income",
+          type: "income",
+          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          userId: user.id,
+          amount: "-1200.00",
+          description: "Rent Payment",
+          category: "Housing",
+          type: "expense",
+          date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          userId: user.id,
+          amount: "-85.50",
+          description: "Grocery Store",
+          category: "Food & Dining",
+          type: "expense",
+          date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          userId: user.id,
+          amount: "-45.00",
+          description: "Gas Station",
+          category: "Transportation",
+          type: "expense",
+          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          userId: user.id,
+          amount: "500.00",
+          description: "Freelance Project",
+          category: "Income",
+          type: "income",
+          date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+        },
+      ];
+
+      for (const t of transactions) {
+        await storage.createTransaction(t);
+      }
+
+      // Create sample goal
+      await storage.createGoal({
+        userId: user.id,
+        name: "Emergency Fund",
+        targetAmount: "10000.00",
+        currentAmount: "2500.00",
+        deadline: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+      });
+
+      return res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Registration error:", error);
+      return res.status(500).json({ error: "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      // Validate credentials format
+      const { username, password } = loginSchema.parse(req.body);
+
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      const validPassword = await bcrypt.compare(password, user.password);
+      if (!validPassword) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      req.session.userId = user.id;
+
+      return res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Login error:", error);
+      return res.status(500).json({ error: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", requireAuth, async (req: Request, res: Response) => {
+    const user = await storage.getUser(req.session.userId!);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
+  });
+
+  // ===== ACCOUNT ROUTES =====
+
+  app.get("/api/accounts", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const accounts = await storage.getAccountsByUserId(req.session.userId!);
+      res.json(accounts);
+    } catch (error) {
+      console.error("Get accounts error:", error);
+      res.status(500).json({ error: "Failed to fetch accounts" });
+    }
+  });
+
+  app.post("/api/accounts", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertAccountSchema.parse({
+        ...req.body,
+        userId: req.session.userId,
+      });
+
+      const account = await storage.createAccount(validatedData);
+      res.json(account);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create account error:", error);
+      res.status(500).json({ error: "Failed to create account" });
+    }
+  });
+
+  // ===== TRANSACTION ROUTES =====
+
+  app.get("/api/transactions", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const transactions = await storage.getTransactionsByUserId(req.session.userId!);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  app.post("/api/transactions", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertTransactionSchema.parse({
+        ...req.body,
+        userId: req.session.userId,
+      });
+
+      const transaction = await storage.createTransaction(validatedData);
+      res.json(transaction);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create transaction error:", error);
+      res.status(500).json({ error: "Failed to create transaction" });
+    }
+  });
+
+  // ===== SAVINGS GOAL ROUTES =====
+
+  app.get("/api/goals", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const goals = await storage.getGoalsByUserId(req.session.userId!);
+      res.json(goals);
+    } catch (error) {
+      console.error("Get goals error:", error);
+      res.status(500).json({ error: "Failed to fetch goals" });
+    }
+  });
+
+  app.post("/api/goals", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertSavingsGoalSchema.parse({
+        ...req.body,
+        userId: req.session.userId,
+      });
+
+      const goal = await storage.createGoal(validatedData);
+      res.json(goal);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create goal error:", error);
+      res.status(500).json({ error: "Failed to create goal" });
+    }
+  });
+
+  // ===== AI SUGGESTION ROUTES =====
+
+  app.get("/api/suggestions", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const suggestions = await storage.getSuggestionsByUserId(req.session.userId!);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Get suggestions error:", error);
+      res.status(500).json({ error: "Failed to fetch suggestions" });
+    }
+  });
+
+  app.post("/api/suggestions/generate", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      
+      // Get user data for context
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const goals = await storage.getGoalsByUserId(userId);
+      const accounts = await storage.getAccountsByUserId(userId);
+
+      // Calculate spending patterns
+      const totalExpenses = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      
+      const totalIncome = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+      const totalBalance = accounts.reduce((sum, a) => sum + parseFloat(a.balance), 0);
+
+      // Create context for AI
+      const context = `
+User Financial Profile:
+- Total Balance: $${totalBalance.toFixed(2)}
+- Monthly Income: $${totalIncome.toFixed(2)}
+- Monthly Expenses: $${totalExpenses.toFixed(2)}
+- Active Savings Goals: ${goals.length}
+- Most Common Expense Categories: ${transactions.filter(t => t.type === 'expense').slice(0, 5).map(t => t.category).join(', ')}
+
+Generate 2-3 personalized, actionable saving suggestions. Each suggestion should:
+1. Be specific and realistic (e.g., "Move $25 today")
+2. Reference actual spending patterns
+3. Be motivating and friendly
+4. Include a specific dollar amount to save
+
+Format: Return JSON array with objects containing "suggestion" (string) and "amount" (number).
+`;
+
+      // Call OpenAI
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a friendly financial advisor for SaverFlow. Generate personalized, actionable saving suggestions based on user spending patterns. Be specific, realistic, and motivating. Format your response as a JSON array.",
+          },
+          {
+            role: "user",
+            content: context,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const aiResponse = JSON.parse(completion.choices[0].message.content || "{}");
+      const suggestions = aiResponse.suggestions || [];
+
+      // Save suggestions to database
+      const savedSuggestions = [];
+      for (const sugg of suggestions) {
+        const goal = goals.length > 0 ? goals[0] : null;
+        const saved = await storage.createSuggestion({
+          userId,
+          suggestion: sugg.suggestion,
+          amount: sugg.amount.toString(),
+          goalId: goal?.id || null,
+          status: "pending",
+        });
+        savedSuggestions.push(saved);
+      }
+
+      res.json(savedSuggestions);
+    } catch (error) {
+      console.error("Generate suggestions error:", error);
+      res.status(500).json({ error: "Failed to generate suggestions" });
+    }
+  });
+
+  app.patch("/api/suggestions/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { status } = suggestionUpdateSchema.parse(req.body);
+
+      const suggestion = await storage.getSuggestion(id);
+      if (!suggestion || suggestion.userId !== req.session.userId) {
+        return res.status(404).json({ error: "Suggestion not found" });
+      }
+
+      const updated = await storage.updateSuggestionStatus(id, status);
+      
+      // If approved, update the associated goal
+      if (status === "approved" && suggestion.goalId) {
+        const goal = await storage.getGoal(suggestion.goalId);
+        if (goal) {
+          const newAmount = (parseFloat(goal.currentAmount) + parseFloat(suggestion.amount)).toString();
+          await storage.updateGoal(suggestion.goalId, newAmount);
+        }
+      }
+
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update suggestion error:", error);
+      res.status(500).json({ error: "Failed to update suggestion" });
+    }
+  });
+
+  // ===== FORECAST ROUTE =====
+
+  app.get("/api/forecast/:period", requireAuth, async (req: Request, res: Response) => {
+    try {
+      // For MVP, this is a placeholder - real implementation would analyze transactions
+      // and predict future cash flow
+      res.json({ 
+        period: req.params.period,
+        forecast: "Generated",
+      });
+    } catch (error) {
+      console.error("Forecast error:", error);
+      res.status(500).json({ error: "Failed to generate forecast" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

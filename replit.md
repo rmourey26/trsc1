@@ -1,0 +1,142 @@
+# SaverFlow
+
+**Your money in motion — simplified.**
+
+## Project Overview
+
+SaverFlow is a modern financial flow management application that helps users understand their cash flow, plan ahead, and save with ease. The app provides clear forecasts, AI-powered saving suggestions, and a calm, intuitive interface inspired by water flow metaphors.
+
+## Core Features
+
+### MVP Features (Current)
+1. **Landing Page** - Beautiful hero section with SaverFlow branding and waitlist signup
+2. **User Authentication** - Secure registration and login system with password hashing
+3. **Bank Account Management** - Mock bank account connection (simulating Plaid integration)
+4. **Transaction Timeline** - Organized view of income and spending with categorization
+5. **Cash Flow Forecasting** - Visual forecasts for 30/60/90 days showing predicted balances
+6. **AI-Powered Suggestions** - Personalized saving recommendations using OpenAI
+7. **Savings Goals** - Track progress toward financial goals
+8. **Dark Mode** - Fully functional theme toggle with persistent preference
+9. **Responsive Design** - Works seamlessly on desktop and mobile
+
+### Future Features (Next Phase)
+- Real Plaid API integration for live bank connections
+- Email service (Resend) for weekly Flow Reports
+- Automated saving approval flow
+- User settings and data management
+- Enhanced analytics and insights
+
+## Tech Stack
+
+### Frontend
+- **Framework**: React with Vite
+- **Routing**: Wouter
+- **Styling**: Tailwind CSS with custom design system
+- **UI Components**: Shadcn UI
+- **Charts**: Recharts
+- **Animations**: Framer Motion
+- **State Management**: TanStack Query (React Query)
+- **Forms**: React Hook Form with Zod validation
+
+### Backend
+- **Runtime**: Node.js
+- **Framework**: Express.js
+- **Database**: PostgreSQL (via Neon)
+- **ORM**: Drizzle ORM
+- **Authentication**: Sessions with password hashing (bcrypt)
+- **AI**: OpenAI API via Replit AI Integrations
+
+### Design System
+- **Primary Color**: Deep water blue (HSL 200 85% 45%)
+- **Typography**: Inter for body, Plus Jakarta Sans for headlines
+- **Spacing**: Consistent 8px grid system
+- **Border Radius**: Subtle (8px for cards, 6px for components)
+- **Shadows**: Minimal, used only for elevation
+- **Theme**: Full dark mode support with auto-adaptation
+
+## Application Structure
+
+### Pages
+- `/` - Landing page with hero, features, and CTA
+- `/login` - User login
+- `/register` - New user registration
+- `/dashboard` - Main dashboard overview
+- `/dashboard/forecast` - Cash flow forecasting with charts
+- `/dashboard/accounts` - Bank account management
+- `/dashboard/goals` - Savings goals tracking
+- `/dashboard/suggestions` - AI-powered saving suggestions
+
+### Database Schema
+- **users** - User accounts with authentication
+- **accounts** - Connected bank accounts (mocked for MVP)
+- **transactions** - Income and expense records
+- **savings_goals** - User-defined savings targets
+- **ai_suggestions** - AI-generated saving recommendations
+
+## Design Philosophy
+
+SaverFlow follows a **calm over complexity** approach:
+- Clean, minimalist interface with generous whitespace
+- Water-flow inspired color palette (blues, teals)
+- Smooth animations and transitions
+- Clear information hierarchy
+- Human-friendly language (not banking jargon)
+- Trust through transparency
+
+## Development Guidelines
+
+### Code Organization
+- Frontend components in `client/src/components/` and `client/src/pages/`
+- Backend routes in `server/routes.ts`
+- Shared types and schemas in `shared/schema.ts`
+- Storage interface in `server/storage.ts`
+
+### Styling Rules
+- Use Tailwind utility classes from configured design tokens
+- Follow `design_guidelines.md` for visual consistency
+- Use Shadcn components for UI elements
+- Apply `hover-elevate` and `active-elevate-2` for interactions
+- Never manually implement hover states on Buttons or Badges
+
+### Data Flow
+- All API calls use TanStack Query for caching and state management
+- Forms validated with Zod schemas from `shared/schema.ts`
+- Mutations invalidate relevant query cache automatically
+- Loading and error states handled gracefully
+
+## Running the Project
+
+The application runs on a single port with:
+```bash
+npm run dev
+```
+
+This starts:
+- Express server for backend API
+- Vite dev server for frontend
+- Both served together (no separate ports needed)
+
+## Environment Variables
+
+The following secrets are configured:
+- `DATABASE_URL` - PostgreSQL connection string
+- `AI_INTEGRATIONS_OPENAI_API_KEY` - OpenAI API key (via Replit AI)
+- `AI_INTEGRATIONS_OPENAI_BASE_URL` - OpenAI base URL (via Replit AI)
+- `SESSION_SECRET` - Session encryption secret
+
+## User Experience Highlights
+
+- **Onboarding**: Simple 3-step process (connect → forecast → follow tips)
+- **Dashboard**: At-a-glance overview of balance, income, expenses, and goals
+- **Forecasting**: Visual charts showing predicted cash flow
+- **AI Suggestions**: Natural language recommendations (e.g., "Move $25 today and reach your travel goal faster")
+- **Goal Tracking**: Progress bars and achievement badges
+- **Responsive**: Mobile-first design that scales beautifully
+
+## Brand Voice
+
+SaverFlow speaks like a **trusted friend, not a bank**:
+- Simple, clear, human language
+- Focus on peace of mind over pressure
+- Clarity over complexity
+- Encouraging and supportive tone

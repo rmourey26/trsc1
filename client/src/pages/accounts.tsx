@@ -1,0 +1,273 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Account, Transaction } from "@shared/schema";
+
+export default function Accounts() {
+  const [open, setOpen] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [accountType, setAccountType] = useState("");
+  const [balance, setBalance] = useState("");
+  const [institution, setInstitution] = useState("");
+  const [lastFour, setLastFour] = useState("");
+  const { toast } = useToast();
+
+  const { data: accounts, isLoading: accountsLoading } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+  });
+
+  const { data: transactions } = useQuery<Transaction[]>({
+    queryKey: ["/api/transactions"],
+  });
+
+  const createAccountMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", "/api/accounts", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      toast({
+        title: "Account connected!",
+        description: "Your account has been successfully added.",
+      });
+      setOpen(false);
+      setAccountName("");
+      setAccountType("");
+      setBalance("");
+      setInstitution("");
+      setLastFour("");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not connect account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createAccountMutation.mutate({
+      accountName,
+      accountType,
+      balance,
+      institution,
+      lastFour,
+      isConnected: true,
+    });
+  };
+
+  const getAccountIcon = (type: string) => {
+    switch (type) {
+      case "checking":
+        return Wallet;
+      case "savings":
+        return PiggyBank;
+      case "credit":
+        return CreditCard;
+      default:
+        return Wallet;
+    }
+  };
+
+  const getTransactionsForAccount = (accountId: string) => {
+    return transactions?.filter(t => t.accountId === accountId) || [];
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight">Accounts</h1>
+          <p className="text-muted-foreground mt-2">Manage your connected accounts</p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-account">
+              <Plus className="w-4 h-4 mr-2" />
+              Connect Account
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Connect Bank Account</DialogTitle>
+              <DialogDescription>
+                Add a new account to track your flow (Demo mode - mock data)
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="accountName">Account Nickname</Label>
+                <Input
+                  id="accountName"
+                  placeholder="e.g., Main Checking"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  required
+                  data-testid="input-account-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountType">Account Type</Label>
+                <Select value={accountType} onValueChange={setAccountType} required>
+                  <SelectTrigger data-testid="select-account-type">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="checking">Checking</SelectItem>
+                    <SelectItem value="savings">Savings</SelectItem>
+                    <SelectItem value="credit">Credit Card</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="institution">Bank/Institution</Label>
+                <Input
+                  id="institution"
+                  placeholder="e.g., Chase"
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  required
+                  data-testid="input-institution"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastFour">Last 4 Digits</Label>
+                <Input
+                  id="lastFour"
+                  placeholder="1234"
+                  value={lastFour}
+                  onChange={(e) => setLastFour(e.target.value.slice(0, 4))}
+                  required
+                  maxLength={4}
+                  data-testid="input-last-four"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="balance">Current Balance</Label>
+                <Input
+                  id="balance"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={balance}
+                  onChange={(e) => setBalance(e.target.value)}
+                  required
+                  data-testid="input-balance"
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={createAccountMutation.isPending} data-testid="button-submit-account">
+                {createAccountMutation.isPending ? "Connecting..." : "Connect Account"}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {accountsLoading ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {[...Array(2)].map((_, i) => (
+            <Card key={i} className="animate-pulse">
+              <CardHeader>
+                <div className="h-6 bg-muted rounded w-1/2" />
+                <div className="h-4 bg-muted rounded w-1/3 mt-2" />
+              </CardHeader>
+              <CardContent>
+                <div className="h-8 bg-muted rounded w-1/3" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : accounts?.length === 0 ? (
+        <Card className="text-center py-12">
+          <CardContent>
+            <Wallet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-xl font-semibold mb-2">No accounts connected</h3>
+            <p className="text-muted-foreground mb-4">
+              Connect your first account to start tracking your flow
+            </p>
+            <Button onClick={() => setOpen(true)} data-testid="button-connect-first-account">
+              <Plus className="w-4 h-4 mr-2" />
+              Connect Account
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          {accounts?.map((account) => {
+            const Icon = getAccountIcon(account.accountType);
+            const accountTransactions = getTransactionsForAccount(account.id);
+            const recentTransactions = accountTransactions.slice(0, 5);
+
+            return (
+              <Card key={account.id} className="hover-elevate transition-all">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <Icon className="w-6 h-6 text-primary" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl">{account.accountName}</CardTitle>
+                        <CardDescription>
+                          {account.institution} •••• {account.lastFour}
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <Badge variant={account.isConnected ? "default" : "secondary"}>
+                      {account.isConnected ? "Connected" : "Disconnected"}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-1">Current Balance</p>
+                    <p className="text-3xl font-bold">
+                      ${parseFloat(account.balance).toFixed(2)}
+                    </p>
+                  </div>
+
+                  {recentTransactions.length > 0 && (
+                    <div className="pt-4 border-t space-y-3">
+                      <p className="text-sm font-medium text-muted-foreground">Recent Activity</p>
+                      {recentTransactions.map((transaction) => (
+                        <div key={transaction.id} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            {transaction.type === 'income' ? (
+                              <TrendingUp className="w-4 h-4 text-chart-4" />
+                            ) : (
+                              <TrendingDown className="w-4 h-4 text-destructive" />
+                            )}
+                            <span className="text-sm truncate max-w-[150px]">
+                              {transaction.description}
+                            </span>
+                          </div>
+                          <span className={`text-sm font-semibold ${
+                            transaction.type === 'income' ? 'text-chart-4' : 'text-destructive'
+                          }`}>
+                            {transaction.type === 'income' ? '+' : '-'}$
+                            {Math.abs(parseFloat(transaction.amount)).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

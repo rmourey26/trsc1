@@ -1,0 +1,259 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus } from "lucide-react";
+import { Link } from "wouter";
+import type { Account, Transaction, SavingsGoal } from "@shared/schema";
+
+export default function Dashboard() {
+  const { data: accounts, isLoading: accountsLoading } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+  });
+
+  const { data: transactions, isLoading: transactionsLoading } = useQuery<Transaction[]>({
+    queryKey: ["/api/transactions"],
+  });
+
+  const { data: goals, isLoading: goalsLoading } = useQuery<SavingsGoal[]>({
+    queryKey: ["/api/goals"],
+  });
+
+  const totalBalance = accounts?.reduce((sum, acc) => sum + parseFloat(acc.balance), 0) || 0;
+  const monthlyIncome = transactions?.filter(t => t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0) || 0;
+  const monthlyExpenses = transactions?.filter(t => t.type === 'expense').reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0) || 0;
+  const totalSaved = goals?.reduce((sum, g) => sum + parseFloat(g.currentAmount), 0) || 0;
+
+  const recentTransactions = transactions?.slice(0, 5) || [];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
+        <p className="text-muted-foreground mt-2">Here's your financial flow at a glance</p>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-total-balance">${totalBalance.toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-account-count">
+              Across {accounts?.length || 0} accounts
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Monthly Income</CardTitle>
+            <TrendingUp className="h-4 w-4 text-chart-4" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-chart-4" data-testid="text-monthly-income">${monthlyIncome.toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              This month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Monthly Expenses</CardTitle>
+            <TrendingDown className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive" data-testid="text-monthly-expenses">${monthlyExpenses.toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              This month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Saved</CardTitle>
+            <Target className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-primary" data-testid="text-total-saved">${totalSaved.toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-goals-count">
+              {goals?.length || 0} active goals
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recent Transactions */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>Your latest transactions</CardDescription>
+              </div>
+              <Link href="/dashboard/accounts">
+                <Button variant="ghost" size="sm" data-testid="button-view-all-transactions">
+                  View All
+                  <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {transactionsLoading ? (
+              <div className="space-y-4">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-4 animate-pulse">
+                    <div className="w-10 h-10 rounded-lg bg-muted" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-muted rounded w-1/3" />
+                      <div className="h-3 bg-muted rounded w-1/4" />
+                    </div>
+                    <div className="h-4 bg-muted rounded w-16" />
+                  </div>
+                ))}
+              </div>
+            ) : recentTransactions.length === 0 ? (
+              <div className="text-center py-12" data-testid="empty-transactions">
+                <p className="text-muted-foreground" data-testid="text-no-transactions">No transactions yet</p>
+                <Link href="/dashboard/accounts">
+                  <Button variant="outline" className="mt-4" data-testid="button-add-transaction">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Account
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {recentTransactions.map((transaction, index) => (
+                  <div key={transaction.id} className="flex items-center gap-4" data-testid={`transaction-row-${index}`}>
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                      transaction.type === 'income' ? 'bg-chart-4/10' : 'bg-destructive/10'
+                    }`}>
+                      {transaction.type === 'income' ? (
+                        <TrendingUp className="w-5 h-5 text-chart-4" />
+                      ) : (
+                        <TrendingDown className="w-5 h-5 text-destructive" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate" data-testid={`text-transaction-description-${index}`}>{transaction.description}</p>
+                      <p className="text-sm text-muted-foreground" data-testid={`text-transaction-category-${index}`}>{transaction.category}</p>
+                    </div>
+                    <div className={`font-semibold ${
+                      transaction.type === 'income' ? 'text-chart-4' : 'text-destructive'
+                    }`} data-testid={`text-transaction-amount-${index}`}>
+                      {transaction.type === 'income' ? '+' : '-'}${Math.abs(parseFloat(transaction.amount)).toFixed(2)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Savings Goals */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Savings Goals</CardTitle>
+                <CardDescription>Track your progress</CardDescription>
+              </div>
+              <Link href="/dashboard/goals">
+                <Button variant="ghost" size="sm" data-testid="button-view-all-goals">
+                  View All
+                  <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {goalsLoading ? (
+              <div className="space-y-6">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="space-y-2 animate-pulse">
+                    <div className="h-4 bg-muted rounded w-1/2" />
+                    <div className="h-2 bg-muted rounded" />
+                    <div className="h-3 bg-muted rounded w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : goals?.length === 0 ? (
+              <div className="text-center py-12" data-testid="empty-goals">
+                <p className="text-muted-foreground" data-testid="text-no-goals">No savings goals yet</p>
+                <Link href="/dashboard/goals">
+                  <Button variant="outline" className="mt-4" data-testid="button-create-goal">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Goal
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {goals?.slice(0, 3).map((goal, index) => {
+                  const progress = (parseFloat(goal.currentAmount) / parseFloat(goal.targetAmount)) * 100;
+                  return (
+                    <div key={goal.id} className="space-y-2" data-testid={`goal-row-${index}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium" data-testid={`text-goal-name-${index}`}>{goal.name}</span>
+                        <span className="text-sm text-muted-foreground" data-testid={`text-goal-amount-${index}`}>
+                          ${parseFloat(goal.currentAmount).toFixed(0)} / ${parseFloat(goal.targetAmount).toFixed(0)}
+                        </span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary transition-all"
+                          style={{ width: `${Math.min(progress, 100)}%` }}
+                          data-testid={`progress-goal-${index}`}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground" data-testid={`text-goal-progress-${index}`}>
+                        {progress.toFixed(0)}% complete
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions</CardTitle>
+          <CardDescription>Common tasks to manage your flow</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/accounts">
+              <Button variant="outline" data-testid="button-connect-account">
+                <Wallet className="w-4 h-4 mr-2" />
+                Connect Account
+              </Button>
+            </Link>
+            <Link href="/dashboard/goals">
+              <Button variant="outline" data-testid="button-new-goal">
+                <Target className="w-4 h-4 mr-2" />
+                New Savings Goal
+              </Button>
+            </Link>
+            <Link href="/dashboard/forecast">
+              <Button variant="outline" data-testid="button-view-forecast">
+                <TrendingUp className="w-4 h-4 mr-2" />
+                View Forecast
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
