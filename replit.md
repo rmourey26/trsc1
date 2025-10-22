@@ -8,23 +8,23 @@ SaverFlow is a modern financial flow management application that helps users und
 
 ## Core Features
 
-### MVP Features (Current)
+### MVP Features (Completed)
 1. **Landing Page** - Beautiful hero section with SaverFlow branding and waitlist signup
 2. **User Authentication** - Secure registration and login system with password hashing
 3. **Bank Account Management** - Mock bank account connection (simulating Plaid integration)
 4. **Transaction Timeline** - Organized view of income and spending with categorization
-5. **Cash Flow Forecasting** - Visual forecasts for 30/60/90 days showing predicted balances
-6. **AI-Powered Suggestions** - Personalized saving recommendations using OpenAI
-7. **Savings Goals** - Track progress toward financial goals
-8. **Dark Mode** - Fully functional theme toggle with persistent preference
-9. **Responsive Design** - Works seamlessly on desktop and mobile
+5. **Cash Flow Forecasting** - Real forecasting with tiered confidence scoring (0-95%) based on transaction history, visual forecasts for 30/60/90 days with dynamic UI states
+6. **AI-Powered Suggestions** - Personalized saving recommendations using OpenAI with approve/dismiss workflow
+7. **Savings Goals** - Track progress toward financial goals with automatic updates when suggestions are approved
+8. **User Settings** - Profile management (name, email, password), data export (JSON download), and account deletion with confirmation
+9. **Dark Mode** - Fully functional theme toggle with persistent preference
+10. **Responsive Design** - Works seamlessly on desktop and mobile
 
 ### Future Features (Next Phase)
 - Real Plaid API integration for live bank connections
 - Email service (Resend) for weekly Flow Reports
-- Automated saving approval flow
-- User settings and data management
 - Enhanced analytics and insights
+- Automated recurring transactions
 
 ## Tech Stack
 
@@ -61,10 +61,11 @@ SaverFlow is a modern financial flow management application that helps users und
 - `/login` - User login
 - `/register` - New user registration
 - `/dashboard` - Main dashboard overview
-- `/dashboard/forecast` - Cash flow forecasting with charts
+- `/dashboard/forecast` - Cash flow forecasting with charts and confidence scoring
 - `/dashboard/accounts` - Bank account management
 - `/dashboard/goals` - Savings goals tracking
-- `/dashboard/suggestions` - AI-powered saving suggestions
+- `/dashboard/suggestions` - AI-powered saving suggestions with approve/dismiss workflow
+- `/dashboard/settings` - User settings, profile management, data export, and account deletion
 
 ### Database Schema
 - **users** - User accounts with authentication
