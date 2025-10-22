@@ -1,4 +1,4 @@
-import logoImage from "@assets/459ad3fe75ca2c50acfba08054095004_1761124083509.png";
+import logoImage from "@assets/459ad3fe75ca2c50acfba08054095004_1761124487982.png";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
