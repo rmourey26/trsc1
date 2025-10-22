@@ -254,25 +254,25 @@ export default function Landing() {
             <div className="space-y-4">
               <h4 className="font-semibold">Product</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">Features</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Security</a></li>
+                <li><Link href="/#features"><span className="hover:text-foreground transition-colors cursor-pointer">Features</span></Link></li>
+                <li><Link href="/pricing"><span className="hover:text-foreground transition-colors cursor-pointer">Pricing</span></Link></li>
+                <li><Link href="/security"><span className="hover:text-foreground transition-colors cursor-pointer">Security</span></Link></li>
               </ul>
             </div>
             <div className="space-y-4">
               <h4 className="font-semibold">Company</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">About</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Blog</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Careers</a></li>
+                <li><Link href="/about"><span className="hover:text-foreground transition-colors cursor-pointer">About</span></Link></li>
+                <li><Link href="/blog"><span className="hover:text-foreground transition-colors cursor-pointer">Blog</span></Link></li>
+                <li><Link href="/careers"><span className="hover:text-foreground transition-colors cursor-pointer">Careers</span></Link></li>
               </ul>
             </div>
             <div className="space-y-4">
               <h4 className="font-semibold">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">Privacy</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Terms</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Security</a></li>
+                <li><Link href="/privacy"><span className="hover:text-foreground transition-colors cursor-pointer">Privacy</span></Link></li>
+                <li><Link href="/terms"><span className="hover:text-foreground transition-colors cursor-pointer">Terms</span></Link></li>
+                <li><Link href="/security"><span className="hover:text-foreground transition-colors cursor-pointer">Security</span></Link></li>
               </ul>
             </div>
           </div>

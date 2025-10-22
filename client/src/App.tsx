@@ -17,6 +17,13 @@ import Accounts from "@/pages/accounts";
 import SavingsGoals from "@/pages/savings-goals";
 import Suggestions from "@/pages/goals";
 import Settings from "@/pages/settings";
+import About from "@/pages/about";
+import Privacy from "@/pages/privacy";
+import Terms from "@/pages/terms";
+import Pricing from "@/pages/pricing";
+import Security from "@/pages/security";
+import Blog from "@/pages/blog";
+import Careers from "@/pages/careers";
 import { useEffect } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -75,6 +82,13 @@ function Router() {
       <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/about" component={About} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/pricing" component={Pricing} />
+      <Route path="/security" component={Security} />
+      <Route path="/blog" component={Blog} />
+      <Route path="/careers" component={Careers} />
       <Route path="/dashboard">
         <DashboardLayout>
           <Dashboard />
