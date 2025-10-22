@@ -58,17 +58,29 @@ SaverFlow is a modern financial flow management application that helps users und
 ## Application Structure
 
 ### Pages & Navigation Flow
+
+**Public Pages:**
 - `/` - Landing page with hero, features, and CTA
   - Logo: Clickable, links to `/`
   - "Sign In" button: Links to `/login`
   - "Get Started Free" button: Links to `/register`
   - "Learn More" button: Scrolls to features section
+  - Footer links: About, Blog, Careers, Privacy, Terms, Pricing, Security, Features
 - `/login` - User login (with clickable logo)
   - "Sign up" link: Links to `/register`
   - Successful login: Redirects to `/dashboard`
 - `/register` - New user registration (with clickable logo)
   - "Sign in" link: Links to `/login`
   - Successful registration: Redirects to `/dashboard`
+- `/about` - Company information and mission
+- `/privacy` - Privacy policy and data protection details
+- `/terms` - Terms of service and legal information
+- `/pricing` - Pricing page (Free Forever plan)
+- `/security` - Security practices and infrastructure details
+- `/blog` - Blog placeholder (Coming Soon)
+- `/careers` - Careers page and company values
+
+**Protected Pages (Dashboard):**
 - `/dashboard` - Main dashboard overview (auth protected)
   - Logo: Clickable, links to `/dashboard`
   - Sidebar navigation to all dashboard pages
