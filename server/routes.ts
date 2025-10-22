@@ -3,8 +3,8 @@ import { createServer, type Server } from "http";
 import session from "express-session";
 import bcrypt from "bcrypt";
 import { storage } from "./storage";
-import { insertUserSchema, insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema } from "@shared/schema";
-import { loginSchema, suggestionUpdateSchema } from "@shared/validation";
+import { insertUserSchema, insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, type InsertUser } from "@shared/schema";
+import { loginSchema, suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { ZodError } from "zod";
 import OpenAI from "openai";
 
@@ -206,6 +206,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ error: "User not found" });
     }
     res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
+  });
+
+  // ===== USER SETTINGS ROUTES =====
+
+  app.patch("/api/user/profile", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const validatedData = profileUpdateSchema.parse(req.body);
+      const user = await storage.getUser(req.session.userId!);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const updates: Partial<InsertUser> = {};
+
+      if (validatedData.fullName) {
+        updates.fullName = validatedData.fullName;
+      }
+
+      if (validatedData.email) {
+        const existingEmail = await storage.getUserByEmail(validatedData.email);
+        if (existingEmail && existingEmail.id !== user.id) {
+          return res.status(400).json({ error: "Email already in use" });
+        }
+        updates.email = validatedData.email;
+      }
+
+      if (validatedData.newPassword && validatedData.currentPassword) {
+        const validPassword = await bcrypt.compare(validatedData.currentPassword, user.password);
+        if (!validPassword) {
+          return res.status(401).json({ error: "Current password is incorrect" });
+        }
+        updates.password = await bcrypt.hash(validatedData.newPassword, 10);
+      }
+
+      const updatedUser = await storage.updateUser(req.session.userId!, updates);
+      
+      if (!updatedUser) {
+        return res.status(500).json({ error: "Failed to update profile" });
+      }
+
+      res.json({ 
+        user: { 
+          id: updatedUser.id, 
+          username: updatedUser.username, 
+          email: updatedUser.email, 
+          fullName: updatedUser.fullName 
+        } 
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update profile error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/user/export", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      const accounts = await storage.getAccountsByUserId(req.session.userId!);
+      const transactions = await storage.getTransactionsByUserId(req.session.userId!);
+      const goals = await storage.getGoalsByUserId(req.session.userId!);
+      const suggestions = await storage.getSuggestionsByUserId(req.session.userId!);
+
+      const exportData = {
+        exportDate: new Date().toISOString(),
+        user: {
+          id: user?.id,
+          username: user?.username,
+          email: user?.email,
+          fullName: user?.fullName,
+          createdAt: user?.createdAt,
+        },
+        accounts,
+        transactions,
+        goals,
+        suggestions,
+      };
+
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', `attachment; filename="saverflow-data-${new Date().toISOString().split('T')[0]}.json"`);
+      res.json(exportData);
+    } catch (error) {
+      console.error("Export data error:", error);
+      res.status(500).json({ error: "Failed to export data" });
+    }
+  });
+
+  app.delete("/api/user/account", requireAuth, async (req: Request, res: Response) => {
+    try {
+      await storage.deleteUser(req.session.userId!);
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Session destroy error:", err);
+        }
+      });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete account error:", error);
+      res.status(500).json({ error: "Failed to delete account" });
+    }
   });
 
   // ===== ACCOUNT ROUTES =====

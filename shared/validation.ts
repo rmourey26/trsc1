@@ -12,5 +12,24 @@ export const suggestionUpdateSchema = z.object({
   }),
 });
 
+export const profileUpdateSchema = z.object({
+  fullName: z.string().min(1, "Full name is required").optional(),
+  email: z.string().email("Invalid email address").optional(),
+  currentPassword: z.string().min(1, "Current password is required").optional(),
+  newPassword: z.string().min(6, "Password must be at least 6 characters").optional(),
+}).refine(
+  (data) => {
+    if (data.newPassword && !data.currentPassword) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: "Current password is required to set a new password",
+    path: ["currentPassword"],
+  }
+);
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SuggestionUpdate = z.infer<typeof suggestionUpdateSchema>;
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;

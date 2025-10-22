@@ -42,6 +42,11 @@ const menuItems = [
     url: "/dashboard/suggestions",
     icon: Sparkles,
   },
+  {
+    title: "Settings",
+    url: "/dashboard/settings",
+    icon: Settings,
+  },
 ];
 
 export function AppSidebar() {

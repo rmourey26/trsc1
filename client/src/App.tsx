@@ -16,6 +16,7 @@ import Forecast from "@/pages/forecast";
 import Accounts from "@/pages/accounts";
 import SavingsGoals from "@/pages/savings-goals";
 import Suggestions from "@/pages/goals";
+import Settings from "@/pages/settings";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const style = {
@@ -70,6 +71,11 @@ function Router() {
       <Route path="/dashboard/suggestions">
         <DashboardLayout>
           <Suggestions />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/settings">
+        <DashboardLayout>
+          <Settings />
         </DashboardLayout>
       </Route>
       <Route component={NotFound} />
