@@ -9,8 +9,8 @@ SaverFlow is a modern financial flow management application that helps users und
 ## Core Features
 
 ### MVP Features (Completed)
-1. **Landing Page** - Beautiful hero section with SaverFlow branding and waitlist signup
-2. **User Authentication** - Secure registration and login system with password hashing
+1. **Landing Page** - Beautiful hero section with SaverFlow branding, clickable logo, and feature scroll navigation
+2. **User Authentication** - Secure registration and login system with password hashing and auth protection
 3. **Bank Account Management** - Mock bank account connection (simulating Plaid integration)
 4. **Transaction Timeline** - Organized view of income and spending with categorization
 5. **Cash Flow Forecasting** - Real forecasting with tiered confidence scoring (0-95%) based on transaction history, visual forecasts for 30/60/90 days with dynamic UI states
@@ -19,6 +19,7 @@ SaverFlow is a modern financial flow management application that helps users und
 8. **User Settings** - Profile management (name, email, password), data export (JSON download), and account deletion with confirmation
 9. **Dark Mode** - Fully functional theme toggle with persistent preference
 10. **Responsive Design** - Works seamlessly on desktop and mobile
+11. **Navigation Flow** - Seamless navigation with clickable logos, auth protection on dashboard routes, and logical redirects
 
 ### Future Features (Next Phase)
 - Real Plaid API integration for live bank connections
@@ -56,16 +57,33 @@ SaverFlow is a modern financial flow management application that helps users und
 
 ## Application Structure
 
-### Pages
+### Pages & Navigation Flow
 - `/` - Landing page with hero, features, and CTA
-- `/login` - User login
-- `/register` - New user registration
-- `/dashboard` - Main dashboard overview
+  - Logo: Clickable, links to `/`
+  - "Sign In" button: Links to `/login`
+  - "Get Started Free" button: Links to `/register`
+  - "Learn More" button: Scrolls to features section
+- `/login` - User login (with clickable logo)
+  - "Sign up" link: Links to `/register`
+  - Successful login: Redirects to `/dashboard`
+- `/register` - New user registration (with clickable logo)
+  - "Sign in" link: Links to `/login`
+  - Successful registration: Redirects to `/dashboard`
+- `/dashboard` - Main dashboard overview (auth protected)
+  - Logo: Clickable, links to `/dashboard`
+  - Sidebar navigation to all dashboard pages
+  - Logout: Returns to landing page
 - `/dashboard/forecast` - Cash flow forecasting with charts and confidence scoring
 - `/dashboard/accounts` - Bank account management
 - `/dashboard/goals` - Savings goals tracking
 - `/dashboard/suggestions` - AI-powered saving suggestions with approve/dismiss workflow
 - `/dashboard/settings` - User settings, profile management, data export, and account deletion
+
+### Authentication Protection
+- All `/dashboard/*` routes require authentication
+- DashboardLayout checks `/api/auth/me` for session
+- Unauthenticated users redirected to `/login`
+- Loading state shown during auth check
 
 ### Database Schema
 - **users** - User accounts with authentication
