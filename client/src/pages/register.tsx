@@ -52,7 +52,9 @@ export default function Register() {
         <div className="text-center space-y-2">
           <Link href="/">
             <div className="inline-block cursor-pointer">
-              <Logo size="lg" />
+              <div className="inline-block px-6 py-3 rounded-lg bg-sidebar">
+                <Logo size="lg" />
+              </div>
             </div>
           </Link>
           <p className="text-muted-foreground">Start your journey to financial clarity</p>
