@@ -16,9 +16,9 @@
 
 ### Light Mode
 **Primary Brand**: 
-- Main: 200 85% 45% (deep water blue - confidence and flow)
-- Light: 200 75% 92% (subtle blue wash for backgrounds)
-- Dark: 200 90% 35% (interactive states)
+- Main: 210 65% 60% (SaverFlow brand blue - bright and modern)
+- Light: 210 60% 92% (subtle blue wash for backgrounds)
+- Dark: 210 70% 50% (interactive states)
 
 **Neutral Foundation**:
 - Background: 0 0% 99% (near-white, soft on eyes)
@@ -30,11 +30,11 @@
 **Semantic Colors**:
 - Success/Positive: 145 65% 45% (growth green for savings)
 - Warning: 35 90% 55% (attention orange for dips)
-- Data Visualization: 200 70% 60%, 170 60% 50%, 220 80% 65% (harmonious blue-teal spectrum)
+- Data Visualization: 210 65% 55%, 200 55% 50%, 220 60% 60% (harmonious blue spectrum matching brand)
 
 ### Dark Mode
 **Primary Brand**:
-- Main: 200 75% 60% (brighter blue for contrast)
+- Main: 210 65% 65% (brighter SaverFlow blue for contrast)
 - Background: 220 15% 12% (deep navy, not pure black)
 - Surface: 220 13% 16% (elevated panels)
 - Text Primary: 0 0% 95% (soft white)
