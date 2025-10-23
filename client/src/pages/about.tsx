@@ -37,11 +37,11 @@ export default function About() {
             <Sparkles className="w-4 h-4" />
             <span>About SaverFlow</span>
           </div>
-          <h1 className="text-5xl sm:text-6xl font-bold tracking-tight">
-            Your money in motion — <span className="text-primary">simplified</span>
+          <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
+            We're building the financial tool we wish <span className="text-primary">we'd had</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            We believe managing money should be calm, clear, and human. SaverFlow makes financial clarity accessible to everyone.
+            Managing money should feel calm, clear, and human—not like homework. That's why we built SaverFlow.
           </p>
         </div>
       </section>
@@ -51,15 +51,15 @@ export default function About() {
         <div className="max-w-4xl mx-auto space-y-8">
           <Card className="p-8 space-y-4">
             <h2 className="text-3xl font-bold">Our Story</h2>
-            <div className="space-y-4 text-muted-foreground leading-relaxed">
+            <div className="space-y-4 text-muted-foreground leading-relaxed text-lg">
               <p>
-                SaverFlow was born from a simple frustration: personal finance apps were too complicated, too overwhelming, and spoke like banks instead of people.
+                Honestly? We got tired of finance apps that felt like accounting homework. They were overwhelming, spoke in jargon, and made us feel stressed instead of empowered.
               </p>
               <p>
-                We asked ourselves: what if managing money felt less like accounting and more like understanding the natural flow of your life? What if you could see your financial future without needing a degree in finance?
+                So we asked: what if there was a tool that just showed you what's happening with your money—clearly, simply, without the anxiety? What if you could see where you'll be in 30 days without needing a spreadsheet?
               </p>
               <p>
-                That's why we built SaverFlow — a financial flow management tool that uses clear forecasts, AI-powered insights, and human-friendly language to help you understand your money without the stress.
+                That's SaverFlow. No budgets to maintain. No complicated dashboards. Just clear forecasts, helpful AI suggestions, and language that actually makes sense.
               </p>
             </div>
           </Card>
@@ -79,9 +79,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Heart className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold">Calm Over Complexity</h3>
+              <h3 className="text-2xl font-semibold">Calm over complexity</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Financial tools should reduce stress, not add to it. We design for peace of mind, not anxiety.
+                Money stress is real. So we built something that actually reduces it—not adds to it. Every feature is designed for peace of mind.
               </p>
             </Card>
 
@@ -89,9 +89,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
                 <Users className="w-6 h-6 text-chart-2" />
               </div>
-              <h3 className="text-xl font-semibold">Human-Friendly Language</h3>
+              <h3 className="text-2xl font-semibold">Talk like humans</h3>
               <p className="text-muted-foreground leading-relaxed">
-                We speak like a trusted friend, not a bank. No jargon, no pressure — just clarity.
+                "Amortization schedule"? Nope. We say things like "you'll have enough for rent next month." Real talk, not bank speak.
               </p>
             </Card>
 
@@ -99,9 +99,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
                 <Target className="w-6 h-6 text-chart-4" />
               </div>
-              <h3 className="text-xl font-semibold">Transparency First</h3>
+              <h3 className="text-2xl font-semibold">Your data, your rules</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Your data is yours. Read-only connections, encrypted storage, and full control — always.
+                We can see your flow, but we can't touch your money. Read-only access, bank-level encryption, and you're in control—period.
               </p>
             </Card>
 
@@ -109,9 +109,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-5/10 flex items-center justify-center">
                 <Sparkles className="w-6 h-6 text-chart-5" />
               </div>
-              <h3 className="text-xl font-semibold">AI as a Helper</h3>
+              <h3 className="text-2xl font-semibold">AI that actually helps</h3>
               <p className="text-muted-foreground leading-relaxed">
-                We use AI to provide helpful insights, not to replace human judgment. You're always in control.
+                Our AI spots smart savings opportunities ("move $25 today and hit your goal faster"). You decide what to do. Simple as that.
               </p>
             </Card>
           </div>
@@ -121,9 +121,9 @@ export default function About() {
       {/* CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h2 className="text-4xl font-bold">Ready to simplify your financial flow?</h2>
+          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">Ready to stop stressing about money?</h2>
           <p className="text-xl text-muted-foreground">
-            Join thousands of people who've found clarity with SaverFlow.
+            See what thousands of people are already experiencing.
           </p>
           <Link href="/register">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-about">

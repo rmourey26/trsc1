@@ -37,11 +37,11 @@ export default function Pricing() {
             <Sparkles className="w-4 h-4" />
             <span>Simple Pricing</span>
           </div>
-          <h1 className="text-5xl sm:text-6xl font-bold tracking-tight">
-            Start for <span className="text-primary">free</span>, forever
+          <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
+            It's free. Like, <span className="text-primary">actually free</span>.
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            SaverFlow is completely free to use. No hidden fees, no credit card required, no surprises.
+            No trials. No credit card tricks. No "premium" upsells. SaverFlow is free, period.
           </p>
         </div>
       </section>
@@ -99,9 +99,9 @@ export default function Pricing() {
           
           <div className="space-y-6">
             <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Is SaverFlow really free?</h3>
+              <h3 className="text-lg font-semibold">Wait, is it really free?</h3>
               <p className="text-muted-foreground">
-                Yes! SaverFlow is completely free to use, with no hidden fees or premium tiers. We believe everyone deserves access to clear financial insights.
+                Yep. Completely free. No "free tier with limits." No hidden costs. We believe everyone deserves to understand their money—no paywall required.
               </p>
             </Card>
 
@@ -113,9 +113,9 @@ export default function Pricing() {
             </Card>
 
             <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">How do you make money if it's free?</h3>
+              <h3 className="text-lg font-semibold">Okay, but how do you make money?</h3>
               <p className="text-muted-foreground">
-                We're currently in beta and focused on building the best product possible. In the future, we may introduce optional premium features for power users, but the core SaverFlow experience will always be free.
+                Honestly? We're focused on building something great first. Down the road, we might add optional pro features for power users. But the core experience—forecasts, AI suggestions, goals—will always be free.
               </p>
             </Card>
 
@@ -132,9 +132,9 @@ export default function Pricing() {
       {/* CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h2 className="text-4xl font-bold">Ready to see your flow?</h2>
+          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">Stop overthinking it. Just start.</h2>
           <p className="text-xl text-muted-foreground">
-            Join thousands of people simplifying their finances with SaverFlow.
+            It's free, it takes 2 minutes, and you'll wonder why you waited.
           </p>
           <Link href="/register">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-cta">

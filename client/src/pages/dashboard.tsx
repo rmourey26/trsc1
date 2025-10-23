@@ -28,8 +28,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
-        <p className="text-muted-foreground mt-2">Here's your financial flow at a glance</p>
+        <h1 className="text-4xl font-bold tracking-tight">Good to see you</h1>
+        <p className="text-lg text-muted-foreground mt-2">Here's what's happening with your money</p>
       </div>
 
       {/* Stats Overview */}
@@ -119,12 +119,18 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : recentTransactions.length === 0 ? (
-              <div className="text-center py-12" data-testid="empty-transactions">
-                <p className="text-muted-foreground" data-testid="text-no-transactions">No transactions yet</p>
+              <div className="text-center py-12 space-y-4" data-testid="empty-transactions">
+                <div className="w-12 h-12 rounded-lg bg-muted mx-auto flex items-center justify-center">
+                  <Wallet className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="font-medium mb-1" data-testid="text-no-transactions">No activity yet</p>
+                  <p className="text-sm text-muted-foreground">Connect a bank account to see your money flow</p>
+                </div>
                 <Link href="/dashboard/accounts">
-                  <Button variant="outline" className="mt-4" data-testid="button-add-transaction">
+                  <Button variant="default" className="mt-2" data-testid="button-add-transaction">
                     <Plus className="w-4 h-4 mr-2" />
-                    Add Account
+                    Connect Account
                   </Button>
                 </Link>
               </div>
@@ -185,12 +191,18 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : goals?.length === 0 ? (
-              <div className="text-center py-12" data-testid="empty-goals">
-                <p className="text-muted-foreground" data-testid="text-no-goals">No savings goals yet</p>
+              <div className="text-center py-12 space-y-4" data-testid="empty-goals">
+                <div className="w-12 h-12 rounded-lg bg-muted mx-auto flex items-center justify-center">
+                  <Target className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="font-medium mb-1" data-testid="text-no-goals">What are you saving for?</p>
+                  <p className="text-sm text-muted-foreground">Set a goal and watch your progress grow</p>
+                </div>
                 <Link href="/dashboard/goals">
-                  <Button variant="outline" className="mt-4" data-testid="button-create-goal">
+                  <Button variant="default" className="mt-2" data-testid="button-create-goal">
                     <Plus className="w-4 h-4 mr-2" />
-                    Create Goal
+                    Create Your First Goal
                   </Button>
                 </Link>
               </div>
@@ -226,29 +238,29 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Common tasks to manage your flow</CardDescription>
+          <CardTitle>Take action</CardTitle>
+          <CardDescription>Things you can do right now</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-3">
             <Link href="/dashboard/accounts">
-              <Button variant="outline" data-testid="button-connect-account">
+              <Button variant="default" data-testid="button-connect-account">
                 <Wallet className="w-4 h-4 mr-2" />
                 Connect Account
               </Button>
             </Link>
             <Link href="/dashboard/goals">
-              <Button variant="outline" data-testid="button-new-goal">
+              <Button variant="outline" className="bg-background/50 backdrop-blur" data-testid="button-new-goal">
                 <Target className="w-4 h-4 mr-2" />
-                New Savings Goal
+                Set a Goal
               </Button>
             </Link>
             <Link href="/dashboard/forecast">
-              <Button variant="outline" data-testid="button-view-forecast">
+              <Button variant="outline" className="bg-background/50 backdrop-blur" data-testid="button-view-forecast">
                 <TrendingUp className="w-4 h-4 mr-2" />
-                View Forecast
+                Check Forecast
               </Button>
             </Link>
           </div>

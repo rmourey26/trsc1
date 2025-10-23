@@ -54,11 +54,11 @@ export default function Landing() {
                   <span>Simple financial flow</span>
                 </div>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight">
-                Your money in motion — <span className="text-primary">simplified</span>
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
+                Stop worrying about money. <span className="text-primary">Start flowing.</span>
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                SaverFlow helps you see where your money is going, what's coming next, and how to stay ahead — all in one easy view.
+                Finally, a financial tool that doesn't feel like homework. See what's coming, save without thinking, and get back to living your life.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/register">
@@ -123,9 +123,9 @@ export default function Landing() {
       <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">Why SaverFlow?</h2>
+            <h2 className="text-4xl sm:text-5xl font-bold">Everything you need. Nothing you don't.</h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              SaverFlow gives you calm, confidence, and control — all without effort.
+              No spreadsheets. No budgets. No stress. Just the insights you actually need to save more and worry less.
             </p>
           </div>
 
@@ -134,9 +134,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold">Clear Forecasts</h3>
+              <h3 className="text-2xl font-semibold">Know what's coming</h3>
               <p className="text-muted-foreground leading-relaxed">
-                See your future balance at a glance — no math required. Know what's coming in the next 30, 60, or 90 days.
+                Will you have enough for rent? That vacation? See your balance 30, 60, or 90 days out—no calculator needed.
               </p>
             </Card>
 
@@ -144,9 +144,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
                 <Sparkles className="w-6 h-6 text-chart-2" />
               </div>
-              <h3 className="text-xl font-semibold">Smart Tips</h3>
+              <h3 className="text-2xl font-semibold">Save on autopilot</h3>
               <p className="text-muted-foreground leading-relaxed">
-                AI-powered insights help you make better saving choices every week. Simple suggestions that actually work.
+                Our AI spots opportunities to save (like "move $25 today") so you don't have to overthink it. Just tap yes.
               </p>
             </Card>
 
@@ -154,9 +154,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
                 <Shield className="w-6 h-6 text-chart-4" />
               </div>
-              <h3 className="text-xl font-semibold">Always Secure</h3>
+              <h3 className="text-2xl font-semibold">Your data, your control</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Read-only connections, encrypted data, and full control for you. Your information stays yours — always.
+                Bank-level encryption, read-only access, and you're in charge—always. We can see your flow, but we can't touch your money.
               </p>
             </Card>
           </div>
@@ -167,18 +167,18 @@ export default function Landing() {
       <section className="py-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">How It Works</h2>
-            <p className="text-xl text-muted-foreground">Three simple steps to financial clarity</p>
+            <h2 className="text-4xl sm:text-5xl font-bold">Get started in under 2 minutes</h2>
+            <p className="text-xl text-muted-foreground">Seriously. It's that easy.</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-3 gap-12 max-w-5xl mx-auto">
             <div className="text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 1
               </div>
-              <h3 className="text-xl font-semibold">Connect your accounts</h3>
-              <p className="text-muted-foreground">
-                Link your bank accounts safely through our trusted partners.
+              <h3 className="text-2xl font-semibold">Connect once</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Securely link your bank (we use the same tech your bank uses). Takes 60 seconds.
               </p>
             </div>
 
@@ -186,9 +186,9 @@ export default function Landing() {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 2
               </div>
-              <h3 className="text-xl font-semibold">Get your forecast</h3>
-              <p className="text-muted-foreground">
-                See exactly where your money will be in 30, 60, or 90 days.
+              <h3 className="text-2xl font-semibold">We do the math</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Our AI analyzes your patterns and shows you exactly where you'll be—no spreadsheets required.
               </p>
             </div>
 
@@ -196,9 +196,9 @@ export default function Landing() {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 3
               </div>
-              <h3 className="text-xl font-semibold">Follow smart tips</h3>
-              <p className="text-muted-foreground">
-                Accept simple saving suggestions to stay in your flow.
+              <h3 className="text-2xl font-semibold">Save without thinking</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Tap "yes" on smart saving tips. Watch your goals grow. Actually enjoy your money.
               </p>
             </div>
           </div>
@@ -208,28 +208,27 @@ export default function Landing() {
       {/* CTA Section */}
       <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/10 via-background to-chart-2/10">
         <div className="max-w-4xl mx-auto text-center space-y-8">
-          <h2 className="text-4xl sm:text-5xl font-bold">
-            See your flow. <span className="text-primary">Feel your freedom.</span>
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
+            Ready to stop stressing and <span className="text-primary">start flowing?</span>
           </h2>
-          <p className="text-xl text-muted-foreground">
-            Be the first to experience simple, smart financial clarity.
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Join thousands who've already ditched the spreadsheets for something better.
           </p>
-          <form onSubmit={handleWaitlist} className="max-w-md mx-auto flex gap-2">
-            <Input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="flex-1"
-              data-testid="input-waitlist-email"
-            />
-            <Button type="submit" size="lg" data-testid="button-join-waitlist">
-              Join Waitlist
-            </Button>
-          </form>
-          <p className="text-sm text-muted-foreground">
-            Join 10,000+ early savers already on the list
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+            <Link href="/register">
+              <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
+                Start for Free
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </Link>
+            <Link href="/login">
+              <Button size="lg" variant="outline" className="text-lg px-10 py-6" data-testid="button-cta-login">
+                Sign In
+              </Button>
+            </Link>
+          </div>
+          <p className="text-sm text-muted-foreground pt-4">
+            No credit card needed. Free forever. Seriously.
           </p>
         </div>
       </section>

@@ -33,8 +33,8 @@ export default function Forecast() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">Cash Flow Forecast</h1>
-        <p className="text-muted-foreground mt-2">See where your money will be</p>
+        <h1 className="text-4xl font-bold tracking-tight">Your Money's Future</h1>
+        <p className="text-lg text-muted-foreground mt-2">Based on your actual spending patterns</p>
       </div>
 
       <Tabs value={period} onValueChange={(v) => setPeriod(v as ForecastPeriod)}>
@@ -60,7 +60,7 @@ export default function Forecast() {
                     <div className="text-3xl font-bold" data-testid="text-current-balance">
                       ${forecastData?.currentBalance || "0.00"}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">As of today</p>
+                    <p className="text-xs text-muted-foreground mt-1">Right now</p>
                   </>
                 )}
               </CardContent>
@@ -91,7 +91,7 @@ export default function Forecast() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Confidence
+                  Forecast Confidence
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -99,8 +99,21 @@ export default function Forecast() {
                   <div className="h-10 bg-muted rounded animate-pulse" />
                 ) : (
                   <>
-                    <div className="text-3xl font-bold" data-testid="text-confidence">{forecastData?.confidence || 0}%</div>
-                    <p className="text-xs text-muted-foreground mt-1">Based on patterns</p>
+                    <div className="flex items-baseline gap-2">
+                      <div className="text-3xl font-bold" data-testid="text-confidence">{forecastData?.confidence || 0}%</div>
+                      <span className={`text-xs font-medium px-2 py-1 rounded ${
+                        (forecastData?.confidence || 0) >= 70 ? 'bg-chart-4/10 text-chart-4' : 
+                        (forecastData?.confidence || 0) >= 50 ? 'bg-primary/10 text-primary' : 
+                        'bg-muted text-muted-foreground'
+                      }`}>
+                        {(forecastData?.confidence || 0) >= 70 ? 'High' : 
+                         (forecastData?.confidence || 0) >= 50 ? 'Medium' : 'Low'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {(forecastData?.confidence || 0) >= 70 ? 'Very reliable' : 
+                       (forecastData?.confidence || 0) >= 50 ? 'Good estimate' : 'Need more data'}
+                    </p>
                   </>
                 )}
               </CardContent>
@@ -109,9 +122,9 @@ export default function Forecast() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Balance Projection</CardTitle>
+              <CardTitle>Where You're Headed</CardTitle>
               <CardDescription>
-                Your estimated balance over the next {period} days
+                Your projected balance for the next {period} days
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -164,8 +177,8 @@ export default function Forecast() {
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Income Forecast</CardTitle>
-                <CardDescription>Expected income in {period} days</CardDescription>
+                <CardTitle>Money Coming In</CardTitle>
+                <CardDescription>Expected income over the next {period} days</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {isLoading ? (
@@ -185,7 +198,7 @@ export default function Forecast() {
                       <div className="flex items-center justify-between">
                         <span className="font-medium">Total Expected</span>
                         <span className="text-xl font-bold text-chart-4" data-testid="text-total-income">
-                          ${(parseFloat(forecastData?.avgDailyIncome || "0") * period).toFixed(2)}
+                          ${(parseFloat(forecastData?.avgDailyIncome || "0") * parseInt(period)).toFixed(2)}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
@@ -199,8 +212,8 @@ export default function Forecast() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Expense Forecast</CardTitle>
-                <CardDescription>Expected expenses in {period} days</CardDescription>
+                <CardTitle>Money Going Out</CardTitle>
+                <CardDescription>Expected expenses over the next {period} days</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {isLoading ? (
@@ -220,7 +233,7 @@ export default function Forecast() {
                       <div className="flex items-center justify-between">
                         <span className="font-medium">Total Expected</span>
                         <span className="text-xl font-bold text-destructive" data-testid="text-total-expense">
-                          ${(parseFloat(forecastData?.avgDailyExpense || "0") * period).toFixed(2)}
+                          ${(parseFloat(forecastData?.avgDailyExpense || "0") * parseInt(period)).toFixed(2)}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
@@ -249,21 +262,21 @@ export default function Forecast() {
                     )}
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold mb-1">Forecast Insight</h4>
-                    <p className="text-sm text-muted-foreground" data-testid="text-forecast-insight">
+                    <h4 className="font-semibold mb-2">What this means for you</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-forecast-insight">
                       {forecastData.confidence < 30 ? (
                         <>
-                          We need more transaction history to provide an accurate forecast. Keep using SaverFlow and we'll be able to give you better predictions soon.
+                          We're still learning your patterns. Connect more accounts or wait a few days for better predictions. The more we know, the more accurate we get.
                         </>
                       ) : parseFloat(forecastData.balanceChange) >= 0 ? (
                         <>
-                          Based on your spending patterns, you're on track to save an extra ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
-                          Consider setting up an automatic transfer to your savings goal to lock in this progress.
+                          Nice! You're on track to grow your balance by ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
+                          Head to your goals and see if you can save some of that extra cash.
                         </>
                       ) : (
                         <>
-                          Based on your spending patterns, your balance may decrease by ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
-                          Review your expenses or consider ways to increase your income to improve your cash flow.
+                          Heads up: based on your patterns, you might spend ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} more than you earn over the next {period} days. 
+                          Check your upcoming expenses or look for ways to boost income.
                         </>
                       )}
                     </p>
