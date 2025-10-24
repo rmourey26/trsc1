@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { ArrowRight } from "lucide-react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -55,7 +56,7 @@ export default function Login() {
               </div>
             </div>
           </Link>
-          <p className="text-muted-foreground">Welcome back to your financial flow</p>
+          <p className="text-muted-foreground">Welcome back—let's see where you stand</p>
         </div>
 
         <Card>
@@ -94,18 +95,21 @@ export default function Login() {
               <Button
                 type="submit"
                 className="w-full"
-                disabled={loginMutation.isPending}
+                disabled={loginMutation.isPending || !username || !password}
                 data-testid="button-login"
               >
-                {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                {loginMutation.isPending ? "Signing in..." : (
+                  <>
+                    Sign In
+                    <ArrowRight className="ml-2 w-4 h-4" />
+                  </>
+                )}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm text-muted-foreground">
               Don't have an account?{" "}
-              <Link href="/register">
-                <a className="text-primary hover:underline" data-testid="link-register">
-                  Sign up
-                </a>
+              <Link href="/register" className="text-primary hover:underline font-medium" data-testid="link-register">
+                Sign up free
               </Link>
             </div>
           </CardContent>

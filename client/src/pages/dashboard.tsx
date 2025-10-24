@@ -7,6 +7,8 @@ import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "
 import { StreakCounter } from "@/components/streak-counter";
 import { AchievementBadge } from "@/components/achievement-badge";
 import { Confetti } from "@/components/confetti";
+import { QuickActions } from "@/components/quick-actions";
+import { SectionHeader } from "@/components/section-header";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -33,6 +35,10 @@ export default function Dashboard() {
 
   const { data: achievements } = useQuery<Achievement[]>({
     queryKey: ["/api/gamification/achievements"],
+  });
+
+  const { data: suggestions } = useQuery({
+    queryKey: ["/api/suggestions"],
   });
 
   const checkInMutation = useMutation({
@@ -72,25 +78,25 @@ export default function Dashboard() {
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
       
       <div className="flex items-start justify-between gap-6 flex-wrap">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
-          <p className="text-lg text-muted-foreground mt-2">Here's where you stand right now—no surprises, no stress</p>
+        <div className="space-y-1">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Welcome back</h1>
+          <p className="text-base text-muted-foreground">Here's where you stand right now—no surprises, no stress</p>
         </div>
         
         {stats && (
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-lg">
-              <Sparkles className="w-5 h-5 text-primary" />
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/10 rounded-lg">
+              <Sparkles className="w-4 h-4 text-primary" />
               <div>
-                <div className="text-xs text-muted-foreground">Points</div>
-                <div className="text-lg font-bold" data-testid="text-user-points">{stats.totalPointsEarned}</div>
+                <div className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Points</div>
+                <div className="text-base font-bold" data-testid="text-user-points">{stats.totalPointsEarned}</div>
               </div>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-chart-2/10 rounded-lg">
-              <Trophy className="w-5 h-5 text-chart-2" />
+            <div className="flex items-center gap-2 px-3 py-2.5 bg-chart-2/10 rounded-lg">
+              <Trophy className="w-4 h-4 text-chart-2" />
               <div>
-                <div className="text-xs text-muted-foreground">Level</div>
-                <div className="text-lg font-bold" data-testid="text-user-level">{stats.level}</div>
+                <div className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Level</div>
+                <div className="text-base font-bold" data-testid="text-user-level">{stats.level}</div>
               </div>
             </div>
           </div>
@@ -150,8 +156,21 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Stats Overview */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {/* Quick Actions - Only show if user hasn't completed everything */}
+      <QuickActions 
+        hasAccounts={!!accounts && accounts.length > 0}
+        hasGoals={!!goals && goals.length > 0}
+        hasSuggestions={!!suggestions}
+        hasTransactions={!!transactions && transactions.length > 0}
+      />
+
+      {/* Financial Overview */}
+      <div className="space-y-4">
+        <SectionHeader 
+          title="Financial Overview"
+          description="Your accounts at a glance"
+        />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
@@ -203,6 +222,7 @@ export default function Dashboard() {
             </p>
           </CardContent>
         </Card>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

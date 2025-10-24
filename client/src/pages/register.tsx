@@ -9,6 +9,8 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { PasswordStrength } from "@/components/password-strength";
+import { ArrowRight } from "lucide-react";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -40,8 +42,21 @@ export default function Register() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Basic validation
+    if (password.length < 8) {
+      toast({
+        title: "Password too short",
+        description: "Password must be at least 8 characters long",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     registerMutation.mutate({ fullName, email, username, password });
   };
+
+  const isFormValid = fullName && email && username && password.length >= 8;
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-primary/5 via-background to-background">
@@ -57,14 +72,14 @@ export default function Register() {
               </div>
             </div>
           </Link>
-          <p className="text-muted-foreground">Start your journey to financial clarity</p>
+          <p className="text-muted-foreground">Join thousands finding financial peace of mind</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Create Account</CardTitle>
+            <CardTitle>Create Your Free Account</CardTitle>
             <CardDescription>
-              Get started with SaverFlow in just a few steps
+              No credit card required • Free forever • 2 minutes to clarity
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -110,28 +125,32 @@ export default function Register() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Create a password"
+                  placeholder="Create a secure password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   data-testid="input-password"
                 />
+                <PasswordStrength password={password} />
               </div>
               <Button
                 type="submit"
                 className="w-full"
-                disabled={registerMutation.isPending}
+                disabled={registerMutation.isPending || !isFormValid}
                 data-testid="button-register"
               >
-                {registerMutation.isPending ? "Creating account..." : "Create Account"}
+                {registerMutation.isPending ? "Creating account..." : (
+                  <>
+                    Create Account
+                    <ArrowRight className="ml-2 w-4 h-4" />
+                  </>
+                )}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/login">
-                <a className="text-primary hover:underline" data-testid="link-login">
-                  Sign in
-                </a>
+              <Link href="/login" className="text-primary hover:underline font-medium" data-testid="link-login">
+                Sign in
               </Link>
             </div>
           </CardContent>
