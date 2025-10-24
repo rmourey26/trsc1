@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Shield, Lock, Eye, Server, CheckCircle } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Footer } from "@/components/footer";
 
 export default function Security() {
   return (
@@ -210,12 +211,7 @@ export default function Security() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 SaverFlow. All rights reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

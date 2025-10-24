@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Heart, Users, Target, Sparkles } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Footer } from "@/components/footer";
 
 export default function About() {
   return (
@@ -47,30 +48,62 @@ export default function About() {
       </section>
 
       {/* Our Story */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <Card className="p-8 space-y-4">
-            <h2 className="text-3xl font-bold">The truth about why we built this</h2>
-            <div className="space-y-4 text-muted-foreground leading-relaxed text-lg">
-              <p>
-                We built SaverFlow after one too many Sunday evenings spent anxiously checking our bank accounts. You know the feeling—that pit in your stomach when you're not sure if you have enough. Not sure if that charge will go through. Not sure if you can afford to say yes to plans.
-              </p>
-              <p>
-                We tried every finance app. Mint. YNAB. Personal Capital. They all made us feel worse. More guilt. More shame. More "you should be better at this." We were exhausted.
-              </p>
-              <p>
-                So we asked ourselves: <span className="text-foreground font-medium">what if there was a tool that just answered the question "will I be okay?"</span> No judgment. No complexity. Just clarity. 
-              </p>
-              <p>
-                That became SaverFlow. A tool that shows you 30, 60, 90 days ahead so you can stop worrying and start living. Because financial stress shouldn't be your default state.
-              </p>
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <div className="text-center space-y-4 mb-12">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10">
+              <Sparkles className="w-8 h-8 text-primary" />
             </div>
-          </Card>
+            <h2 className="text-3xl font-bold">The truth about why we built this</h2>
+            <p className="text-xl text-muted-foreground">It started with Sunday night anxiety</p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="p-8 space-y-4">
+              <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
+                <Target className="w-6 h-6 text-chart-2" />
+              </div>
+              <h3 className="text-xl font-semibold">The problem we felt</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                One too many Sunday evenings spent anxiously checking our bank accounts. That pit in your stomach when you're not sure if you have enough. Not sure if that charge will go through. Not sure if you can afford to say yes to plans.
+              </p>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
+                <Heart className="w-6 h-6 text-chart-4" />
+              </div>
+              <h3 className="text-xl font-semibold">What we tried</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Every finance app. Mint. YNAB. Personal Capital. They all made us feel worse. More guilt. More shame. More "you should be better at this." We were exhausted.
+              </p>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Sparkles className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold">The question that changed everything</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                What if there was a tool that just answered the question <span className="text-foreground font-medium">"will I be okay?"</span> No judgment. No complexity. Just clarity.
+              </p>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="w-12 h-12 rounded-lg bg-chart-5/10 flex items-center justify-center">
+                <Users className="w-6 h-6 text-chart-5" />
+              </div>
+              <h3 className="text-xl font-semibold">What we built</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                SaverFlow. A tool that shows you 30, 60, 90 days ahead so you can stop worrying and start living. Because financial stress shouldn't be your default state.
+              </p>
+            </Card>
+          </div>
         </div>
       </section>
 
       {/* Our Values */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <div className="text-center space-y-4 mb-12">
             <h2 className="text-4xl font-bold">What we actually believe</h2>
@@ -136,12 +169,7 @@ export default function About() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 SaverFlow. All rights reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
