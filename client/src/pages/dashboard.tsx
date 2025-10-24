@@ -1,11 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy } from "lucide-react";
 import { Link } from "wouter";
-import type { Account, Transaction, SavingsGoal } from "@shared/schema";
+import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
+import { StreakCounter } from "@/components/streak-counter";
+import { AchievementBadge } from "@/components/achievement-badge";
+import { Confetti } from "@/components/confetti";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function Dashboard() {
+  const [showConfetti, setShowConfetti] = useState(false);
+  const { toast } = useToast();
+
   const { data: accounts, isLoading: accountsLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
   });
@@ -18,6 +27,37 @@ export default function Dashboard() {
     queryKey: ["/api/goals"],
   });
 
+  const { data: stats } = useQuery<UserStats>({
+    queryKey: ["/api/gamification/stats"],
+  });
+
+  const { data: achievements } = useQuery<Achievement[]>({
+    queryKey: ["/api/gamification/achievements"],
+  });
+
+  const checkInMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/gamification/checkin", {});
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/achievements"] });
+      
+      if (data.isNewDay && data.pointsEarned > 0) {
+        setShowConfetti(true);
+        toast({
+          title: "Daily check-in complete!",
+          description: `You earned ${data.pointsEarned} points! Keep the streak going!`,
+        });
+      } else if (!data.isNewDay) {
+        toast({
+          title: "Already checked in today",
+          description: "Come back tomorrow to continue your streak!",
+        });
+      }
+    },
+  });
+
   const totalBalance = accounts?.reduce((sum, acc) => sum + parseFloat(acc.balance), 0) || 0;
   const monthlyIncome = transactions?.filter(t => t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0) || 0;
   const monthlyExpenses = transactions?.filter(t => t.type === 'expense').reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0) || 0;
@@ -25,12 +65,90 @@ export default function Dashboard() {
 
   const recentTransactions = transactions?.slice(0, 5) || [];
 
+  const recentAchievements = achievements?.slice(0, 3) || [];
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
-        <p className="text-lg text-muted-foreground mt-2">Here's where you stand right now—no surprises, no stress</p>
+      <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
+      
+      <div className="flex items-start justify-between gap-6 flex-wrap">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
+          <p className="text-lg text-muted-foreground mt-2">Here's where you stand right now—no surprises, no stress</p>
+        </div>
+        
+        {stats && (
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-lg">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <div>
+                <div className="text-xs text-muted-foreground">Points</div>
+                <div className="text-lg font-bold" data-testid="text-user-points">{stats.totalPointsEarned}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-chart-2/10 rounded-lg">
+              <Trophy className="w-5 h-5 text-chart-2" />
+              <div>
+                <div className="text-xs text-muted-foreground">Level</div>
+                <div className="text-lg font-bold" data-testid="text-user-level">{stats.level}</div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Gamification Section */}
+      {stats && (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <StreakCounter
+              currentStreak={stats.currentStreak}
+              longestStreak={stats.longestStreak}
+            />
+            <Button
+              className="w-full mt-3"
+              variant="default"
+              onClick={() => checkInMutation.mutate()}
+              disabled={checkInMutation.isPending}
+              data-testid="button-daily-checkin"
+            >
+              {checkInMutation.isPending ? "Checking in..." : "Daily Check-In"}
+            </Button>
+          </div>
+
+          {recentAchievements.length > 0 ? (
+            <>
+              {recentAchievements.map((achievement, idx) => (
+                <AchievementBadge
+                  key={achievement.id}
+                  icon={achievement.icon}
+                  title={achievement.title}
+                  description={achievement.description}
+                  points={achievement.pointsAwarded}
+                  isNew={idx === 0}
+                />
+              ))}
+            </>
+          ) : (
+            <Card className="md:col-span-2">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-muted-foreground" />
+                  <CardTitle>Start Your Journey</CardTitle>
+                </div>
+                <CardDescription>Complete actions to unlock achievements and earn points!</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p>• Check in daily to build your streak</p>
+                  <p>• Approve AI suggestions to boost savings</p>
+                  <p>• Complete goals to earn rewards</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
 
       {/* Stats Overview */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">

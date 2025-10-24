@@ -5,6 +5,8 @@ import {
   transactions,
   savingsGoals,
   aiSuggestions,
+  userStats,
+  achievements,
   type User,
   type InsertUser,
   type Account,
@@ -15,6 +17,10 @@ import {
   type InsertSavingsGoal,
   type AiSuggestion,
   type InsertAiSuggestion,
+  type UserStats,
+  type InsertUserStats,
+  type Achievement,
+  type InsertAchievement,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -49,6 +55,13 @@ export interface IStorage {
   getSuggestion(id: string): Promise<AiSuggestion | undefined>;
   createSuggestion(suggestion: InsertAiSuggestion): Promise<AiSuggestion>;
   updateSuggestionStatus(id: string, status: string): Promise<AiSuggestion | undefined>;
+
+  // Gamification operations
+  getUserStats(userId: string): Promise<UserStats | undefined>;
+  createUserStats(stats: InsertUserStats): Promise<UserStats>;
+  updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats | undefined>;
+  getAchievementsByUserId(userId: string): Promise<Achievement[]>;
+  createAchievement(achievement: InsertAchievement): Promise<Achievement>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -173,6 +186,39 @@ export class DatabaseStorage implements IStorage {
       .where(eq(aiSuggestions.id, id))
       .returning();
     return suggestion || undefined;
+  }
+
+  // Gamification operations
+  async getUserStats(userId: string): Promise<UserStats | undefined> {
+    const [stats] = await db.select().from(userStats).where(eq(userStats.userId, userId));
+    return stats || undefined;
+  }
+
+  async createUserStats(insertStats: InsertUserStats): Promise<UserStats> {
+    const [stats] = await db.insert(userStats).values(insertStats).returning();
+    return stats;
+  }
+
+  async updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats | undefined> {
+    const [stats] = await db
+      .update(userStats)
+      .set(updates)
+      .where(eq(userStats.userId, userId))
+      .returning();
+    return stats || undefined;
+  }
+
+  async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
+    return await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.userId, userId))
+      .orderBy(desc(achievements.unlockedAt));
+  }
+
+  async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
+    const [achievement] = await db.insert(achievements).values(insertAchievement).returning();
+    return achievement;
   }
 }
 

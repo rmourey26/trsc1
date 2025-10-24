@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { Logo } from "@/components/logo";
 
 export function Footer() {
   return (
@@ -6,14 +7,11 @@ export function Footer() {
       <div className="max-w-7xl mx-auto">
         <div className="grid md:grid-cols-4 gap-8">
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 text-primary-foreground">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z" fill="currentColor"/>
-                </svg>
+            <Link href="/">
+              <div className="cursor-pointer">
+                <Logo size="md" />
               </div>
-              <span className="text-xl font-bold">SaverFlow</span>
-            </div>
+            </Link>
             <p className="text-sm text-muted-foreground">
               Your money in motion — simplified.
             </p>

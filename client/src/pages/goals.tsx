@@ -6,8 +6,11 @@ import { Sparkles, Check, X, RefreshCw, TrendingUp, Target } from "lucide-react"
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { AiSuggestion, SavingsGoal } from "@shared/schema";
+import { Confetti } from "@/components/confetti";
+import { useState } from "react";
 
 export default function Suggestions() {
+  const [showConfetti, setShowConfetti] = useState(false);
   const { toast } = useToast();
 
   const { data: suggestions, isLoading } = useQuery<AiSuggestion[]>({
@@ -25,12 +28,21 @@ export default function Suggestions() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/suggestions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
-      toast({
-        title: variables.status === "approved" ? "Suggestion approved!" : "Suggestion dismissed",
-        description: variables.status === "approved" 
-          ? "Great! We'll help you save that amount." 
-          : "No problem, we'll suggest something different next time.",
-      });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/achievements"] });
+      
+      if (variables.status === "approved") {
+        setShowConfetti(true);
+        toast({
+          title: "Suggestion approved!",
+          description: "Great! You earned 50 points. We'll help you save that amount.",
+        });
+      } else {
+        toast({
+          title: "Suggestion dismissed",
+          description: "No problem, we'll suggest something different next time.",
+        });
+      }
     },
   });
 
@@ -58,6 +70,8 @@ export default function Suggestions() {
 
   return (
     <div className="space-y-8">
+      <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
+      
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold tracking-tight">AI Suggestions</h1>

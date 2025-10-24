@@ -81,6 +81,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set session
       req.session.userId = user.id;
 
+      // Create user stats for gamification
+      await storage.createUserStats({
+        userId: user.id,
+        currentStreak: 0,
+        longestStreak: 0,
+        lastCheckIn: null,
+        totalSugggestionsApproved: 0,
+        totalGoalsCompleted: 0,
+        totalPointsEarned: 0,
+        level: 1,
+      });
+
       // Create sample data for demo
       const account = await storage.createAccount({
         userId: user.id,
@@ -495,20 +507,78 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     try {
       const { id } = req.params;
       const { status } = suggestionUpdateSchema.parse(req.body);
+      const userId = req.session.userId!;
 
       const suggestion = await storage.getSuggestion(id);
-      if (!suggestion || suggestion.userId !== req.session.userId) {
+      if (!suggestion || suggestion.userId !== userId) {
         return res.status(404).json({ error: "Suggestion not found" });
       }
 
       const updated = await storage.updateSuggestionStatus(id, status);
       
-      // If approved, update the associated goal
-      if (status === "approved" && suggestion.goalId) {
-        const goal = await storage.getGoal(suggestion.goalId);
-        if (goal) {
-          const newAmount = (parseFloat(goal.currentAmount) + parseFloat(suggestion.amount)).toString();
-          await storage.updateGoal(suggestion.goalId, newAmount);
+      // If approved, update the associated goal and gamification stats
+      if (status === "approved") {
+        if (suggestion.goalId) {
+          const goal = await storage.getGoal(suggestion.goalId);
+          if (goal) {
+            const newAmount = (parseFloat(goal.currentAmount) + parseFloat(suggestion.amount)).toString();
+            await storage.updateGoal(suggestion.goalId, newAmount);
+          }
+        }
+
+        // Update user stats for gamification
+        const stats = await storage.getUserStats(userId);
+        if (stats) {
+          const newTotal = stats.totalSugggestionsApproved + 1;
+          const pointsEarned = 50; // Points for approving a suggestion
+          
+          // Check for achievements and award bonus points
+          let achievementPoints = 0;
+          if (newTotal === 1) {
+            achievementPoints = 100;
+            await storage.createAchievement({
+              userId,
+              achievementType: "first_suggestion",
+              title: "Smart Saver",
+              description: "Approved your first AI suggestion",
+              icon: "sparkles",
+              pointsAwarded: achievementPoints,
+            });
+          } else if (newTotal === 10) {
+            achievementPoints = 250;
+            await storage.createAchievement({
+              userId,
+              achievementType: "suggestions_10",
+              title: "Wisdom Seeker",
+              description: "Approved 10 AI suggestions",
+              icon: "star",
+              pointsAwarded: achievementPoints,
+            });
+          } else if (newTotal === 50) {
+            achievementPoints = 1000;
+            await storage.createAchievement({
+              userId,
+              achievementType: "suggestions_50",
+              title: "Financial Guru",
+              description: "Approved 50 AI suggestions",
+              icon: "trophy",
+              pointsAwarded: achievementPoints,
+            });
+          }
+
+          // Update stats with suggestion points and achievement bonus
+          const newTotalPoints = stats.totalPointsEarned + pointsEarned + achievementPoints;
+          console.log('[GAMIFICATION DEBUG] Suggestion approved:', {
+            currentPoints: stats.totalPointsEarned,
+            suggestionPoints: pointsEarned,
+            achievementPoints,
+            newTotal: newTotalPoints,
+          });
+          
+          await storage.updateUserStats(userId, {
+            totalSugggestionsApproved: newTotal,
+            totalPointsEarned: newTotalPoints,
+          });
         }
       }
 
@@ -625,6 +695,128 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("Forecast error:", error);
       res.status(500).json({ error: "Failed to generate forecast" });
+    }
+  });
+
+  // ===== GAMIFICATION ROUTES =====
+
+  // Get user stats
+  app.get("/api/gamification/stats", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      let stats = await storage.getUserStats(userId);
+      
+      // If stats don't exist, create them (for existing users)
+      if (!stats) {
+        stats = await storage.createUserStats({
+          userId,
+          currentStreak: 0,
+          longestStreak: 0,
+          lastCheckIn: null,
+          totalSugggestionsApproved: 0,
+          totalGoalsCompleted: 0,
+          totalPointsEarned: 0,
+          level: 1,
+        });
+      }
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ error: "Failed to get stats" });
+    }
+  });
+
+  // Check in (update streak)
+  app.post("/api/gamification/checkin", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      const stats = await storage.getUserStats(userId);
+      
+      if (!stats) {
+        return res.status(404).json({ error: "Stats not found" });
+      }
+
+      const now = new Date();
+      const lastCheckIn = stats.lastCheckIn ? new Date(stats.lastCheckIn) : null;
+      
+      // Check if this is a new day
+      const isNewDay = !lastCheckIn || 
+        now.toDateString() !== lastCheckIn.toDateString();
+      
+      if (isNewDay) {
+        const daysSinceLastCheckIn = lastCheckIn 
+          ? Math.floor((now.getTime() - lastCheckIn.getTime()) / (1000 * 60 * 60 * 24))
+          : 0;
+        
+        let newStreak = stats.currentStreak;
+        if (daysSinceLastCheckIn === 1) {
+          // Consecutive day
+          newStreak += 1;
+        } else if (daysSinceLastCheckIn > 1) {
+          // Streak broken
+          newStreak = 1;
+        } else if (!lastCheckIn) {
+          // First check-in
+          newStreak = 1;
+        }
+
+        const newLongestStreak = Math.max(stats.longestStreak, newStreak);
+        const pointsForCheckIn = 10;
+
+        // Check for streak achievements and award bonus points
+        let streakAchievementPoints = 0;
+        if (newStreak === 7 && stats.currentStreak < 7) {
+          streakAchievementPoints = 100;
+          await storage.createAchievement({
+            userId,
+            achievementType: "streak_7",
+            title: "Week Warrior",
+            description: "Checked in for 7 consecutive days",
+            icon: "zap",
+            pointsAwarded: streakAchievementPoints,
+          });
+        } else if (newStreak === 30 && stats.currentStreak < 30) {
+          streakAchievementPoints = 500;
+          await storage.createAchievement({
+            userId,
+            achievementType: "streak_30",
+            title: "Monthly Master",
+            description: "Checked in for 30 consecutive days",
+            icon: "trophy",
+            pointsAwarded: streakAchievementPoints,
+          });
+        }
+
+        // Update stats with achievement bonus if unlocked
+        const totalPoints = stats.totalPointsEarned + pointsForCheckIn + streakAchievementPoints;
+        
+        const updatedStats = await storage.updateUserStats(userId, {
+          currentStreak: newStreak,
+          longestStreak: newLongestStreak,
+          lastCheckIn: now,
+          totalPointsEarned: totalPoints,
+        });
+
+        res.json({ stats: updatedStats, pointsEarned: pointsForCheckIn, isNewDay: true });
+      } else {
+        res.json({ stats, pointsEarned: 0, isNewDay: false });
+      }
+    } catch (error) {
+      console.error("Check-in error:", error);
+      res.status(500).json({ error: "Failed to check in" });
+    }
+  });
+
+  // Get achievements
+  app.get("/api/gamification/achievements", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      const achievements = await storage.getAchievementsByUserId(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Get achievements error:", error);
+      res.status(500).json({ error: "Failed to get achievements" });
     }
   });
 
