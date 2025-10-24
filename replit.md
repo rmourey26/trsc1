@@ -35,6 +35,7 @@ SaverFlow is a modern financial flow management application that helps users und
 10. **Responsive Design** - Works seamlessly on desktop and mobile
 11. **Navigation Flow** - Seamless navigation with clickable logos, auth protection on dashboard routes, and logical redirects
 12. **Gamification System** - Complete engagement system with points, levels, streaks, achievements, and celebrations to motivate positive financial behaviors
+13. **UX Optimizations** - Enhanced onboarding flow with Quick Actions, password strength indicator, improved form validation, empty states guidance, and optimized visual hierarchy
 
 ### Future Features (Next Phase)
 - Real Plaid API integration for live bank connections
@@ -134,6 +135,40 @@ SaverFlow follows a **calm over complexity** approach:
 - Human-friendly language (not banking jargon)
 - Trust through transparency
 
+## UX Components
+
+SaverFlow includes several reusable UX components designed to reduce friction and improve user experience:
+
+### PasswordStrength (`client/src/components/password-strength.tsx`)
+Real-time password strength indicator with visual feedback:
+- Color-coded strength levels (weak, medium, strong, very strong)
+- Progress bar showing password strength
+- Clear visual feedback as user types
+- Used in registration form for better security guidance
+
+### QuickActions (`client/src/components/quick-actions.tsx`)
+Onboarding progress tracker showing user's setup journey:
+- Tracks 4 key onboarding steps: Connect Bank, Check Forecast, Set Goals, Get Suggestions
+- Shows next action prominently with colored icon and description
+- Progress bar showing completion percentage (e.g., 2/4)
+- Hides automatically when all steps complete
+- Uses explicit Tailwind classes via colorMap for static compilation
+- Completion logic checks array lengths to ensure real data exists
+
+### EmptyState (`client/src/components/empty-state.tsx`)
+Guides users when no data exists:
+- Icon, title, and description explaining the empty state
+- Primary and secondary action buttons to guide next steps
+- Consistent visual pattern across all empty states
+- Reduces user confusion and provides clear direction
+
+### SectionHeader (`client/src/components/section-header.tsx`)
+Visual organization for content sections:
+- Optional icon and description
+- Support for action buttons in header
+- Consistent spacing and typography
+- Improves page scannability and information hierarchy
+
 ## Development Guidelines
 
 ### Code Organization
@@ -148,6 +183,7 @@ SaverFlow follows a **calm over complexity** approach:
 - Use Shadcn components for UI elements
 - Apply `hover-elevate` and `active-elevate-2` for interactions
 - Never manually implement hover states on Buttons or Badges
+- IMPORTANT: Never use dynamic Tailwind classes (e.g., `bg-${color}/10`) - always use explicit class names or colorMap objects for static compilation
 
 ### Data Flow
 - All API calls use TanStack Query for caching and state management
