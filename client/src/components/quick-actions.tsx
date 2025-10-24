@@ -12,13 +12,33 @@ interface QuickActionsProps {
 }
 
 export function QuickActions({ hasAccounts, hasGoals, hasSuggestions, hasTransactions }: QuickActionsProps) {
+  // Color mapping with explicit Tailwind classes for static compilation
+  const colorMap = {
+    primary: {
+      bg: "bg-primary/10",
+      text: "text-primary",
+    },
+    "chart-2": {
+      bg: "bg-chart-2/10",
+      text: "text-chart-2",
+    },
+    "chart-3": {
+      bg: "bg-chart-3/10",
+      text: "text-chart-3",
+    },
+    "chart-4": {
+      bg: "bg-chart-4/10",
+      text: "text-chart-4",
+    },
+  };
+
   const actions = [
     {
       id: "connect-account",
       title: "Connect Your Bank",
       description: "See your full financial picture",
       icon: Plus,
-      color: "primary",
+      color: "primary" as const,
       href: "/dashboard/accounts",
       completed: hasAccounts,
       priority: 1,
@@ -28,7 +48,7 @@ export function QuickActions({ hasAccounts, hasGoals, hasSuggestions, hasTransac
       title: "Check Your Forecast",
       description: "See where you'll be in 30, 60, 90 days",
       icon: TrendingUp,
-      color: "chart-2",
+      color: "chart-2" as const,
       href: "/dashboard/forecast",
       completed: hasTransactions,
       priority: 2,
@@ -38,7 +58,7 @@ export function QuickActions({ hasAccounts, hasGoals, hasSuggestions, hasTransac
       title: "Set Savings Goals",
       description: "What are you saving for?",
       icon: Target,
-      color: "chart-4",
+      color: "chart-4" as const,
       href: "/dashboard/goals",
       completed: hasGoals,
       priority: 3,
@@ -48,7 +68,7 @@ export function QuickActions({ hasAccounts, hasGoals, hasSuggestions, hasTransac
       title: "Get AI Suggestions",
       description: "Smart saving opportunities",
       icon: Sparkles,
-      color: "chart-3",
+      color: "chart-3" as const,
       href: "/dashboard/suggestions",
       completed: hasSuggestions,
       priority: 4,
@@ -86,8 +106,8 @@ export function QuickActions({ hasAccounts, hasGoals, hasSuggestions, hasTransac
         {nextAction && (
           <Link href={nextAction.href}>
             <Button className="w-full justify-start h-auto py-4 px-4" data-testid="button-next-action">
-              <div className={`w-10 h-10 rounded-lg bg-${nextAction.color}/10 flex items-center justify-center mr-4`}>
-                <nextAction.icon className={`w-5 h-5 text-${nextAction.color}`} />
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center mr-4 ${colorMap[nextAction.color].bg}`}>
+                <nextAction.icon className={`w-5 h-5 ${colorMap[nextAction.color].text}`} />
               </div>
               <div className="flex-1 text-left">
                 <div className="font-semibold">{nextAction.title}</div>

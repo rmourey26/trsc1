@@ -37,7 +37,7 @@ export default function Dashboard() {
     queryKey: ["/api/gamification/achievements"],
   });
 
-  const { data: suggestions } = useQuery({
+  const { data: suggestions } = useQuery<any[]>({
     queryKey: ["/api/suggestions"],
   });
 
@@ -160,7 +160,7 @@ export default function Dashboard() {
       <QuickActions 
         hasAccounts={!!accounts && accounts.length > 0}
         hasGoals={!!goals && goals.length > 0}
-        hasSuggestions={!!suggestions}
+        hasSuggestions={!!suggestions && suggestions.length > 0}
         hasTransactions={!!transactions && transactions.length > 0}
       />
 
