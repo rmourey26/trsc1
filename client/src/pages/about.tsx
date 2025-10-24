@@ -38,10 +38,10 @@ export default function About() {
             <span>About SaverFlow</span>
           </div>
           <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
-            We're building the financial tool we wish <span className="text-primary">we'd had</span>
+            We know what it's like to <span className="text-primary">feel behind</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Managing money should feel calm, clear, and human—not like homework. That's why we built SaverFlow.
+            The Sunday scaries about money. The anxiety of wondering if you can afford something. The feeling that you should be doing better. We've been there. That's why we built this.
           </p>
         </div>
       </section>
@@ -50,16 +50,19 @@ export default function About() {
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto space-y-8">
           <Card className="p-8 space-y-4">
-            <h2 className="text-3xl font-bold">Our Story</h2>
+            <h2 className="text-3xl font-bold">The truth about why we built this</h2>
             <div className="space-y-4 text-muted-foreground leading-relaxed text-lg">
               <p>
-                Honestly? We got tired of finance apps that felt like accounting homework. They were overwhelming, spoke in jargon, and made us feel stressed instead of empowered.
+                We built SaverFlow after one too many Sunday evenings spent anxiously checking our bank accounts. You know the feeling—that pit in your stomach when you're not sure if you have enough. Not sure if that charge will go through. Not sure if you can afford to say yes to plans.
               </p>
               <p>
-                So we asked: what if there was a tool that just showed you what's happening with your money—clearly, simply, without the anxiety? What if you could see where you'll be in 30 days without needing a spreadsheet?
+                We tried every finance app. Mint. YNAB. Personal Capital. They all made us feel worse. More guilt. More shame. More "you should be better at this." We were exhausted.
               </p>
               <p>
-                That's SaverFlow. No budgets to maintain. No complicated dashboards. Just clear forecasts, helpful AI suggestions, and language that actually makes sense.
+                So we asked ourselves: <span className="text-foreground font-medium">what if there was a tool that just answered the question "will I be okay?"</span> No judgment. No complexity. Just clarity. 
+              </p>
+              <p>
+                That became SaverFlow. A tool that shows you 30, 60, 90 days ahead so you can stop worrying and start living. Because financial stress shouldn't be your default state.
               </p>
             </div>
           </Card>
@@ -70,8 +73,8 @@ export default function About() {
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-6xl mx-auto">
           <div className="text-center space-y-4 mb-12">
-            <h2 className="text-4xl font-bold">What We Believe</h2>
-            <p className="text-xl text-muted-foreground">The principles that guide everything we build</p>
+            <h2 className="text-4xl font-bold">What we actually believe</h2>
+            <p className="text-xl text-muted-foreground">These aren't marketing slogans. This is our foundation.</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
@@ -79,9 +82,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Heart className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-2xl font-semibold">Calm over complexity</h3>
+              <h3 className="text-2xl font-semibold">You're not bad with money</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Money stress is real. So we built something that actually reduces it—not adds to it. Every feature is designed for peace of mind.
+                You're just overwhelmed. The system is designed to stress you out. We're here to change that. Every feature we build is meant to give you peace, not pressure.
               </p>
             </Card>
 
@@ -89,9 +92,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
                 <Users className="w-6 h-6 text-chart-2" />
               </div>
-              <h3 className="text-2xl font-semibold">Talk like humans</h3>
+              <h3 className="text-2xl font-semibold">No jargon, no judgment</h3>
               <p className="text-muted-foreground leading-relaxed">
-                "Amortization schedule"? Nope. We say things like "you'll have enough for rent next month." Real talk, not bank speak.
+                Finance bros love complicated terms to make themselves feel smart. We use words like "you'll have enough for rent." Because clarity beats complexity. Always.
               </p>
             </Card>
 
@@ -99,9 +102,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
                 <Target className="w-6 h-6 text-chart-4" />
               </div>
-              <h3 className="text-2xl font-semibold">Your data, your rules</h3>
+              <h3 className="text-2xl font-semibold">Privacy isn't negotiable</h3>
               <p className="text-muted-foreground leading-relaxed">
-                We can see your flow, but we can't touch your money. Read-only access, bank-level encryption, and you're in control—period.
+                Your coffee habit is your business. Your impulse buys are your business. We see patterns to help you—but we'll never sell your data or judge your choices. Period.
               </p>
             </Card>
 
@@ -109,9 +112,9 @@ export default function About() {
               <div className="w-12 h-12 rounded-lg bg-chart-5/10 flex items-center justify-center">
                 <Sparkles className="w-6 h-6 text-chart-5" />
               </div>
-              <h3 className="text-2xl font-semibold">AI that actually helps</h3>
+              <h3 className="text-2xl font-semibold">Technology for humans</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Our AI spots smart savings opportunities ("move $25 today and hit your goal faster"). You decide what to do. Simple as that.
+                AI should make your life easier, not creepier. Ours finds money you can actually save. You decide if you want to. That's it. No tricks, no manipulation.
               </p>
             </Card>
           </div>
@@ -121,9 +124,9 @@ export default function About() {
       {/* CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">Ready to stop stressing about money?</h2>
+          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">This is for you if you're tired</h2>
           <p className="text-xl text-muted-foreground">
-            See what thousands of people are already experiencing.
+            Tired of wondering. Tired of worrying. Tired of feeling behind. We built this for people who just want to know they'll be okay.
           </p>
           <Link href="/register">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-about">

@@ -33,8 +33,8 @@ export default function Forecast() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">Your Money's Future</h1>
-        <p className="text-lg text-muted-foreground mt-2">Based on your actual spending patterns</p>
+        <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
+        <p className="text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
       </div>
 
       <Tabs value={period} onValueChange={(v) => setPeriod(v as ForecastPeriod)}>
@@ -266,17 +266,17 @@ export default function Forecast() {
                     <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-forecast-insight">
                       {forecastData.confidence < 30 ? (
                         <>
-                          We're still learning your patterns. Connect more accounts or wait a few days for better predictions. The more we know, the more accurate we get.
+                          We're still learning how you actually spend. Give it a few more days and we'll show you exactly where you'll be. The more history we have, the more confident we can be.
                         </>
                       ) : parseFloat(forecastData.balanceChange) >= 0 ? (
                         <>
-                          Nice! You're on track to grow your balance by ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
-                          Head to your goals and see if you can save some of that extra cash.
+                          Good news: at this pace, you'll grow your balance by ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} over the next {period} days. 
+                          That's real money. Want to save some of it? Check your goals.
                         </>
                       ) : (
                         <>
-                          Heads up: based on your patterns, you might spend ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} more than you earn over the next {period} days. 
-                          Check your upcoming expenses or look for ways to boost income.
+                          Real talk: if things continue as they are, you might spend ${Math.abs(parseFloat(forecastData.balanceChange)).toFixed(2)} more than you'll earn over the next {period} days. 
+                          No judgment—just a heads up so you can plan ahead.
                         </>
                       )}
                     </p>

@@ -55,10 +55,10 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Stop worrying about money. <span className="text-primary">Start flowing.</span>
+                That Sunday night money anxiety? <span className="text-primary">Let's fix it.</span>
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                Finally, a financial tool that doesn't feel like homework. See what's coming, save without thinking, and get back to living your life.
+                We know that feeling—checking your account and hoping you have enough. It's exhausting. SaverFlow shows you exactly where you'll be, so you can stop guessing and start living.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/register">
@@ -123,9 +123,9 @@ export default function Landing() {
       <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">Everything you need. Nothing you don't.</h2>
+            <h2 className="text-4xl sm:text-5xl font-bold">We built this for people who feel behind</h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              No spreadsheets. No budgets. No stress. Just the insights you actually need to save more and worry less.
+              You're not bad with money. You're just tired of tools that make it harder. Here's what actually helps.
             </p>
           </div>
 
@@ -134,9 +134,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-2xl font-semibold">Know what's coming</h3>
+              <h3 className="text-2xl font-semibold">Answer "Can I afford this?"</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Will you have enough for rent? That vacation? See your balance 30, 60, or 90 days out—no calculator needed.
+                The question that keeps you up at night. Will you have enough for rent next month? That dinner out? We show you 30, 60, 90 days ahead—so you know before you worry.
               </p>
             </Card>
 
@@ -144,9 +144,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
                 <Sparkles className="w-6 h-6 text-chart-2" />
               </div>
-              <h3 className="text-2xl font-semibold">Save on autopilot</h3>
+              <h3 className="text-2xl font-semibold">Save without the guilt</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Our AI spots opportunities to save (like "move $25 today") so you don't have to overthink it. Just tap yes.
+                No more "I should be saving more." Our AI finds the money you can actually afford to save right now. Move $25 today. Tap yes. Feel good about it.
               </p>
             </Card>
 
@@ -154,21 +154,49 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
                 <Shield className="w-6 h-6 text-chart-4" />
               </div>
-              <h3 className="text-2xl font-semibold">Your data, your control</h3>
+              <h3 className="text-2xl font-semibold">We won't judge your spending</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Bank-level encryption, read-only access, and you're in charge—always. We can see your flow, but we can't touch your money.
+                Your coffee habit? That impulse buy? Not our business. We show you patterns, not lectures. Bank-level security, read-only access, zero judgment.
               </p>
             </Card>
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Mission Section */}
       <section className="py-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto">
+          <Card className="p-12 space-y-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
+            <div className="text-center space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                <Sparkles className="w-4 h-4" />
+                <span>Why we exist</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
+                Financial stress shouldn't be the default
+              </h2>
+              <div className="space-y-4 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+                <p>
+                  We built SaverFlow because we were tired of feeling anxious about money. Tired of checking our accounts with that pit in our stomach. Tired of apps that made us feel worse, not better.
+                </p>
+                <p>
+                  Here's what we believe: <span className="text-foreground font-medium">You deserve to know where you stand without the stress.</span> You deserve tools that help, not overwhelm. You deserve to save money without sacrificing your life.
+                </p>
+                <p className="text-foreground font-medium">
+                  That's not a luxury. That's a right. And we're building it for you.
+                </p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">Get started in under 2 minutes</h2>
-            <p className="text-xl text-muted-foreground">Seriously. It's that easy.</p>
+            <h2 className="text-4xl sm:text-5xl font-bold">No setup stress. Just clarity.</h2>
+            <p className="text-xl text-muted-foreground">Two minutes from now, you'll know exactly where you stand.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-12 max-w-5xl mx-auto">
@@ -176,9 +204,9 @@ export default function Landing() {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 1
               </div>
-              <h3 className="text-2xl font-semibold">Connect once</h3>
+              <h3 className="text-2xl font-semibold">Link your bank</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Securely link your bank (we use the same tech your bank uses). Takes 60 seconds.
+                Same security your bank uses. Read-only, so we can't touch anything. One minute, tops.
               </p>
             </div>
 
@@ -186,9 +214,9 @@ export default function Landing() {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 2
               </div>
-              <h3 className="text-2xl font-semibold">We do the math</h3>
+              <h3 className="text-2xl font-semibold">See your future</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Our AI analyzes your patterns and shows you exactly where you'll be—no spreadsheets required.
+                We crunch your patterns and show you 30, 60, 90 days out. No math, no guessing, no stress.
               </p>
             </div>
 
@@ -196,9 +224,9 @@ export default function Landing() {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
                 3
               </div>
-              <h3 className="text-2xl font-semibold">Save without thinking</h3>
+              <h3 className="text-2xl font-semibold">Save what you can</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Tap "yes" on smart saving tips. Watch your goals grow. Actually enjoy your money.
+                Our AI suggests amounts you can actually afford. Tap yes. Feel good. That's it.
               </p>
             </div>
           </div>
@@ -209,10 +237,10 @@ export default function Landing() {
       <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/10 via-background to-chart-2/10">
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
-            Ready to stop stressing and <span className="text-primary">start flowing?</span>
+            You deserve to sleep well at night
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Join thousands who've already ditched the spreadsheets for something better.
+            Not wondering if you'll have enough. Not stressing about "what ifs." Just knowing. Join thousands who already do.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <Link href="/register">

@@ -28,8 +28,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">Good to see you</h1>
-        <p className="text-lg text-muted-foreground mt-2">Here's what's happening with your money</p>
+        <h1 className="text-4xl font-bold tracking-tight">Welcome back</h1>
+        <p className="text-lg text-muted-foreground mt-2">Here's where you stand right now—no surprises, no stress</p>
       </div>
 
       {/* Stats Overview */}
@@ -124,8 +124,8 @@ export default function Dashboard() {
                   <Wallet className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-medium mb-1" data-testid="text-no-transactions">No activity yet</p>
-                  <p className="text-sm text-muted-foreground">Connect a bank account to see your money flow</p>
+                  <p className="font-medium mb-1" data-testid="text-no-transactions">Ready to see where you stand?</p>
+                  <p className="text-sm text-muted-foreground">Connect your bank and we'll show you what's really happening</p>
                 </div>
                 <Link href="/dashboard/accounts">
                   <Button variant="default" className="mt-2" data-testid="button-add-transaction">
@@ -196,8 +196,8 @@ export default function Dashboard() {
                   <Target className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-medium mb-1" data-testid="text-no-goals">What are you saving for?</p>
-                  <p className="text-sm text-muted-foreground">Set a goal and watch your progress grow</p>
+                  <p className="font-medium mb-1" data-testid="text-no-goals">What matters to you?</p>
+                  <p className="text-sm text-muted-foreground">A vacation? Emergency fund? Set a goal that actually means something</p>
                 </div>
                 <Link href="/dashboard/goals">
                   <Button variant="default" className="mt-2" data-testid="button-create-goal">

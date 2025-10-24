@@ -6,6 +6,20 @@
 
 SaverFlow is a modern financial flow management application that helps users understand their cash flow, plan ahead, and save with ease. The app provides clear forecasts, AI-powered saving suggestions, and a calm, intuitive interface inspired by water flow metaphors.
 
+## Mission & Vision
+
+**Vision**: Financial stress shouldn't be the default state.
+
+**Mission**: We built SaverFlow for people who feel behind—tired of Sunday night money anxiety, tired of wondering "can I afford this?", and tired of apps that add guilt instead of clarity. SaverFlow answers the core question: "Will I be okay?"
+
+**Core Beliefs**:
+- You're not bad with money—just overwhelmed
+- You deserve to know where you stand without stress
+- Financial clarity is a right, not a luxury
+- No jargon, no judgment, zero shame
+- Privacy isn't negotiable
+- Technology should serve humans, not manipulate them
+
 ## Core Features
 
 ### MVP Features (Completed)
