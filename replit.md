@@ -34,6 +34,7 @@ SaverFlow is a modern financial flow management application that helps users und
 9. **Dark Mode** - Fully functional theme toggle with persistent preference
 10. **Responsive Design** - Works seamlessly on desktop and mobile
 11. **Navigation Flow** - Seamless navigation with clickable logos, auth protection on dashboard routes, and logical redirects
+12. **Gamification System** - Complete engagement system with points, levels, streaks, achievements, and celebrations to motivate positive financial behaviors
 
 ### Future Features (Next Phase)
 - Real Plaid API integration for live bank connections
@@ -95,14 +96,17 @@ SaverFlow is a modern financial flow management application that helps users und
 - `/careers` - Careers page and company values
 
 **Protected Pages (Dashboard):**
-- `/dashboard` - Main dashboard overview (auth protected)
+- `/dashboard` - Main dashboard overview with gamification elements (auth protected)
   - Logo: Clickable, links to `/dashboard`
   - Sidebar navigation to all dashboard pages
+  - Points and level display in header
+  - Daily check-in with streak tracking
+  - Achievement badges with confetti celebrations
   - Logout: Returns to landing page
 - `/dashboard/forecast` - Cash flow forecasting with charts and confidence scoring
 - `/dashboard/accounts` - Bank account management
-- `/dashboard/goals` - Savings goals tracking
-- `/dashboard/suggestions` - AI-powered saving suggestions with approve/dismiss workflow
+- `/dashboard/goals` - Savings goals tracking with AI suggestions
+- `/dashboard/suggestions` - AI-powered saving suggestions with approve/dismiss workflow and celebrations
 - `/dashboard/settings` - User settings, profile management, data export, and account deletion
 
 ### Authentication Protection
@@ -117,6 +121,8 @@ SaverFlow is a modern financial flow management application that helps users und
 - **transactions** - Income and expense records
 - **savings_goals** - User-defined savings targets
 - **ai_suggestions** - AI-generated saving recommendations
+- **user_stats** - Gamification stats (points, level, streaks, suggestions approved)
+- **achievements** - Unlocked achievements with bonus points
 
 ## Design Philosophy
 
@@ -172,11 +178,44 @@ The following secrets are configured:
 ## User Experience Highlights
 
 - **Onboarding**: Simple 3-step process (connect → forecast → follow tips)
-- **Dashboard**: At-a-glance overview of balance, income, expenses, and goals
+- **Dashboard**: At-a-glance overview of balance, income, expenses, goals, and gamification stats
 - **Forecasting**: Visual charts showing predicted cash flow
 - **AI Suggestions**: Natural language recommendations (e.g., "Move $25 today and reach your travel goal faster")
 - **Goal Tracking**: Progress bars and achievement badges
+- **Gamification**: Points, levels, streaks, and celebrations that make saving money fun and addicting
 - **Responsive**: Mobile-first design that scales beautifully
+
+## Gamification System
+
+SaverFlow includes a comprehensive gamification system designed to motivate positive financial behaviors without guilt or pressure:
+
+### Points & Levels
+- **Daily Check-In**: Earn 10 points for checking in each day
+- **Suggestion Approval**: Earn 50 points for approving AI suggestions
+- **Achievements**: Bonus points for milestones (100-1000 points)
+- **Level Progression**: Automatic leveling based on total points earned
+
+### Streaks & Achievements
+- **Daily Streaks**: Track consecutive check-ins with visual fire icon
+- **Streak Achievements**: 
+  - Week Warrior (7 days): +100 points
+  - Monthly Master (30 days): +500 points
+- **Suggestion Achievements**:
+  - Smart Saver (1st approval): +100 points
+  - Wisdom Seeker (10 approvals): +250 points
+  - Financial Guru (50 approvals): +1000 points
+
+### Celebrations
+- **Confetti Animations**: Triggered on check-ins, suggestion approvals, and achievement unlocks
+- **Toast Notifications**: Clear feedback with points earned
+- **Achievement Badges**: Visual display of accomplishments with icons
+- **Progress Rings**: Circular progress indicators for level advancement
+
+### Design Principles
+- **Positive Reinforcement**: Celebrate progress without shame
+- **Clear Feedback**: Always show what actions earn points
+- **Non-Intrusive**: Celebrations enhance rather than overwhelm
+- **Mission-Aligned**: Encourages healthy financial habits without manipulation
 
 ## Brand Voice
 
