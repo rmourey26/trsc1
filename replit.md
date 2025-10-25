@@ -18,6 +18,7 @@ Key capabilities include secure user authentication, mock bank account managemen
 - **Smart Insights component**: AI-powered financial tips card analyzing runway, savings rate, and spending patterns with actionable recommendations
 - **Spending Breakdown component**: Visual pie chart and category list showing spending by category with Lucide React icons (no emoji), progress bars, and percentages
 - **Gamification Stats component**: Enhanced visibility with level progress bar, total points display, and streak cards with gradient backgrounds
+- **Comprehensive pricing page redesign**: Renamed tiers (Free, Essential, Advanced, Teams), enlarged pricing display, green "Save 17% annually" badge, consistent CTAs, trust badges, upgrade prompt with Apple/Google Pay, Compare Plans toggle, user testimonial, smooth Framer Motion animations
 
 ## User Preferences
 
