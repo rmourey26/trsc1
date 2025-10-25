@@ -34,9 +34,9 @@ export default function Landing() {
               </div>
             </Link>
             <div className="flex items-center gap-4">
-              <Link href="/login">
+              <a href="/api/login">
                 <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">Sign In</Button>
-              </Link>
+              </a>
               <ThemeToggle />
             </div>
           </div>
@@ -62,12 +62,12 @@ export default function Landing() {
                 See your next 90 days and save with simple suggestions.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/register">
+                <a href="/api/login">
                   <Button size="lg" className="text-base px-8" data-testid="button-get-started">
                     Join Early Access
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
-                </Link>
+                </a>
                 <a href="#features">
                   <Button size="lg" variant="outline" className="text-base px-8" data-testid="button-learn-more">
                     Learn More
@@ -244,17 +244,17 @@ export default function Landing() {
             Not wondering if you'll have enough. Not stressing about "what ifs." Just knowing. Join thousands who already do.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-            <Link href="/register">
+            <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
                 Start for Free
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
-            </Link>
-            <Link href="/login">
+            </a>
+            <a href="/api/login">
               <Button size="lg" variant="outline" className="text-lg px-10 py-6" data-testid="button-cta-login">
                 Sign In
               </Button>
-            </Link>
+            </a>
           </div>
           <p className="text-sm text-muted-foreground pt-4">
             No credit card needed. Free forever. Seriously.

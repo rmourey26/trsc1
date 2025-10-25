@@ -1,19 +1,12 @@
+// Reference: blueprint:javascript_log_in_with_replit
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
-import session from "express-session";
-import bcrypt from "bcrypt";
 import { storage } from "./storage";
-import { insertUserSchema, insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, type InsertUser } from "@shared/schema";
-import { loginSchema, suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema } from "@shared/schema";
+import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { ZodError } from "zod";
 import OpenAI from "openai";
-
-// Session user extension
-declare module "express-session" {
-  interface SessionData {
-    userId: string;
-  }
-}
 
 // Initialize OpenAI with Replit AI Integrations
 const openai = new OpenAI({
@@ -21,237 +14,43 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-// Auth middleware
-const requireAuth = (req: Request, res: Response, next: Function) => {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-  next();
-};
-
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Require SESSION_SECRET for security
-  if (!process.env.SESSION_SECRET) {
-    throw new Error("SESSION_SECRET environment variable must be set");
-  }
-
-  // Session configuration
-  app.use(
-    session({
-      secret: process.env.SESSION_SECRET,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        secure: process.env.NODE_ENV === "production",
-        httpOnly: true,
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
-      },
-    })
-  );
+  // Setup Replit Auth
+  await setupAuth(app);
 
   // ===== AUTH ROUTES =====
+  // Login, logout, callback routes are handled by setupAuth
+  // Reference: blueprint:javascript_log_in_with_replit
   
-  app.post("/api/auth/register", async (req: Request, res: Response) => {
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      // Validate legal consent (required by law)
-      const { acceptTerms, acceptPrivacy } = req.body;
-      if (!acceptTerms || !acceptPrivacy) {
-        return res.status(400).json({ 
-          error: "You must accept the Terms of Service and Privacy Policy to create an account" 
-        });
-      }
-
-      // Validate request body
-      const { fullName, email, username, password } = insertUserSchema.parse(req.body);
-
-      // Check if user already exists
-      const existingUser = await storage.getUserByUsername(username);
-      if (existingUser) {
-        return res.status(400).json({ error: "Username already exists" });
-      }
-
-      const existingEmail = await storage.getUserByEmail(email);
-      if (existingEmail) {
-        return res.status(400).json({ error: "Email already exists" });
-      }
-
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      // Calculate trial end date (7 days from now)
-      const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
-
-      // Create user with free trial
-      const user = await storage.createUser({
-        fullName,
-        email,
-        username,
-        password: hashedPassword,
-        subscriptionTier: "free_trial",
-        trialEndsAt,
-        subscriptionStartedAt: null,
-        billingCycle: null,
-      });
-
-      // Set session
-      req.session.userId = user.id;
-
-      // Create user stats for gamification
-      await storage.createUserStats({
-        userId: user.id,
-        currentStreak: 0,
-        longestStreak: 0,
-        lastCheckIn: null,
-        totalSugggestionsApproved: 0,
-        totalGoalsCompleted: 0,
-        totalPointsEarned: 0,
-        level: 1,
-      });
-
-      // Create sample data for demo
-      const account = await storage.createAccount({
-        userId: user.id,
-        accountName: "Main Checking",
-        accountType: "checking",
-        balance: "5247.00",
-        institution: "Demo Bank",
-        lastFour: "4321",
-        isConnected: true,
-      });
-
-      // Create sample transactions
-      const transactions = [
-        {
-          accountId: account.id,
-          userId: user.id,
-          amount: "3200.00",
-          description: "Monthly Salary",
-          category: "Income",
-          type: "income",
-          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        },
-        {
-          accountId: account.id,
-          userId: user.id,
-          amount: "-1200.00",
-          description: "Rent Payment",
-          category: "Housing",
-          type: "expense",
-          date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-        },
-        {
-          accountId: account.id,
-          userId: user.id,
-          amount: "-85.50",
-          description: "Grocery Store",
-          category: "Food & Dining",
-          type: "expense",
-          date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-        },
-        {
-          accountId: account.id,
-          userId: user.id,
-          amount: "-45.00",
-          description: "Gas Station",
-          category: "Transportation",
-          type: "expense",
-          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-        },
-        {
-          accountId: account.id,
-          userId: user.id,
-          amount: "500.00",
-          description: "Freelance Project",
-          category: "Income",
-          type: "income",
-          date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-        },
-      ];
-
-      for (const t of transactions) {
-        await storage.createTransaction(t);
-      }
-
-      // Create sample goal
-      await storage.createGoal({
-        userId: user.id,
-        name: "Emergency Fund",
-        targetAmount: "10000.00",
-        currentAmount: "2500.00",
-        deadline: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
-      });
-
-      return res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ error: error.errors[0].message });
-      }
-      console.error("Registration error:", error);
-      return res.status(500).json({ error: "Registration failed" });
-    }
-  });
-
-  app.post("/api/auth/login", async (req: Request, res: Response) => {
-    try {
-      // Validate credentials format
-      const { username, password } = loginSchema.parse(req.body);
-
-      const user = await storage.getUserByUsername(username);
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
       if (!user) {
-        return res.status(401).json({ error: "Invalid credentials" });
+        return res.status(404).json({ message: "User not found" });
       }
-
-      const validPassword = await bcrypt.compare(password, user.password);
-      if (!validPassword) {
-        return res.status(401).json({ error: "Invalid credentials" });
-      }
-
-      req.session.userId = user.id;
-
-      return res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
+      
+      res.json(user);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ error: error.errors[0].message });
-      }
-      console.error("Login error:", error);
-      return res.status(500).json({ error: "Login failed" });
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
     }
-  });
-
-  app.post("/api/auth/logout", (req: Request, res: Response) => {
-    req.session.destroy((err) => {
-      if (err) {
-        return res.status(500).json({ error: "Logout failed" });
-      }
-      res.json({ success: true });
-    });
-  });
-
-  app.get("/api/auth/me", requireAuth, async (req: Request, res: Response) => {
-    const user = await storage.getUser(req.session.userId!);
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
-    res.json({ user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName } });
   });
 
   // ===== USER SETTINGS ROUTES =====
 
-  app.patch("/api/user/profile", requireAuth, async (req: Request, res: Response) => {
+  app.patch("/api/user/profile", isAuthenticated, async (req: any, res: Response) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = profileUpdateSchema.parse(req.body);
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(userId);
       
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      const updates: Partial<InsertUser> = {};
-
-      if (validatedData.fullName) {
-        updates.fullName = validatedData.fullName;
-      }
+      const updates: any = {};
 
       if (validatedData.email) {
         const existingEmail = await storage.getUserByEmail(validatedData.email);
@@ -261,28 +60,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.email = validatedData.email;
       }
 
-      if (validatedData.newPassword && validatedData.currentPassword) {
-        const validPassword = await bcrypt.compare(validatedData.currentPassword, user.password);
-        if (!validPassword) {
-          return res.status(401).json({ error: "Current password is incorrect" });
-        }
-        updates.password = await bcrypt.hash(validatedData.newPassword, 10);
-      }
-
-      const updatedUser = await storage.updateUser(req.session.userId!, updates);
+      const updatedUser = await storage.updateUser(userId, updates);
       
       if (!updatedUser) {
         return res.status(500).json({ error: "Failed to update profile" });
       }
 
-      res.json({ 
-        user: { 
-          id: updatedUser.id, 
-          username: updatedUser.username, 
-          email: updatedUser.email, 
-          fullName: updatedUser.fullName 
-        } 
-      });
+      res.json({ user: updatedUser });
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
@@ -292,21 +76,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/user/export", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/user/export", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
-      const accounts = await storage.getAccountsByUserId(req.session.userId!);
-      const transactions = await storage.getTransactionsByUserId(req.session.userId!);
-      const goals = await storage.getGoalsByUserId(req.session.userId!);
-      const suggestions = await storage.getSuggestionsByUserId(req.session.userId!);
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const goals = await storage.getGoalsByUserId(userId);
+      const suggestions = await storage.getSuggestionsByUserId(userId);
 
       const exportData = {
         exportDate: new Date().toISOString(),
         user: {
           id: user?.id,
-          username: user?.username,
           email: user?.email,
-          fullName: user?.fullName,
+          firstName: user?.firstName,
+          lastName: user?.lastName,
           createdAt: user?.createdAt,
         },
         accounts,
@@ -324,10 +109,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/user/account", requireAuth, async (req: Request, res: Response) => {
+  app.delete("/api/user/account", isAuthenticated, async (req: any, res: Response) => {
     try {
-      await storage.deleteUser(req.session.userId!);
-      req.session.destroy((err) => {
+      await storage.deleteUser(req.user.claims.sub);
+      req.logout((err: any) => {
         if (err) {
           console.error("Session destroy error:", err);
         }
@@ -341,9 +126,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== ACCOUNT ROUTES =====
 
-  app.get("/api/accounts", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/accounts", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const accounts = await storage.getAccountsByUserId(req.session.userId!);
+      const accounts = await storage.getAccountsByUserId(req.user.claims.sub);
       res.json(accounts);
     } catch (error) {
       console.error("Get accounts error:", error);
@@ -351,11 +136,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/accounts", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/accounts", isAuthenticated, async (req: any, res: Response) => {
     try {
       const validatedData = insertAccountSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.user.claims.sub,
       });
 
       const account = await storage.createAccount(validatedData);
@@ -369,13 +154,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/accounts/:id/disconnect", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/accounts/:id/disconnect", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       
       // Verify account belongs to user
       const account = await storage.getAccount(id);
-      if (!account || account.userId !== req.session.userId) {
+      if (!account || account.userId !== req.user.claims.sub) {
         return res.status(404).json({ error: "Account not found" });
       }
 
@@ -387,13 +172,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/accounts/:id", requireAuth, async (req: Request, res: Response) => {
+  app.delete("/api/accounts/:id", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       
       // Verify account belongs to user
       const account = await storage.getAccount(id);
-      if (!account || account.userId !== req.session.userId) {
+      if (!account || account.userId !== req.user.claims.sub) {
         return res.status(404).json({ error: "Account not found" });
       }
 
@@ -407,9 +192,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== TRANSACTION ROUTES =====
 
-  app.get("/api/transactions", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/transactions", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const transactions = await storage.getTransactionsByUserId(req.session.userId!);
+      const transactions = await storage.getTransactionsByUserId(req.user.claims.sub);
       res.json(transactions);
     } catch (error) {
       console.error("Get transactions error:", error);
@@ -417,11 +202,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/transactions", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/transactions", isAuthenticated, async (req: any, res: Response) => {
     try {
       const validatedData = insertTransactionSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.user.claims.sub,
       });
 
       const transaction = await storage.createTransaction(validatedData);
@@ -437,9 +222,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== SAVINGS GOAL ROUTES =====
 
-  app.get("/api/goals", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/goals", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const goals = await storage.getGoalsByUserId(req.session.userId!);
+      const goals = await storage.getGoalsByUserId(req.user.claims.sub);
       res.json(goals);
     } catch (error) {
       console.error("Get goals error:", error);
@@ -447,11 +232,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/goals", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/goals", isAuthenticated, async (req: any, res: Response) => {
     try {
       const validatedData = insertSavingsGoalSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.user.claims.sub,
       });
 
       const goal = await storage.createGoal(validatedData);
@@ -467,9 +252,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== AI SUGGESTION ROUTES =====
 
-  app.get("/api/suggestions", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/suggestions", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const suggestions = await storage.getSuggestionsByUserId(req.session.userId!);
+      const suggestions = await storage.getSuggestionsByUserId(req.user.claims.sub);
       res.json(suggestions);
     } catch (error) {
       console.error("Get suggestions error:", error);
@@ -477,9 +262,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/suggestions/generate", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/suggestions/generate", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
       
       // Get user data for context
       const transactions = await storage.getTransactionsByUserId(userId);
@@ -555,11 +340,11 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
-  app.patch("/api/suggestions/:id", requireAuth, async (req: Request, res: Response) => {
+  app.patch("/api/suggestions/:id", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       const { status } = suggestionUpdateSchema.parse(req.body);
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
 
       const suggestion = await storage.getSuggestion(id);
       if (!suggestion || suggestion.userId !== userId) {
@@ -646,9 +431,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
   // ===== FORECAST ROUTE =====
 
-  app.get("/api/forecast/:period", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/forecast/:period", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
       const period = parseInt(req.params.period);
       
       if (![30, 60, 90].includes(period)) {
@@ -753,9 +538,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // ===== GAMIFICATION ROUTES =====
 
   // Get user stats
-  app.get("/api/gamification/stats", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/gamification/stats", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
       let stats = await storage.getUserStats(userId);
       
       // If stats don't exist, create them (for existing users)
@@ -780,9 +565,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
 
   // Check in (update streak)
-  app.post("/api/gamification/checkin", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/gamification/checkin", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
       const stats = await storage.getUserStats(userId);
       
       if (!stats) {
@@ -861,9 +646,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
 
   // Get achievements
-  app.get("/api/gamification/achievements", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/gamification/achievements", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user.claims.sub;
       const achievements = await storage.getAchievementsByUserId(userId);
       res.json(achievements);
     } catch (error) {
