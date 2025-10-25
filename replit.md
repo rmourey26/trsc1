@@ -14,6 +14,10 @@ Key capabilities include secure user authentication, mock bank account managemen
 - Enhanced forecast charts with multi-color gradient fills and live badges
 - All animations use proper HSL color syntax and avoid layout shifts on hover
 - Consistent visual hierarchy with attention-grabbing elements that educate users
+- **New landing page improvements**: Updated hero copy to "Stop guessing. Start knowing where your money goes", added social proof testimonials (3 customer quotes with 5-star ratings), user count badge showing "2,400+ people taking control", improved CTAs
+- **Smart Insights component**: AI-powered financial tips card analyzing runway, savings rate, and spending patterns with actionable recommendations
+- **Spending Breakdown component**: Visual pie chart and category list showing spending by category with Lucide React icons (no emoji), progress bars, and percentages
+- **Gamification Stats component**: Enhanced visibility with level progress bar, total points display, and streak cards with gradient backgrounds
 
 ## User Preferences
 
@@ -49,6 +53,9 @@ SaverFlow is built on a modern full-stack architecture designed for scalability 
     - **SectionHeader**: Provides consistent visual organization for content sections.
     - **AIDisclosure**: Badge and full-width variants for transparent AI content disclosure on suggestions and forecast pages.
     - **Footer**: Site-wide footer with legal links (Privacy, Terms) accessible from all pages.
+    - **SmartInsights**: Dashboard card showing AI-powered financial insights and tips based on user's financial data (runway, savings rate, spending patterns).
+    - **SpendingBreakdown**: Visual component with pie chart and category list showing spending breakdown with Lucide icons, progress bars, and percentages.
+    - **GamificationStats**: Three-card layout displaying level progress, total points, and streak information with gradient backgrounds and visual indicators.
 
 ### Technical Implementations
 - **Frontend**: React with Vite, Wouter for routing, Tailwind CSS with Shadcn UI for styling, Recharts for data visualization, Framer Motion for animations, TanStack Query for state management, and React Hook Form with Zod for form validation.
