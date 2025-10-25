@@ -147,12 +147,20 @@ export default function Forecast() {
             </Card>
           </div>
 
-          <Card>
+          <Card className="border-2 border-primary/10">
             <CardHeader>
-              <CardTitle>Where You're Headed</CardTitle>
-              <CardDescription>
-                Your projected balance for the next {period} days
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-2xl">Where You're Headed</CardTitle>
+                  <CardDescription className="mt-1.5">
+                    Your projected balance for the next {period} days
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10">
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  <span className="text-sm font-medium text-primary">Live Forecast</span>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               {isLoading ? (
@@ -164,36 +172,47 @@ export default function Forecast() {
                   <AreaChart data={chartData}>
                     <defs>
                       <linearGradient id="colorBalance" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.4}/>
+                        <stop offset="50%" stopColor="hsl(var(--chart-2))" stopOpacity={0.2}/>
+                        <stop offset="95%" stopColor="hsl(var(--chart-4))" stopOpacity={0.05}/>
+                      </linearGradient>
+                      <linearGradient id="strokeGradient" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="hsl(var(--primary))" />
+                        <stop offset="50%" stopColor="hsl(var(--chart-2))" />
+                        <stop offset="100%" stopColor="hsl(var(--chart-4))" />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
                     <XAxis 
                       dataKey="day" 
                       className="text-xs"
                       stroke="hsl(var(--muted-foreground))"
+                      label={{ value: 'Days from now', position: 'insideBottom', offset: -5, className: 'text-xs fill-muted-foreground' }}
                     />
                     <YAxis 
                       className="text-xs"
                       stroke="hsl(var(--muted-foreground))"
                       tickFormatter={(value) => `$${value}`}
+                      label={{ value: 'Balance', angle: -90, position: 'insideLeft', className: 'text-xs fill-muted-foreground' }}
                     />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
+                        border: "2px solid hsl(var(--primary))",
                         borderRadius: "var(--radius)",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                       }}
-                      labelStyle={{ color: "hsl(var(--foreground))" }}
-                      formatter={(value: number) => [`$${value.toFixed(2)}`, "Balance"]}
+                      labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                      formatter={(value: number) => [`$${value.toFixed(2)}`, "Projected Balance"]}
+                      cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 2, strokeDasharray: '5 5' }}
                     />
                     <Area
                       type="monotone"
                       dataKey="balance"
-                      stroke="hsl(var(--primary))"
-                      strokeWidth={2}
+                      stroke="url(#strokeGradient)"
+                      strokeWidth={3}
                       fill="url(#colorBalance)"
+                      animationDuration={1000}
                     />
                   </AreaChart>
                 </ResponsiveContainer>

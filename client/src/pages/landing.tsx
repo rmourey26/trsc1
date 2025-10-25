@@ -86,32 +86,64 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-            <div className="relative">
+            <div className="relative space-y-6">
               <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 to-chart-2/20 rounded-3xl blur-3xl" />
-              <Card className="relative p-8 space-y-6 bg-card/50 backdrop-blur">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Your Flow This Month</span>
-                    <span className="text-sm font-semibold text-chart-4">+$1,247</span>
+              
+              {/* Main Flow Card */}
+              <Card className="relative p-6 space-y-4 bg-card/50 backdrop-blur border-2 border-primary/20 hover-elevate transition-all">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-chart-4 animate-pulse" />
+                    <span className="text-sm font-medium">Live Balance Flow</span>
                   </div>
-                  <div className="h-32 flex items-end gap-2">
-                    {[65, 45, 80, 55, 90, 70, 85].map((height, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 bg-gradient-to-t from-primary to-chart-2 rounded-t-sm transition-all hover:opacity-80"
-                        style={{ height: `${height}%` }}
-                      />
-                    ))}
+                  <span className="text-sm font-bold text-chart-4">+$1,247</span>
+                </div>
+                <div className="h-28 flex items-end gap-1.5">
+                  {[65, 45, 80, 55, 90, 70, 85, 95, 75, 88].map((height, i) => (
+                    <div
+                      key={i}
+                      className="flex-1 bg-gradient-to-t from-primary via-chart-2 to-chart-4 rounded-t transition-all hover:opacity-80 cursor-pointer"
+                      style={{ 
+                        height: `${height}%`,
+                        animation: `slideUp 0.5s ease-out ${i * 0.1}s both`
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3 pt-3 border-t">
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground">AI Suggested</span>
+                    <div className="flex items-baseline gap-1">
+                      <Sparkles className="w-3 h-3 text-primary" />
+                      <span className="font-bold text-lg text-primary">$325</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground">90-Day Forecast</span>
+                    <div className="flex items-baseline gap-1">
+                      <TrendingUp className="w-3 h-3 text-chart-4" />
+                      <span className="font-bold text-lg text-chart-4">+$2,100</span>
+                    </div>
                   </div>
                 </div>
-                <div className="pt-4 border-t space-y-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Saved automatically</span>
-                    <span className="font-semibold">$325</span>
+              </Card>
+
+              {/* Confidence Indicator */}
+              <Card className="relative p-4 bg-card/50 backdrop-blur">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-chart-4/10 flex items-center justify-center">
+                      <Shield className="w-4 h-4 text-chart-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Forecast Confidence</div>
+                      <div className="font-semibold text-sm">87% Accurate</div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Next forecast</span>
-                    <span className="font-semibold text-primary">+$2,100</span>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="w-1.5 h-6 rounded-full bg-chart-4" style={{ opacity: i * 0.25 }} />
+                    ))}
                   </div>
                 </div>
               </Card>
@@ -200,36 +232,107 @@ export default function Landing() {
             <p className="text-xl text-muted-foreground">Two minutes from now, you'll know exactly where you stand.</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-12 max-w-5xl mx-auto">
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
-                1
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {/* Step 1: Connect */}
+            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-primary/10">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                  1
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold">Link your bank</h3>
+                  <p className="text-xs text-muted-foreground">Under 60 seconds</p>
+                </div>
               </div>
-              <h3 className="text-2xl font-semibold">Link your bank</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Same security your bank uses. Read-only, so we can't touch anything. One minute, tops.
+              
+              <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+                <div className="flex items-center gap-3 p-3 bg-background rounded border border-border hover-elevate">
+                  <div className="w-10 h-10 rounded bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm font-medium">Chase Bank</div>
+                    <div className="text-xs text-muted-foreground">Read-only access</div>
+                  </div>
+                  <Check className="w-5 h-5 text-chart-4" />
+                </div>
+                <div className="text-xs text-center text-muted-foreground">Bank-level encryption • Zero access to funds</div>
+              </div>
+              
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Same security your bank uses. We can see, but never touch. One minute, tops.
               </p>
-            </div>
+            </Card>
 
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
-                2
+            {/* Step 2: Forecast */}
+            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-2/10">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-chart-2 to-chart-4 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                  2
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold">See your future</h3>
+                  <p className="text-xs text-muted-foreground">Instant clarity</p>
+                </div>
               </div>
-              <h3 className="text-2xl font-semibold">See your future</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                We crunch your patterns and show you 30, 60, 90 days out. No math, no guessing, no stress.
+              
+              <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs text-muted-foreground font-medium">Next 90 Days</span>
+                  <span className="text-sm font-bold text-chart-4">+$2,340</span>
+                </div>
+                <div className="h-16 flex items-end gap-1">
+                  {[40, 55, 48, 62, 58, 70, 75, 68, 80, 72, 85, 90].map((height, i) => (
+                    <div
+                      key={i}
+                      className="flex-1 bg-gradient-to-t from-chart-2/60 to-chart-4/60 rounded-t"
+                      style={{ height: `${height}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-muted-foreground">Today</span>
+                  <span className="text-muted-foreground">90 days</span>
+                </div>
+              </div>
+              
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                We analyze patterns and project 30, 60, 90 days ahead. No math required.
               </p>
-            </div>
+            </Card>
 
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-2xl font-bold text-primary">
-                3
+            {/* Step 3: Save */}
+            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-4/10">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                  3
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold">Save effortlessly</h3>
+                  <p className="text-xs text-muted-foreground">AI-powered</p>
+                </div>
               </div>
-              <h3 className="text-2xl font-semibold">Save what you can</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Our AI suggests amounts you can actually afford. Tap yes. Feel good. That's it.
+              
+              <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 border border-primary/20 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm font-medium mb-1">Move $75 to savings today</div>
+                    <div className="text-xs text-muted-foreground">Based on your coffee spending this week</div>
+                  </div>
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Button size="sm" className="flex-1 bg-chart-4 hover:bg-chart-4/90">Approve</Button>
+                  <Button size="sm" variant="ghost" className="flex-1">Skip</Button>
+                </div>
+              </div>
+              
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Our AI finds money you can actually save. Tap yes. Feel accomplished.
               </p>
-            </div>
+            </Card>
           </div>
         </div>
       </section>
