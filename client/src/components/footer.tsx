@@ -9,7 +9,7 @@ export function Footer() {
           <div className="space-y-4">
             <Link href="/">
               <div className="cursor-pointer">
-                <Logo size="md" />
+                <Logo size="lg" />
               </div>
             </Link>
             <p className="text-sm text-muted-foreground">
