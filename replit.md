@@ -8,6 +8,13 @@ SaverFlow is a modern financial flow management application designed to help use
 
 Key capabilities include secure user authentication, mock bank account management, transaction timelines, cash flow forecasting with confidence scoring, AI-powered saving suggestions, and savings goal tracking. The application also integrates a comprehensive gamification system to motivate positive financial behaviors through points, levels, streaks, and achievements.
 
+**Recent Visual Enhancements (October 2025):**
+- Landing page hero with animated balance flow visualization and live indicators
+- Interactive "How It Works" section with UI mockup previews showing actual app interfaces
+- Enhanced forecast charts with multi-color gradient fills and live badges
+- All animations use proper HSL color syntax and avoid layout shifts on hover
+- Consistent visual hierarchy with attention-grabbing elements that educate users
+
 ## User Preferences
 
 I prefer clear, simple, and human-friendly language, avoiding jargon.
