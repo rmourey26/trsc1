@@ -1,7 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X } from "lucide-react";
 import { Link } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
@@ -14,10 +14,30 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
+import { daysUntilTrialExpires, isTrialExpired } from "@/lib/subscription";
+
+interface UserData {
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    fullName: string;
+    subscriptionTier: string;
+    trialEndsAt: string | null;
+    subscriptionStartedAt: string | null;
+    billingCycle: string | null;
+  };
+}
 
 export default function Dashboard() {
   const [showConfetti, setShowConfetti] = useState(false);
+  const [dismissBanner, setDismissBanner] = useState(false);
   const { toast } = useToast();
+
+  const { data: userData } = useQuery<UserData>({
+    queryKey: ["/api/auth/me"],
+  });
+  const user = userData?.user;
 
   const { data: accounts, isLoading: accountsLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -104,9 +124,57 @@ export default function Dashboard() {
 
   const recentAchievements = achievements?.slice(0, 3) || [];
 
+  const showTrialBanner =
+    !dismissBanner &&
+    user?.subscriptionTier === "free_trial" &&
+    user?.trialEndsAt &&
+    daysUntilTrialExpires(user.trialEndsAt) <= 3;
+
+  const trialExpired = user?.trialEndsAt && isTrialExpired(user.trialEndsAt);
+
   return (
     <div className="space-y-6">
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
+      
+      {/* Trial Expiration Banner */}
+      {showTrialBanner && (
+        <Card className="border-primary bg-primary/10">
+          <CardContent className="p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3 flex-1">
+                <Crown className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                <div className="space-y-1 flex-1">
+                  <p className="font-medium">
+                    {trialExpired
+                      ? "Your free trial has ended"
+                      : `Your free trial ends in ${daysUntilTrialExpires(user.trialEndsAt!)} days`}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {trialExpired
+                      ? "Upgrade to keep using SaverFlow's AI-powered forecasts and saving suggestions."
+                      : "Choose a plan to continue enjoying unlimited bank connections and AI-powered insights."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href="/pricing">
+                  <Button size="sm" data-testid="button-upgrade-banner">
+                    View plans
+                  </Button>
+                </Link>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setDismissBanner(true)}
+                  data-testid="button-dismiss-banner"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       
       {/* Hero Row - Runway Days + Mini Forecast + Upcoming + Quick Action */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
