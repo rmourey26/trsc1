@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from "recharts";
 import { TermTooltip } from "@/components/term-tooltip";
+import { AlertTriangle } from "lucide-react";
 
 type ForecastPeriod = "30" | "60" | "90";
 
@@ -33,9 +34,26 @@ export default function Forecast() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
-        <p className="text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
+          <p className="text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
+        </div>
+        
+        {/* Financial Disclaimer */}
+        <Card className="bg-muted/30 border-border">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold">Not Financial Advice</h4>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  These forecasts are probabilistic estimates based on your historical spending patterns. They are for informational purposes only and should not be considered financial, investment, or tax advice. SaverFlow is not a bank or licensed financial advisor. Actual results may vary significantly. Consult a licensed professional for personalized guidance.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Tabs value={period} onValueChange={(v) => setPeriod(v as ForecastPeriod)}>
