@@ -10,6 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { Footer } from "@/components/footer";
 import { PasswordStrength } from "@/components/password-strength";
 import { ArrowRight } from "lucide-react";
 
@@ -84,29 +85,36 @@ export default function Register() {
   const isFormValid = fullName && email && username && password.length >= 8 && acceptedTerms;
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-primary/5 via-background to-background">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center space-y-2">
-          <Link href="/">
-            <div className="inline-block cursor-pointer">
-              <div className="inline-block px-6 py-3 rounded-lg bg-sidebar">
+    <div className="min-h-screen flex flex-col">
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <Link href="/">
+              <div className="cursor-pointer">
                 <Logo size="lg" />
               </div>
-            </div>
-          </Link>
-          <p className="text-muted-foreground">Join thousands finding financial peace of mind</p>
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
+      </nav>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Your Free Account</CardTitle>
-            <CardDescription>
-              No credit card required • Free forever • 2 minutes to clarity
-            </CardDescription>
-          </CardHeader>
+      {/* Main Content */}
+      <div className="flex-1 flex items-center justify-center px-4 pt-24 pb-12 bg-gradient-to-br from-primary/5 via-background to-background">
+        <div className="w-full max-w-md space-y-8">
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight">Create Your Free Account</h1>
+            <p className="text-muted-foreground">Join thousands finding financial peace of mind</p>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Create Your Free Account</CardTitle>
+              <CardDescription>
+                No credit card required • Free forever • 2 minutes to clarity
+              </CardDescription>
+            </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -206,9 +214,12 @@ export default function Register() {
                 Sign in
               </Link>
             </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
+      <Footer />
     </div>
   );
 }
