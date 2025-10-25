@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Settings as SettingsIcon, Download, Trash2, Save, User } from "lucide-react";
+import { Settings as SettingsIcon, Download, Trash2, Save, User, CreditCard, Check, Crown } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface UserProfile {
@@ -26,6 +26,10 @@ interface UserProfile {
   username: string;
   email: string;
   fullName: string;
+  subscriptionTier: string;
+  trialEndsAt: string | null;
+  subscriptionStartedAt: string | null;
+  billingCycle: string | null;
 }
 
 export default function Settings() {
@@ -228,6 +232,122 @@ export default function Settings() {
       </div>
 
       <div className="space-y-6">
+        {/* Subscription Management Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5" />
+              Subscription
+            </CardTitle>
+            <CardDescription>
+              Manage your SaverFlow subscription and billing
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Current Plan */}
+            <div className="space-y-4">
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-lg">
+                      {user?.user.subscriptionTier === "free_trial" && "Free Trial"}
+                      {user?.user.subscriptionTier === "plus" && "SaverFlow Plus"}
+                      {user?.user.subscriptionTier === "pro" && "SaverFlow Pro"}
+                      {user?.user.subscriptionTier === "business" && "SaverFlow Business"}
+                    </h3>
+                    {user?.user.subscriptionTier !== "free_trial" && (
+                      <Crown className="w-5 h-5 text-primary" />
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {user?.user.subscriptionTier === "free_trial" && user?.user.trialEndsAt && (
+                      <>Trial ends {new Date(user.user.trialEndsAt).toLocaleDateString()}</>
+                    )}
+                    {user?.user.subscriptionTier !== "free_trial" && user?.user.billingCycle && (
+                      <>Billed {user.user.billingCycle}</>
+                    )}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/pricing")}
+                  data-testid="button-view-plans"
+                >
+                  View plans
+                </Button>
+              </div>
+
+              {/* Plan Features Preview */}
+              <div className="space-y-2 pt-2">
+                <p className="text-sm font-medium">Your plan includes:</p>
+                <ul className="space-y-1">
+                  {user?.user.subscriptionTier === "free_trial" && (
+                    <>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        All Plus features unlocked
+                      </li>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        90-day forecast with AI suggestions
+                      </li>
+                    </>
+                  )}
+                  {user?.user.subscriptionTier === "plus" && (
+                    <>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        Unlimited bank connections
+                      </li>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        90-day forecast with AI
+                      </li>
+                    </>
+                  )}
+                  {user?.user.subscriptionTier === "pro" && (
+                    <>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        All Plus features + What-If scenarios
+                      </li>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        Income smoothing for freelancers
+                      </li>
+                    </>
+                  )}
+                  {user?.user.subscriptionTier === "business" && (
+                    <>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        All Pro features + Multi-account dashboards
+                      </li>
+                      <li className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Check className="w-4 h-4 text-primary" />
+                        Tax reserve automation
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </div>
+
+              {/* Trial Warning */}
+              {user?.user.subscriptionTier === "free_trial" && user?.user.trialEndsAt && (
+                <div className="p-4 bg-primary/10 border border-primary/20 rounded-md">
+                  <p className="text-sm">
+                    Your free trial ends in{" "}
+                    <span className="font-semibold">
+                      {Math.ceil((new Date(user.user.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))}
+                    </span>{" "}
+                    days. Choose a plan to keep using SaverFlow.
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
