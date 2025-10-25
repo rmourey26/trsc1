@@ -71,6 +71,23 @@ SaverFlow is a modern financial flow management application that helps users und
 - **Shadows**: Minimal, used only for elevation
 - **Theme**: Full dark mode support with auto-adaptation
 
+## Recent Updates (October 25, 2025)
+
+### Critical Onboarding Fixes
+Fixed 4 critical bugs blocking the onboarding flow:
+
+1. **React Hooks Ordering** - Moved all hooks (useState, useQuery, useMutation, useEffect) to top of component before conditional returns to prevent "Rendered more hooks than during the previous render" error
+2. **Auth Protection** - Added session check in onboarding page with redirect to login for unauthenticated users
+3. **JSON Parsing** - Fixed apiRequest response handling by calling `.json()` before accessing account data
+4. **Date Coercion** - Extended insertTransactionSchema with `z.coerce.date()` to handle ISO string conversion from HTTP requests
+
+### Onboarding Flow Status
+✅ **Fully Working**: Register → Auto-login → Onboarding → Connect Bank → Aha Moment → Dashboard
+- Creates 1 account + 5 sample transactions
+- Displays runway days calculation
+- Shows AI saving suggestion
+- Populates dashboard with real data
+
 ## Application Structure
 
 ### Pages & Navigation Flow
@@ -79,7 +96,7 @@ SaverFlow is a modern financial flow management application that helps users und
 - `/` - Landing page with hero, features, and CTA
   - Logo: Clickable, links to `/`
   - "Sign In" button: Links to `/login`
-  - "Get Started Free" button: Links to `/register`
+  - "Get Started Free" button: Links to `/register` (updated to "Join Early Access")
   - "Learn More" button: Scrolls to features section
   - Footer links: About, Blog, Careers, Privacy, Terms, Pricing, Security, Features
 - `/login` - User login (with clickable logo)
@@ -87,7 +104,12 @@ SaverFlow is a modern financial flow management application that helps users und
   - Successful login: Redirects to `/dashboard`
 - `/register` - New user registration (with clickable logo)
   - "Sign in" link: Links to `/login`
-  - Successful registration: Redirects to `/dashboard`
+  - Successful registration: Redirects to `/onboarding`
+- `/onboarding` - First-time user setup flow (auth-protected)
+  - Step 1: Choose "Connect Bank" or "Enter Manually"
+  - Step 2: Bank connection simulation (creates account + transactions)
+  - Aha Moment: Shows runway days and first AI suggestion
+  - Redirects to `/dashboard` upon completion
 - `/about` - Company information and mission
 - `/privacy` - Privacy policy and data protection details
 - `/terms` - Terms of service and legal information

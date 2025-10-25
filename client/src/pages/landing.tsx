@@ -56,15 +56,15 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                That Sunday night money anxiety? <span className="text-primary">Let's fix it.</span>
+                Your money in motion — <span className="text-primary">simplified.</span>
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                We know that feeling—checking your account and hoping you have enough. It's exhausting. SaverFlow shows you exactly where you'll be, so you can stop guessing and start living.
+                See your next 90 days and save with simple suggestions.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/register">
                   <Button size="lg" className="text-base px-8" data-testid="button-get-started">
-                    Get Started Free
+                    Join Early Access
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
                 </Link>

@@ -27,9 +27,9 @@ export default function Register() {
     onSuccess: () => {
       toast({
         title: "Account created!",
-        description: "Welcome to SaverFlow. Redirecting to your dashboard...",
+        description: "Welcome to SaverFlow. Let's get you set up...",
       });
-      setLocation("/dashboard");
+      setLocation("/onboarding");
     },
     onError: (error: any) => {
       toast({

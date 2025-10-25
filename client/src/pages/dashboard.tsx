@@ -1,7 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap } from "lucide-react";
 import { Link } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
@@ -9,9 +9,11 @@ import { AchievementBadge } from "@/components/achievement-badge";
 import { Confetti } from "@/components/confetti";
 import { QuickActions } from "@/components/quick-actions";
 import { SectionHeader } from "@/components/section-header";
+import { TermTooltip } from "@/components/term-tooltip";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { LineChart, Line, ResponsiveContainer } from "recharts";
 
 export default function Dashboard() {
   const [showConfetti, setShowConfetti] = useState(false);
@@ -69,90 +71,171 @@ export default function Dashboard() {
   const monthlyExpenses = transactions?.filter(t => t.type === 'expense').reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0) || 0;
   const totalSaved = goals?.reduce((sum, g) => sum + parseFloat(g.currentAmount), 0) || 0;
 
+  // Calculate Runway Days
+  const avgDailySpend = monthlyExpenses / 30;
+  const runwayDays = avgDailySpend > 0 ? Math.floor(totalBalance / avgDailySpend) : 0;
+
+  // Generate mini forecast data (simple projection)
+  const forecastData = useMemo(() => {
+    const data = [];
+    let currentBalance = totalBalance;
+    for (let i = 0; i < 90; i += 3) {
+      data.push({ day: i, balance: Math.max(0, currentBalance - (avgDailySpend * i)) });
+    }
+    return data;
+  }, [totalBalance, avgDailySpend]);
+
+  // Get upcoming transactions (next 3)
+  const upcomingItems = useMemo(() => {
+    const now = new Date();
+    const upcoming = transactions
+      ?.filter(t => new Date(t.date) >= now)
+      ?.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      ?.slice(0, 3) || [];
+    
+    // If not enough future transactions, show recent ones
+    if (upcoming.length < 3) {
+      return transactions?.slice(0, 3) || [];
+    }
+    return upcoming;
+  }, [transactions]);
+
   const recentTransactions = transactions?.slice(0, 5) || [];
 
   const recentAchievements = achievements?.slice(0, 3) || [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
       
-      <div className="flex items-start justify-between gap-6 flex-wrap">
-        <div className="space-y-1">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Welcome back</h1>
-          <p className="text-base text-muted-foreground">Here's where you stand right now—no surprises, no stress</p>
-        </div>
-        
-        {stats && (
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/10 rounded-lg">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <div>
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Points</div>
-                <div className="text-base font-bold" data-testid="text-user-points">{stats.totalPointsEarned}</div>
+      {/* Hero Row - Runway Days + Mini Forecast + Upcoming + Quick Action */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {/* Runway Days - Big Hero Metric */}
+        <Card className="md:col-span-2 lg:col-span-1 border-primary/20">
+          <CardHeader className="pb-3">
+            <CardDescription>
+              <TermTooltip 
+                term="Your Runway" 
+                definition="How many days you can cover your expenses with your current balance before needing more income. This helps answer 'Will I be okay?' without the stress."
+              />
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex items-baseline gap-2">
+              <div className="text-5xl font-bold tracking-tight" data-testid="text-runway-days">
+                {runwayDays}
               </div>
+              <span className="text-lg text-muted-foreground">days</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2.5 bg-chart-2/10 rounded-lg">
-              <Trophy className="w-4 h-4 text-chart-2" />
-              <div>
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Level</div>
-                <div className="text-base font-bold" data-testid="text-user-level">{stats.level}</div>
+            <p className="text-sm text-muted-foreground">
+              Until you need income at your current spending
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Mini 90-Day Forecast */}
+        <Card className="md:col-span-2 lg:col-span-1">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium">
+              <TermTooltip 
+                term="90-Day Forecast" 
+                definition="Where your money will likely be over the next 3 months based on your patterns. No guessing, no math—just clarity."
+              />
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-16">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={forecastData}>
+                  <Line 
+                    type="monotone" 
+                    dataKey="balance" 
+                    stroke="hsl(var(--primary))" 
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <Link href="/dashboard/forecast">
+              <Button variant="ghost" size="sm" className="w-full mt-2" data-testid="button-see-forecast">
+                See forecast
+                <ArrowRight className="ml-2 w-3 h-3" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* Next 3 Upcoming Items */}
+        <Card className="md:col-span-2 lg:col-span-1">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Calendar className="w-4 h-4" />
+              Next 3 Upcoming
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {upcomingItems.length > 0 ? (
+              <div className="space-y-2">
+                {upcomingItems.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between text-sm">
+                    <span className="truncate flex-1 text-muted-foreground">{item.description}</span>
+                    <span className={`font-medium ${item.type === 'income' ? 'text-chart-4' : ''}`}>
+                      ${Math.abs(parseFloat(item.amount)).toFixed(0)}
+                    </span>
+                  </div>
+                ))}
               </div>
-            </div>
-          </div>
-        )}
+            ) : (
+              <p className="text-sm text-muted-foreground">No upcoming items</p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Quick Action */}
+        <Card className="md:col-span-2 lg:col-span-1 bg-gradient-to-br from-primary/5 to-transparent border-primary/20">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Zap className="w-4 h-4 text-primary" />
+              Quick Action
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {stats && (
+              <div>
+                <StreakCounter
+                  currentStreak={stats.currentStreak}
+                  longestStreak={stats.longestStreak}
+                />
+                <Button
+                  className="w-full mt-3"
+                  size="sm"
+                  variant="default"
+                  onClick={() => checkInMutation.mutate()}
+                  disabled={checkInMutation.isPending}
+                  data-testid="button-daily-checkin"
+                >
+                  {checkInMutation.isPending ? "Checking in..." : "Daily Check-In"}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Gamification Section */}
-      {stats && (
+      {/* Achievements */}
+      {recentAchievements.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <StreakCounter
-              currentStreak={stats.currentStreak}
-              longestStreak={stats.longestStreak}
+          {recentAchievements.map((achievement, idx) => (
+            <AchievementBadge
+              key={achievement.id}
+              icon={achievement.icon}
+              title={achievement.title}
+              description={achievement.description}
+              points={achievement.pointsAwarded}
+              isNew={idx === 0}
             />
-            <Button
-              className="w-full mt-3"
-              variant="default"
-              onClick={() => checkInMutation.mutate()}
-              disabled={checkInMutation.isPending}
-              data-testid="button-daily-checkin"
-            >
-              {checkInMutation.isPending ? "Checking in..." : "Daily Check-In"}
-            </Button>
-          </div>
-
-          {recentAchievements.length > 0 ? (
-            <>
-              {recentAchievements.map((achievement, idx) => (
-                <AchievementBadge
-                  key={achievement.id}
-                  icon={achievement.icon}
-                  title={achievement.title}
-                  description={achievement.description}
-                  points={achievement.pointsAwarded}
-                  isNew={idx === 0}
-                />
-              ))}
-            </>
-          ) : (
-            <Card className="md:col-span-2">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-muted-foreground" />
-                  <CardTitle>Start Your Journey</CardTitle>
-                </div>
-                <CardDescription>Complete actions to unlock achievements and earn points!</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm text-muted-foreground">
-                  <p>• Check in daily to build your streak</p>
-                  <p>• Approve AI suggestions to boost savings</p>
-                  <p>• Complete goals to earn rewards</p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          ))}
         </div>
       )}
 

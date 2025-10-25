@@ -164,6 +164,8 @@ export const insertAccountSchema = createInsertSchema(accounts).omit({
 export const insertTransactionSchema = createInsertSchema(transactions).omit({
   id: true,
   createdAt: true,
+}).extend({
+  date: z.coerce.date(),
 });
 
 export const insertSavingsGoalSchema = createInsertSchema(savingsGoals).omit({

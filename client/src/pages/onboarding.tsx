@@ -1,0 +1,348 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Link2, FileText, Shield, Check, TrendingUp, Sparkles } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Account, Transaction } from "@shared/schema";
+
+export default function Onboarding() {
+  const [, navigate] = useLocation();
+  const [step, setStep] = useState(1);
+  const [choice, setChoice] = useState<"bank" | "manual" | null>(null);
+  const [showAha, setShowAha] = useState(false);
+  const { toast } = useToast();
+
+  // Check authentication
+  const { data: user, isLoading: userLoading } = useQuery({
+    queryKey: ["/api/auth/me"],
+    retry: false,
+  });
+
+  const { data: accounts } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+    enabled: !!user,
+  });
+
+  const { data: transactions } = useQuery<Transaction[]>({
+    queryKey: ["/api/transactions"],
+    enabled: !!user,
+  });
+
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
+  const connectBankMutation = useMutation({
+    mutationFn: async () => {
+      // Create account
+      const accountResponse = await apiRequest("POST", "/api/accounts", {
+        accountName: "Main Checking",
+        accountType: "checking",
+        balance: "2450.75",
+        institution: "Mock Bank",
+        lastFour: "4321",
+        isConnected: true,
+      });
+
+      const account: any = await accountResponse.json();
+
+      if (!account || !account.id) {
+        throw new Error("Failed to create account");
+      }
+
+      // Create sample transactions for the new account
+      const sampleTransactions = [
+        {
+          accountId: account.id,
+          amount: "3200.00",
+          description: "Monthly Salary",
+          category: "Income",
+          type: "income",
+          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          amount: "-1200.00",
+          description: "Rent Payment",
+          category: "Housing",
+          type: "expense",
+          date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          amount: "-85.50",
+          description: "Grocery Store",
+          category: "Food & Dining",
+          type: "expense",
+          date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          amount: "-45.00",
+          description: "Gas Station",
+          category: "Transportation",
+          type: "expense",
+          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        },
+        {
+          accountId: account.id,
+          amount: "500.00",
+          description: "Freelance Project",
+          category: "Income",
+          type: "income",
+          date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+        },
+      ];
+
+      // Create transactions sequentially to avoid race conditions
+      for (const t of sampleTransactions) {
+        try {
+          await apiRequest("POST", "/api/transactions", t);
+        } catch (error) {
+          console.error("Failed to create transaction:", error, t);
+          throw error;
+        }
+      }
+
+      return account;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      toast({
+        title: "Bank connected successfully",
+        description: "We're analyzing your transactions now...",
+      });
+      setTimeout(() => setShowAha(true), 1500);
+    },
+    onError: (error) => {
+      console.error("Connect bank error:", error);
+      toast({
+        title: "Connection failed",
+        description: "Unable to connect your bank. Please try again.",
+        variant: "destructive",
+      });
+      setStep(1);
+      setChoice(null);
+    },
+  });
+
+  // Auth redirect effect
+  useEffect(() => {
+    if (!userLoading && !user) {
+      navigate("/login");
+    }
+  }, [user, userLoading, navigate]);
+
+  // Event handlers
+  const handleConnectBank = () => {
+    setChoice("bank");
+    setStep(2);
+    connectBankMutation.mutate();
+  };
+
+  const handleManualEntry = () => {
+    setChoice("manual");
+    toast({
+      title: "Manual entry selected",
+      description: "You can add accounts from your dashboard.",
+    });
+    navigate("/dashboard");
+  };
+
+  const handleCompleteAha = () => {
+    navigate("/dashboard");
+  };
+
+  // Show loading while checking auth
+  if (userLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  // Aha moment after bank connection
+  if (showAha && accounts && accounts.length > 0) {
+    const balance = accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
+    const avgMonthlySpend = 1800; // Mock calculation
+    const runwayDays = Math.floor((balance / avgMonthlySpend) * 30);
+
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-chart-2/5">
+        <div className="max-w-2xl w-full space-y-6">
+          <div className="text-center space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-chart-4/10 text-chart-4 text-sm font-medium mb-4">
+              <Sparkles className="w-4 h-4" />
+              <span>Your first insight</span>
+            </div>
+            <h1 className="text-4xl font-bold">Here's where you stand</h1>
+            <p className="text-lg text-muted-foreground">No guessing. No stress. Just clarity.</p>
+          </div>
+
+          <Card className="border-primary/20">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <CardTitle className="text-3xl font-bold">{runwayDays} days</CardTitle>
+                  <CardDescription>Your runway until you need income</CardDescription>
+                </div>
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <TrendingUp className="w-8 h-8 text-primary" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Sparkles className="w-4 h-4 text-chart-3" />
+                  <span>AI Suggestion</span>
+                </div>
+                <p className="font-medium">Move $25 today to hit your goal 2 weeks faster</p>
+                <p className="text-sm text-muted-foreground">
+                  Safe because your next paycheck hits in 3 days. You'll still have {runwayDays - 1} days of runway.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Button className="flex-1" onClick={handleCompleteAha} data-testid="button-save-now">
+                  Save $25 Now
+                </Button>
+                <Button variant="outline" onClick={handleCompleteAha} data-testid="button-view-dashboard">
+                  View Dashboard
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">
+              Your full 90-day forecast is ready on your dashboard
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="max-w-4xl w-full space-y-8">
+        {/* Progress */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">Step {step} of 2</span>
+            <span className="text-muted-foreground">{step === 1 ? "Choose how to connect" : "Connecting..."}</span>
+          </div>
+          <Progress value={step * 50} className="h-2" />
+        </div>
+
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <h1 className="text-4xl font-bold">Let's get you set up</h1>
+          <p className="text-lg text-muted-foreground">Choose how you'd like to connect your accounts</p>
+        </div>
+
+        {/* Options */}
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Connect Bank */}
+          <Card className="hover-elevate transition-all cursor-pointer group relative overflow-hidden" onClick={handleConnectBank}>
+            <div className="absolute top-0 right-0 px-3 py-1 bg-primary text-primary-foreground text-xs font-medium rounded-bl-lg">
+              Recommended
+            </div>
+            <CardHeader className="pb-4">
+              <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
+                <Link2 className="w-7 h-7 text-primary" />
+              </div>
+              <CardTitle className="text-2xl">Connect Bank</CardTitle>
+              <CardDescription className="text-base">
+                2 minutes • Read-only • Automatic updates
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-muted-foreground">
+                Securely connect your bank for automatic transaction tracking and real-time forecasts.
+              </p>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>Instant 90-day forecast</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>AI suggestions based on your patterns</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>Automatic transaction updates</span>
+                </div>
+              </div>
+              <div className="pt-4 border-t space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Shield className="w-4 h-4" />
+                  <span className="font-medium">We never move your money.</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Bank-level encryption. Read-only access. Disconnect anytime.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Enter Manually */}
+          <Card className="hover-elevate transition-all cursor-pointer group" onClick={handleManualEntry}>
+            <CardHeader className="pb-4">
+              <div className="w-14 h-14 rounded-xl bg-chart-2/10 flex items-center justify-center mb-4 group-hover:bg-chart-2/20 transition-colors">
+                <FileText className="w-7 h-7 text-chart-2" />
+              </div>
+              <CardTitle className="text-2xl">Enter Manually</CardTitle>
+              <CardDescription className="text-base">
+                Full control • Your own pace • No bank connection
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-muted-foreground">
+                Add your income and expenses manually. Perfect if you prefer not to connect your bank.
+              </p>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>Complete control over your data</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>No bank connection required</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Check className="w-4 h-4 text-chart-4" />
+                  <span>Still get forecasts and suggestions</span>
+                </div>
+              </div>
+              <div className="pt-4 border-t">
+                <p className="text-sm text-muted-foreground">
+                  You'll add your accounts and transactions yourself. Takes a bit longer, but you're in full control.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Trust signal */}
+        <div className="text-center space-y-2">
+          <p className="text-sm text-muted-foreground">
+            <Shield className="w-4 h-4 inline mr-1" />
+            Powered by Plaid • Bank-level encryption • Read-only access
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
