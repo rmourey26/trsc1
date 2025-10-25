@@ -109,7 +109,7 @@ export default function Pricing() {
 
   const handleSelectPlan = (planId: string) => {
     if (!user) {
-      navigate("/auth/register");
+      window.location.href = "/api/login";
       return;
     }
 
@@ -520,11 +520,11 @@ export default function Pricing() {
           <p className="text-xl text-muted-foreground">
             Start your free 7-day trial today. No credit card required.
           </p>
-          <Link href="/auth/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-cta">
               Start Free Trial →
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 

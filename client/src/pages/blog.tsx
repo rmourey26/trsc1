@@ -60,11 +60,11 @@ export default function Blog() {
               Check back soon for our first posts!
             </p>
             <div className="pt-4">
-              <Link href="/register">
+              <a href="/api/login">
                 <Button size="lg" data-testid="button-get-started-blog">
                   Get Started with SaverFlow
                 </Button>
-              </Link>
+              </a>
             </div>
           </Card>
         </div>

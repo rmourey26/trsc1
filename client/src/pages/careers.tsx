@@ -172,11 +172,11 @@ export default function Careers() {
           <p className="text-xl text-muted-foreground">
             Try SaverFlow for yourself — it's free.
           </p>
-          <Link href="/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-careers">
               Get Started Free
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 

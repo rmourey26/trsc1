@@ -203,11 +203,11 @@ export default function Security() {
           <p className="text-xl text-muted-foreground">
             We're happy to answer them. Contact us at <a href="mailto:security@saverflow.com" className="text-primary hover:underline">security@saverflow.com</a>
           </p>
-          <Link href="/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-security">
               Get Started Securely
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 

@@ -195,11 +195,11 @@ export default function Privacy() {
           <p className="text-xl text-muted-foreground">
             Your data is safe with us. Start using SaverFlow today.
           </p>
-          <Link href="/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-privacy">
               Get Started Free
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 

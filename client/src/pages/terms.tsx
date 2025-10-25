@@ -219,11 +219,11 @@ export default function Terms() {
           <p className="text-xl text-muted-foreground">
             Join SaverFlow and take control of your financial future.
           </p>
-          <Link href="/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-terms">
               Get Started Free
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 

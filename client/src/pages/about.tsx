@@ -161,11 +161,11 @@ export default function About() {
           <p className="text-xl text-muted-foreground">
             Tired of wondering. Tired of worrying. Tired of feeling behind. We built this for people who just want to know they'll be okay.
           </p>
-          <Link href="/register">
+          <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-about">
               Get Started Free
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 
