@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -18,6 +19,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const { toast } = useToast();
 
   const registerMutation = useMutation({
@@ -52,11 +54,20 @@ export default function Register() {
       });
       return;
     }
+
+    if (!acceptedTerms) {
+      toast({
+        title: "Terms required",
+        description: "You must accept the Terms of Service and Privacy Policy to continue",
+        variant: "destructive",
+      });
+      return;
+    }
     
     registerMutation.mutate({ fullName, email, username, password });
   };
 
-  const isFormValid = fullName && email && username && password.length >= 8;
+  const isFormValid = fullName && email && username && password.length >= 8 && acceptedTerms;
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-primary/5 via-background to-background">
@@ -133,6 +144,34 @@ export default function Register() {
                 />
                 <PasswordStrength password={password} />
               </div>
+
+              {/* Legal Consent */}
+              <div className="flex items-start gap-3 p-4 bg-muted/30 rounded-md">
+                <Checkbox
+                  id="terms"
+                  checked={acceptedTerms}
+                  onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
+                  data-testid="checkbox-terms"
+                  className="mt-1"
+                />
+                <div className="flex-1">
+                  <label
+                    htmlFor="terms"
+                    className="text-sm leading-relaxed cursor-pointer"
+                  >
+                    I agree to SaverFlow's{" "}
+                    <Link href="/terms" className="text-primary hover:underline font-medium" data-testid="link-terms">
+                      Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="text-primary hover:underline font-medium" data-testid="link-privacy">
+                      Privacy Policy
+                    </Link>
+                    . I understand that SaverFlow is not a bank or licensed financial advisor, and AI-generated suggestions are for informational purposes only.
+                  </label>
+                </div>
+              </div>
+
               <Button
                 type="submit"
                 className="w-full"

@@ -39,7 +39,7 @@ export default function Terms() {
             <span>Terms of Service</span>
           </div>
           <h1 className="text-5xl sm:text-6xl font-bold tracking-tight">Terms of Service</h1>
-          <p className="text-lg text-muted-foreground">Last updated: January 2025</p>
+          <p className="text-lg text-muted-foreground">Last updated: October 25, 2025</p>
         </div>
       </section>
 
@@ -84,9 +84,10 @@ export default function Terms() {
               <div className="space-y-3">
                 <h3 className="text-xl font-semibold">2. Financial Data</h3>
                 <div className="space-y-3 text-muted-foreground leading-relaxed">
+                  <p><strong className="text-foreground">Simulated Data:</strong> SaverFlow currently uses simulated banking data for demonstration purposes. In production, we would connect to real bank accounts through secure, read-only third-party services.</p>
                   <p><strong className="text-foreground">Read-Only Access:</strong> SaverFlow only accesses your financial data in read-only mode. We cannot and will not initiate transactions, move funds, or make changes to your accounts.</p>
-                  <p><strong className="text-foreground">Accuracy:</strong> While we strive for accuracy in our forecasts and suggestions, SaverFlow provides informational tools only and should not be considered financial advice.</p>
-                  <p><strong className="text-foreground">Third-Party Services:</strong> We use trusted third-party services (like Plaid) to securely connect to your bank accounts. Your use of these services is subject to their terms as well.</p>
+                  <p><strong className="text-foreground">Not a Bank:</strong> SaverFlow is not a bank, financial institution, or licensed financial advisor. We provide informational tools only.</p>
+                  <p><strong className="text-foreground">No Financial Advice:</strong> While we strive for accuracy in our forecasts and suggestions, SaverFlow does not provide financial, tax, investment, or legal advice. Consult a licensed professional for personalized guidance.</p>
                 </div>
               </div>
             </div>
@@ -99,9 +100,30 @@ export default function Terms() {
               </div>
               <div className="space-y-3">
                 <h3 className="text-xl font-semibold">3. AI-Powered Features</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  SaverFlow uses AI to generate saving suggestions and insights. These suggestions are for informational purposes only and should not be considered personalized financial advice. You are solely responsible for any financial decisions you make.
-                </p>
+                <div className="space-y-3 text-muted-foreground leading-relaxed">
+                  <p><strong className="text-foreground">AI Disclosure:</strong> SaverFlow uses OpenAI to generate saving suggestions and insights based on your anonymized financial patterns. These suggestions are for informational purposes only.</p>
+                  <p><strong className="text-foreground">Not Financial Advice:</strong> AI-generated suggestions should not be considered personalized financial, investment, tax, or legal advice. You are solely responsible for any financial decisions you make.</p>
+                  <p><strong className="text-foreground">Accuracy Limitations:</strong> AI forecasts and suggestions are probabilistic estimates based on historical patterns and may not reflect future outcomes. SaverFlow is not liable for any financial losses.</p>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-8 space-y-4">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Scale className="w-6 h-6 text-primary" />
+              </div>
+              <div className="space-y-3">
+                <h3 className="text-xl font-semibold">3.5. Subscriptions and Billing</h3>
+                <div className="space-y-3 text-muted-foreground leading-relaxed">
+                  <p><strong className="text-foreground">Free Trial:</strong> New users receive a 7-day free trial of all Plus features. You can cancel anytime before the trial ends to avoid charges.</p>
+                  <p><strong className="text-foreground">Auto-Renewal:</strong> Paid subscriptions automatically renew at the end of each billing period (monthly or annual) unless canceled. You will be charged using your saved payment method.</p>
+                  <p><strong className="text-foreground">Pricing:</strong> Subscription fees are stated on our Pricing page. We reserve the right to change prices with 30 days notice to existing subscribers.</p>
+                  <p><strong className="text-foreground">Refund Policy:</strong> Subscriptions are non-refundable except where required by law. If you cancel, you retain access until the end of your current billing period.</p>
+                  <p><strong className="text-foreground">Cancellation:</strong> You can cancel your subscription anytime from Settings. Cancellation takes effect at the end of your current billing period.</p>
+                  <p><strong className="text-foreground">Payment Processing:</strong> All payments are processed securely through Stripe. SaverFlow does not store your credit card information.</p>
+                </div>
               </div>
             </div>
           </Card>
@@ -146,9 +168,12 @@ export default function Terms() {
               </div>
               <div className="space-y-3">
                 <h3 className="text-xl font-semibold">6. Limitation of Liability</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  SaverFlow is provided "as is" without warranties of any kind. We are not liable for any damages arising from your use of the service, including but not limited to financial losses based on forecasts or suggestions.
-                </p>
+                <div className="space-y-3 text-muted-foreground leading-relaxed">
+                  <p><strong className="text-foreground">No Warranties:</strong> SaverFlow is provided "as is" without warranties of any kind, express or implied, including merchantability or fitness for a particular purpose.</p>
+                  <p><strong className="text-foreground">Financial Losses:</strong> We are not liable for any financial losses arising from your use of SaverFlow, including losses based on forecasts, AI suggestions, or savings goals.</p>
+                  <p><strong className="text-foreground">Third-Party Services:</strong> We are not responsible for issues caused by third-party services (Stripe, OpenAI, bank APIs) or interruptions in service availability.</p>
+                  <p><strong className="text-foreground">Maximum Liability:</strong> Our total liability to you for all claims shall not exceed the amount you paid us in the 12 months prior to the claim.</p>
+                </div>
               </div>
             </div>
           </Card>

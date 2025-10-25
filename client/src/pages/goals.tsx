@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { AiSuggestion, SavingsGoal } from "@shared/schema";
 import { Confetti } from "@/components/confetti";
+import { AIDisclosure } from "@/components/ai-disclosure";
 import { useState } from "react";
 
 export default function Suggestions() {
@@ -72,19 +73,22 @@ export default function Suggestions() {
     <div className="space-y-8">
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
       
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">AI Suggestions</h1>
-          <p className="text-muted-foreground mt-2">Smart saving opportunities just for you</p>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">AI Suggestions</h1>
+            <p className="text-muted-foreground mt-2">Smart saving opportunities just for you</p>
+          </div>
+          <Button
+            onClick={() => generateSuggestionsMutation.mutate()}
+            disabled={generateSuggestionsMutation.isPending}
+            data-testid="button-generate-suggestions"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${generateSuggestionsMutation.isPending ? 'animate-spin' : ''}`} />
+            Generate New
+          </Button>
         </div>
-        <Button
-          onClick={() => generateSuggestionsMutation.mutate()}
-          disabled={generateSuggestionsMutation.isPending}
-          data-testid="button-generate-suggestions"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${generateSuggestionsMutation.isPending ? 'animate-spin' : ''}`} />
-          Generate New
-        </Button>
+        <AIDisclosure variant="full" />
       </div>
 
       {isLoading ? (
@@ -135,14 +139,17 @@ export default function Suggestions() {
                             <Sparkles className="w-6 h-6 text-primary" />
                           </div>
                           <div className="flex-1 space-y-3">
-                            <div>
-                              <h4 className="font-semibold text-lg mb-1">{suggestion.suggestion}</h4>
-                              {goalName && (
-                                <Badge variant="outline" className="mt-1">
-                                  <Target className="w-3 h-3 mr-1" />
-                                  {goalName}
-                                </Badge>
-                              )}
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h4 className="font-semibold text-lg mb-1">{suggestion.suggestion}</h4>
+                                {goalName && (
+                                  <Badge variant="outline" className="mt-1">
+                                    <Target className="w-3 h-3 mr-1" />
+                                    {goalName}
+                                  </Badge>
+                                )}
+                              </div>
+                              <AIDisclosure variant="badge" />
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="text-2xl font-bold text-primary">

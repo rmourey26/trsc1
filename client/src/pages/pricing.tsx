@@ -243,8 +243,25 @@ export default function Pricing() {
             <Card className="p-6 space-y-3 gap-1">
               <h3 className="text-lg font-semibold">How do yearly plans work?</h3>
               <p className="text-muted-foreground">
-                Yearly plans give you 2 months free compared to monthly billing. You'll be charged once per year,
-                and you can cancel anytime for a prorated refund.
+                Yearly plans give you 2 months free compared to monthly billing (save 17%). You'll be charged once per year
+                and can cancel anytime from Settings. You'll retain access until the end of your billing period.
+              </p>
+            </Card>
+
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">What is your refund policy?</h3>
+              <p className="text-muted-foreground">
+                Subscriptions are non-refundable except where required by law. If you cancel, you'll retain access
+                until the end of your current billing period (month or year). Your trial is completely free—no
+                credit card required—so you can try SaverFlow risk-free before subscribing.
+              </p>
+            </Card>
+
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">How do I cancel my subscription?</h3>
+              <p className="text-muted-foreground">
+                You can cancel anytime from Settings → Subscription. Cancellation takes effect at the end of your
+                current billing period, so you'll keep access until then. No surprise charges.
               </p>
             </Card>
 
