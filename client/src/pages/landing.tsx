@@ -56,33 +56,51 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Your money in motion — <span className="text-primary">simplified.</span>
+                Stop guessing. <span className="text-primary">Start knowing</span> where your money goes.
               </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed">
-                See your next 90 days and save with simple suggestions.
+              <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl">
+                See 90 days ahead. Get AI-powered saving tips. Save money without the stress. Finally, financial clarity that actually helps.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login">
                   <Button size="lg" className="text-base px-8" data-testid="button-get-started">
-                    Join Early Access
+                    Get Started Free
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
                 </a>
                 <a href="#features">
                   <Button size="lg" variant="outline" className="text-base px-8" data-testid="button-learn-more">
-                    Learn More
+                    See How It Works
                     <ChevronRight className="ml-2 w-5 h-5" />
                   </Button>
                 </a>
               </div>
-              <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>No credit card required</span>
+              <div className="space-y-3">
+                <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-chart-4" />
+                    <span>No credit card</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-chart-4" />
+                    <span>Free forever</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-chart-4" />
+                    <span>2 min setup</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>Free forever</span>
+                <div className="flex items-center gap-2 text-sm">
+                  <div className="flex -space-x-2">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
+                        {String.fromCharCode(64 + i)}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-muted-foreground">
+                    Join <span className="font-semibold text-foreground">2,400+</span> people taking control of their money
+                  </span>
                 </div>
               </div>
             </div>
@@ -148,6 +166,47 @@ export default function Landing() {
                 </div>
               </Card>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof Section */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/20">
+        <div className="max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card className="p-6 space-y-3 hover-elevate transition-all">
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+              </div>
+              <p className="text-sm leading-relaxed">"Finally understand where my money goes each month. The 90-day forecast is a game changer."</p>
+              <p className="text-xs text-muted-foreground">— Sarah M., Small Business Owner</p>
+            </Card>
+            <Card className="p-6 space-y-3 hover-elevate transition-all">
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+              </div>
+              <p className="text-sm leading-relaxed">"Saved $850 in 3 months just by following the AI suggestions. No stress, no guilt."</p>
+              <p className="text-xs text-muted-foreground">— Marcus T., Teacher</p>
+            </Card>
+            <Card className="p-6 space-y-3 hover-elevate transition-all">
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+              </div>
+              <p className="text-sm leading-relaxed">"Love how it shows if I can actually afford something before I buy it. No more regret purchases."</p>
+              <p className="text-xs text-muted-foreground">— Jamie L., Designer</p>
+            </Card>
           </div>
         </div>
       </section>

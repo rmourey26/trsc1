@@ -10,6 +10,9 @@ import { Confetti } from "@/components/confetti";
 import { QuickActions } from "@/components/quick-actions";
 import { SectionHeader } from "@/components/section-header";
 import { TermTooltip } from "@/components/term-tooltip";
+import { SmartInsights } from "@/components/smart-insights";
+import { SpendingBreakdown } from "@/components/spending-breakdown";
+import { GamificationStats } from "@/components/gamification-stats";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -291,6 +294,19 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* Smart Insights */}
+      <SmartInsights
+        totalBalance={totalBalance}
+        monthlyIncome={monthlyIncome}
+        monthlyExpenses={monthlyExpenses}
+        avgDailySpend={avgDailySpend}
+        runwayDays={runwayDays}
+        pendingSuggestions={suggestions?.filter(s => s.status === 'pending').length || 0}
+      />
+
+      {/* Gamification Stats */}
+      <GamificationStats stats={stats} />
+
       {/* Achievements */}
       {recentAchievements.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -375,6 +391,9 @@ export default function Dashboard() {
         </Card>
         </div>
       </div>
+
+      {/* Spending Breakdown */}
+      <SpendingBreakdown transactions={transactions} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent Transactions */}
