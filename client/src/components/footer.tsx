@@ -1,48 +1,212 @@
 import { Link } from "wouter";
 import { Logo } from "@/components/logo";
+import { Twitter, Linkedin, Github, Mail } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-slate-900 dark:bg-slate-950 border-t border-slate-800 dark:border-slate-800 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-4 gap-8">
-          <div className="space-y-4">
+    <footer className="bg-slate-900 dark:bg-slate-950 border-t border-slate-800 dark:border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Main footer content */}
+        <div className="grid md:grid-cols-5 gap-12 py-16">
+          {/* Brand column */}
+          <div className="md:col-span-2 space-y-6">
             <Link href="/">
               <div className="cursor-pointer">
                 <Logo size="lg" />
               </div>
             </Link>
-            <p className="text-sm text-slate-400">
-              Your money in motion — simplified.
+            <p className="text-sm text-slate-400 leading-relaxed max-w-md">
+              SaverFlow empowers people to see their financial future clearly and move their money with confidence and understanding.
             </p>
+            <div className="flex items-center gap-4">
+              <a
+                href="https://twitter.com/saverflow"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors"
+                aria-label="Twitter"
+                data-testid="link-social-twitter"
+              >
+                <Twitter className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
+                href="https://linkedin.com/company/saverflow"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors"
+                aria-label="LinkedIn"
+                data-testid="link-social-linkedin"
+              >
+                <Linkedin className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
+                href="https://github.com/saverflow"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors"
+                aria-label="GitHub"
+                data-testid="link-social-github"
+              >
+                <Github className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
+                href="mailto:hello@saverflow.com"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors"
+                aria-label="Email"
+                data-testid="link-social-email"
+              >
+                <Mail className="w-4 h-4 text-slate-400" />
+              </a>
+            </div>
           </div>
+
+          {/* Product column */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-white">Product</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link href="/#features"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-features">Features</span></Link></li>
-              <li><Link href="/pricing"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-pricing">Pricing</span></Link></li>
-              <li><Link href="/security"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-security">Security</span></Link></li>
+            <h4 className="font-semibold text-white text-sm uppercase tracking-wider">Product</h4>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link href="/#features">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-features">
+                    Features
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/pricing">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-pricing">
+                    Pricing
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/#how-it-works">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-how-it-works">
+                    How It Works
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/security">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-security">
+                    Security
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="/api/login"
+                  className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  data-testid="link-footer-signin"
+                >
+                  Sign In
+                </a>
+              </li>
             </ul>
           </div>
+
+          {/* Company column */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-white">Company</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link href="/about"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-about">About</span></Link></li>
-              <li><Link href="/blog"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-blog">Blog</span></Link></li>
-              <li><Link href="/careers"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-careers">Careers</span></Link></li>
+            <h4 className="font-semibold text-white text-sm uppercase tracking-wider">Company</h4>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link href="/about">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-about">
+                    About Us
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-blog">
+                    Blog
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/careers">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-careers">
+                    Careers
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/press">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-press">
+                    Press Kit
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="mailto:hello@saverflow.com"
+                  className="text-slate-400 hover:text-white transition-colors"
+                  data-testid="link-footer-contact"
+                >
+                  Contact
+                </a>
+              </li>
             </ul>
           </div>
+
+          {/* Legal column */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-white">Legal</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link href="/privacy"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-privacy">Privacy</span></Link></li>
-              <li><Link href="/terms"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-terms">Terms</span></Link></li>
-              <li><Link href="/security"><span className="hover:text-white transition-colors cursor-pointer" data-testid="link-footer-security-legal">Security</span></Link></li>
+            <h4 className="font-semibold text-white text-sm uppercase tracking-wider">Legal</h4>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link href="/privacy">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-privacy">
+                    Privacy Policy
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-terms">
+                    Terms of Service
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/cookies">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-cookies">
+                    Cookie Policy
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/security">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-security-legal">
+                    Security
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/compliance">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-compliance">
+                    Compliance
+                  </span>
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
-        <div className="mt-12 pt-8 border-t border-slate-800 text-center text-sm text-slate-400">
-          <p>&copy; 2025 SaverFlow. All rights reserved.</p>
+
+        {/* Bottom bar */}
+        <div className="border-t border-slate-800 py-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="flex flex-col md:flex-row items-center gap-4 text-sm text-slate-500">
+              <p>&copy; 2025 SaverFlow, Inc. All rights reserved.</p>
+              <div className="hidden md:block w-1 h-1 rounded-full bg-slate-700" />
+              <p>Made with care in San Francisco, CA</p>
+            </div>
+            <div className="flex items-center gap-6 text-xs text-slate-500">
+              <Link href="/security">
+                <span className="hover:text-slate-300 transition-colors cursor-pointer">
+                  Security & Compliance
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>

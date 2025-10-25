@@ -170,6 +170,78 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Trust Badges Section */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 border-y bg-background">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-center text-sm text-muted-foreground mb-8 uppercase tracking-wider font-medium">
+            Built with security and privacy in mind
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
+                <Shield className="w-8 h-8 text-chart-4" />
+              </div>
+              <div className="text-sm font-semibold">Bank-Level</div>
+              <div className="text-xs text-muted-foreground">256-bit Encryption</div>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
+                <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M2 17L12 22L22 17" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M2 12L12 17L22 12" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className="text-sm font-semibold">Enterprise-Grade</div>
+              <div className="text-xs text-muted-foreground">Security Standards</div>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
+                <svg className="w-8 h-8 text-chart-2" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                </svg>
+              </div>
+              <div className="text-sm font-semibold">Privacy-First</div>
+              <div className="text-xs text-muted-foreground">Data Protection</div>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
+                <svg className="w-8 h-8 text-chart-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </div>
+              <div className="text-sm font-semibold">Read-Only</div>
+              <div className="text-xs text-muted-foreground">Bank Access</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Statistics Section */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-4 gap-8 text-center">
+            <div className="space-y-2">
+              <div className="text-4xl sm:text-5xl font-bold text-primary">$12M+</div>
+              <div className="text-sm text-muted-foreground">Money Tracked</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-4xl sm:text-5xl font-bold text-chart-4">2,400+</div>
+              <div className="text-sm text-muted-foreground">Happy Users</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-4xl sm:text-5xl font-bold text-chart-2">90 Days</div>
+              <div className="text-sm text-muted-foreground">Forecast Range</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-4xl sm:text-5xl font-bold text-foreground">24/7</div>
+              <div className="text-sm text-muted-foreground">Always Available</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Social Proof Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/20">
         <div className="max-w-5xl mx-auto">
