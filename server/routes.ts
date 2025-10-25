@@ -53,6 +53,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
+      // Validate legal consent (required by law)
+      const { acceptTerms, acceptPrivacy } = req.body;
+      if (!acceptTerms || !acceptPrivacy) {
+        return res.status(400).json({ 
+          error: "You must accept the Terms of Service and Privacy Policy to create an account" 
+        });
+      }
+
       // Validate request body
       const { fullName, email, username, password } = insertUserSchema.parse(req.body);
 

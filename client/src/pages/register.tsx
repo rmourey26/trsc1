@@ -23,7 +23,14 @@ export default function Register() {
   const { toast } = useToast();
 
   const registerMutation = useMutation({
-    mutationFn: async (data: { fullName: string; email: string; username: string; password: string }) => {
+    mutationFn: async (data: { 
+      fullName: string; 
+      email: string; 
+      username: string; 
+      password: string;
+      acceptTerms: boolean;
+      acceptPrivacy: boolean;
+    }) => {
       return apiRequest("POST", "/api/auth/register", data);
     },
     onSuccess: () => {
@@ -64,7 +71,14 @@ export default function Register() {
       return;
     }
     
-    registerMutation.mutate({ fullName, email, username, password });
+    registerMutation.mutate({ 
+      fullName, 
+      email, 
+      username, 
+      password,
+      acceptTerms: acceptedTerms,
+      acceptPrivacy: acceptedTerms,
+    });
   };
 
   const isFormValid = fullName && email && username && password.length >= 8 && acceptedTerms;

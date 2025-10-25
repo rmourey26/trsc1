@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from "recharts";
 import { TermTooltip } from "@/components/term-tooltip";
+import { AIDisclosure } from "@/components/ai-disclosure";
 import { AlertTriangle } from "lucide-react";
 
 type ForecastPeriod = "30" | "60" | "90";
@@ -39,6 +40,9 @@ export default function Forecast() {
           <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
           <p className="text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
         </div>
+        
+        {/* AI Disclosure */}
+        <AIDisclosure variant="full" />
         
         {/* Financial Disclaimer */}
         <Card className="bg-muted/30 border-border">
