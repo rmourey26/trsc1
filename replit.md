@@ -8,9 +8,9 @@ SaverFlow is a modern financial flow management application that helps users und
 
 ## Mission & Vision
 
-**Vision**: Financial stress shouldn't be the default state.
+**Mission**: SaverFlow empowers people to see their financial future clearly and move their money with confidence and understanding.
 
-**Mission**: We built SaverFlow for people who feel behind—tired of Sunday night money anxiety, tired of wondering "can I afford this?", and tired of apps that add guilt instead of clarity. SaverFlow answers the core question: "Will I be okay?"
+**Vision**: Financial stress shouldn't be the default state.
 
 **Core Beliefs**:
 - You're not bad with money—just overwhelmed
