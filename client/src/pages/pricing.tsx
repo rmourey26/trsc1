@@ -1,12 +1,113 @@
-import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Check, Sparkles, ArrowLeft } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Footer } from "@/components/footer";
+import { useQuery } from "@tanstack/react-query";
+
+const plans = [
+  {
+    id: "free_trial",
+    name: "Free Trial",
+    price: "$0",
+    period: "for 7 days",
+    description: "Try SaverFlow with full access",
+    features: [
+      "All Plus features unlocked",
+      "90-day forecast with AI suggestions",
+      "Unlimited bank connections",
+      "Priority data sync",
+      "No credit card required",
+    ],
+    cta: "Start free trial",
+    highlighted: false,
+  },
+  {
+    id: "plus",
+    name: "SaverFlow Plus",
+    price: "$4.99",
+    yearlyPrice: "$49",
+    period: "/month",
+    description: "Everything you need to see your financial future",
+    features: [
+      "Unlimited bank connections",
+      "90-day forecast with AI suggestions",
+      "Automated saving recommendations",
+      "Priority data sync",
+      "Monthly email summary + insights",
+    ],
+    cta: "Get Plus",
+    highlighted: true,
+  },
+  {
+    id: "pro",
+    name: "SaverFlow Pro",
+    price: "$9.99",
+    yearlyPrice: "$99",
+    period: "/month",
+    description: "Advanced tools for serious financial planning",
+    features: [
+      "All Plus features",
+      '"What-If" scenario builder',
+      "Income smoothing for freelancers",
+      "Advanced insights and goal tracking",
+      "Early access to new features",
+    ],
+    cta: "Get Pro",
+    highlighted: false,
+  },
+  {
+    id: "business",
+    name: "SaverFlow Business",
+    price: "$14.99",
+    yearlyPrice: "$149",
+    period: "/month",
+    description: "Built for freelancers and small businesses",
+    features: [
+      "All Pro features",
+      "Multi-account dashboards",
+      "Invoice and payout tracking",
+      "Tax reserve automation",
+      "Business expense categorization",
+    ],
+    cta: "Get Business",
+    highlighted: false,
+  },
+];
+
+interface UserData {
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    fullName: string;
+  };
+}
 
 export default function Pricing() {
+  const { data: userData } = useQuery<UserData>({
+    queryKey: ["/api/auth/me"],
+  });
+  const user = userData?.user;
+  const [, navigate] = useLocation();
+
+  const handleSelectPlan = (planId: string) => {
+    if (!user) {
+      navigate("/auth/register");
+      return;
+    }
+
+    if (planId === "free_trial") {
+      navigate("/dashboard");
+      return;
+    }
+
+    navigate("/dashboard/settings");
+  };
+
   return (
     <div className="min-h-screen">
       {/* Navigation */}
@@ -19,12 +120,20 @@ export default function Pricing() {
               </div>
             </Link>
             <div className="flex items-center gap-4">
-              <Link href="/">
-                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-home">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Home
-                </Button>
-              </Link>
+              {user ? (
+                <Link href="/dashboard">
+                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-dashboard">
+                    Go to dashboard
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/">
+                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-home">
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    Back to Home
+                  </Button>
+                </Link>
+              )}
               <ThemeToggle />
             </div>
           </div>
@@ -39,91 +148,112 @@ export default function Pricing() {
             <span>Simple Pricing</span>
           </div>
           <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
-            It's free. Like, <span className="text-primary">actually free</span>.
+            Choose the plan that fits <span className="text-primary">your flow</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            No trials. No credit card tricks. No "premium" upsells. SaverFlow is free, period.
+            Start with a 7-day free trial. No credit card required. Cancel anytime.
           </p>
         </div>
       </section>
 
-      {/* Pricing Card */}
+      {/* Pricing Cards */}
       <section className="pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mx-auto">
-          <Card className="p-8 space-y-8 border-2 border-primary/20">
-            <div className="text-center space-y-4">
-              <h2 className="text-3xl font-bold">Free Forever</h2>
-              <div className="space-y-2">
-                <div className="text-6xl font-bold">$0</div>
-                <p className="text-muted-foreground">No credit card required</p>
-              </div>
-            </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          {plans.map((plan) => (
+            <Card
+              key={plan.id}
+              className={`relative flex flex-col ${
+                plan.highlighted ? "border-primary shadow-lg" : ""
+              }`}
+              data-testid={`card-plan-${plan.id}`}
+            >
+              {plan.highlighted && (
+                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2" data-testid="badge-popular">
+                  Most popular
+                </Badge>
+              )}
+              
+              <CardHeader className="pb-4 gap-1">
+                <CardTitle className="text-xl">{plan.name}</CardTitle>
+                <CardDescription className="text-sm">{plan.description}</CardDescription>
+              </CardHeader>
 
-            <div className="space-y-4">
-              <h3 className="font-semibold text-lg">Everything you need to manage your flow:</h3>
-              <ul className="space-y-3">
-                {[
-                  "Connect unlimited bank accounts",
-                  "Real-time transaction tracking",
-                  "Cash flow forecasts (30/60/90 days)",
-                  "AI-powered saving suggestions",
-                  "Savings goals tracking",
-                  "Weekly flow reports via email",
-                  "Bank-level security & encryption",
-                  "Export your data anytime",
-                  "Dark mode support",
-                  "Mobile-friendly design"
-                ].map((feature) => (
-                  <li key={feature} className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <CardContent className="flex-1 space-y-6">
+                {/* Price */}
+                <div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-bold">{plan.price}</span>
+                    <span className="text-muted-foreground">{plan.period}</span>
+                  </div>
+                  {plan.yearlyPrice && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      or {plan.yearlyPrice}/year (save 17%)
+                    </p>
+                  )}
+                </div>
 
-            <div className="pt-4">
-              <Link href="/register">
-                <Button size="lg" className="w-full text-base" data-testid="button-get-started-pricing">
-                  Get Started Free
+                {/* Features */}
+                <ul className="space-y-3">
+                  {plan.features.map((feature, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm" data-testid={`feature-${plan.id}-${idx}`}>
+                      <Check className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+
+              <CardFooter>
+                <Button
+                  className="w-full"
+                  variant={plan.highlighted ? "default" : "outline"}
+                  onClick={() => handleSelectPlan(plan.id)}
+                  data-testid={`button-select-${plan.id}`}
+                >
+                  {plan.cta}
                 </Button>
-              </Link>
-            </div>
-          </Card>
+              </CardFooter>
+            </Card>
+          ))}
         </div>
       </section>
 
       {/* FAQ */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-4xl mx-auto space-y-8">
-          <h2 className="text-3xl font-bold text-center">Frequently Asked Questions</h2>
+          <h2 className="text-3xl font-bold text-center">Frequently asked questions</h2>
           
           <div className="space-y-6">
-            <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Wait, is it really free?</h3>
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">What happens after my free trial ends?</h3>
               <p className="text-muted-foreground">
-                Yep. Completely free. No "free tier with limits." No hidden costs. We believe everyone deserves to understand their money—no paywall required.
+                You can choose to continue with a paid plan or your account will revert to view-only mode. You'll
+                still have access to your data, but won't be able to add new connections or get AI suggestions.
               </p>
             </Card>
 
-            <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Do I need a credit card to sign up?</h3>
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">Can I change plans later?</h3>
               <p className="text-muted-foreground">
-                No. Just your email and a password. That's it.
+                Yes! You can upgrade or downgrade your plan at any time from your settings. Changes take effect
+                immediately, and we'll prorate any differences.
               </p>
             </Card>
 
-            <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Okay, but how do you make money?</h3>
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">How do yearly plans work?</h3>
               <p className="text-muted-foreground">
-                Honestly? We're focused on building something great first. Down the road, we might add optional pro features for power users. But the core experience—forecasts, AI suggestions, goals—will always be free.
+                Yearly plans give you 2 months free compared to monthly billing. You'll be charged once per year,
+                and you can cancel anytime for a prorated refund.
               </p>
             </Card>
 
-            <Card className="p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Can I cancel anytime?</h3>
+            <Card className="p-6 space-y-3 gap-1">
+              <h3 className="text-lg font-semibold">Is my financial data secure?</h3>
               <p className="text-muted-foreground">
-                There's nothing to cancel! Since SaverFlow is free, you can simply stop using it anytime. You can also delete your account and all data from your settings page.
+                Absolutely. We use read-only access to view your transactions, never storing bank credentials. Your
+                password is encrypted with industry-standard bcrypt, and all connections use HTTPS. You can
+                disconnect or delete your data anytime.
               </p>
             </Card>
           </div>
@@ -133,13 +263,15 @@ export default function Pricing() {
       {/* CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">Stop overthinking it. Just start.</h2>
+          <h2 className="text-4xl sm:text-5xl font-bold leading-tight">
+            See your financial future clearly
+          </h2>
           <p className="text-xl text-muted-foreground">
-            It's free, it takes 2 minutes, and you'll wonder why you waited.
+            Start your free 7-day trial today. No credit card required.
           </p>
-          <Link href="/register">
+          <Link href="/auth/register">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-cta">
-              Get Started Free
+              Start free trial
             </Button>
           </Link>
         </div>

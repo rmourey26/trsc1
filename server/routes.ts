@@ -70,12 +70,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      // Create user
+      // Calculate trial end date (7 days from now)
+      const trialEndsAt = new Date();
+      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+
+      // Create user with free trial
       const user = await storage.createUser({
         fullName,
         email,
         username,
         password: hashedPassword,
+        subscriptionTier: "free_trial",
+        trialEndsAt,
+        subscriptionStartedAt: null,
+        billingCycle: null,
       });
 
       // Set session

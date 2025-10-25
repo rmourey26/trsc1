@@ -11,6 +11,10 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
+  subscriptionTier: text("subscription_tier").notNull().default("free_trial"), // free_trial, plus, pro, business
+  trialEndsAt: timestamp("trial_ends_at"),
+  subscriptionStartedAt: timestamp("subscription_started_at"),
+  billingCycle: text("billing_cycle"), // monthly, yearly
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
