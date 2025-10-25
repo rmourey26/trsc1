@@ -38,6 +38,8 @@ export interface IStorage {
   getAccountsByUserId(userId: string): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   createAccount(account: InsertAccount): Promise<Account>;
+  disconnectAccount(id: string): Promise<Account | undefined>;
+  deleteAccount(id: string): Promise<void>;
 
   // Transaction operations
   getTransactionsByUserId(userId: string): Promise<Transaction[]>;
@@ -112,6 +114,19 @@ export class DatabaseStorage implements IStorage {
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
     const [account] = await db.insert(accounts).values(insertAccount).returning();
     return account;
+  }
+
+  async disconnectAccount(id: string): Promise<Account | undefined> {
+    const [account] = await db
+      .update(accounts)
+      .set({ isConnected: false })
+      .where(eq(accounts.id, id))
+      .returning();
+    return account || undefined;
+  }
+
+  async deleteAccount(id: string): Promise<void> {
+    await db.delete(accounts).where(eq(accounts.id, id));
   }
 
   // Transaction operations

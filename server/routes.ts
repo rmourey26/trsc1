@@ -353,6 +353,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/accounts/:id/disconnect", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify account belongs to user
+      const account = await storage.getAccount(id);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+
+      const disconnected = await storage.disconnectAccount(id);
+      res.json(disconnected);
+    } catch (error) {
+      console.error("Disconnect account error:", error);
+      res.status(500).json({ error: "Failed to disconnect account" });
+    }
+  });
+
+  app.delete("/api/accounts/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify account belongs to user
+      const account = await storage.getAccount(id);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+
+      await storage.deleteAccount(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete account error:", error);
+      res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
+
   // ===== TRANSACTION ROUTES =====
 
   app.get("/api/transactions", requireAuth, async (req: Request, res: Response) => {

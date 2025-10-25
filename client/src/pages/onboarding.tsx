@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -335,13 +335,39 @@ export default function Onboarding() {
           </Card>
         </div>
 
-        {/* Trust signal */}
-        <div className="text-center space-y-2">
-          <p className="text-sm text-muted-foreground">
-            <Shield className="w-4 h-4 inline mr-1" />
-            Powered by Plaid • Bank-level encryption • Read-only access
-          </p>
-        </div>
+        {/* Security Summary & Legal Links */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-3">
+              <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+              <div className="space-y-3 flex-1">
+                <p className="text-sm font-medium">How we protect your data</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  SaverFlow uses read-only access to view your transactions. We never store your bank credentials or move your money. You can disconnect anytime, and your password is encrypted with industry-standard bcrypt hashing. All connections are secured with HTTPS.
+                </p>
+                <div className="flex flex-wrap gap-4 text-xs">
+                  <Link href="/privacy">
+                    <span className="text-primary hover:underline cursor-pointer" data-testid="link-privacy-onboarding">
+                      Privacy Policy
+                    </span>
+                  </Link>
+                  <span className="text-muted-foreground">•</span>
+                  <Link href="/terms">
+                    <span className="text-primary hover:underline cursor-pointer" data-testid="link-terms-onboarding">
+                      Terms of Service
+                    </span>
+                  </Link>
+                  <span className="text-muted-foreground">•</span>
+                  <Link href="/security">
+                    <span className="text-primary hover:underline cursor-pointer" data-testid="link-security-onboarding">
+                      Security Practices
+                    </span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

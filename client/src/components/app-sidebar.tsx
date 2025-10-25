@@ -11,7 +11,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -42,6 +42,11 @@ const menuItems = [
     title: "AI Suggestions",
     url: "/dashboard/suggestions",
     icon: Sparkles,
+  },
+  {
+    title: "Connections",
+    url: "/dashboard/connections",
+    icon: LinkIcon,
   },
   {
     title: "Settings",
