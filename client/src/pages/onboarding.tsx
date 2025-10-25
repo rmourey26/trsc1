@@ -207,17 +207,17 @@ export default function Onboarding() {
                   <Sparkles className="w-4 h-4 text-chart-3" />
                   <span>AI Suggestion</span>
                 </div>
-                <p className="font-medium">Move $25 today to hit your goal 2 weeks faster</p>
+                <p className="font-medium">Move $25 today → reach goal 2 weeks faster → safe because income hits Friday</p>
                 <p className="text-sm text-muted-foreground">
-                  Safe because your next paycheck hits in 3 days. You'll still have {runwayDays - 1} days of runway.
+                  You'll still have {runwayDays - 1} days of runway after moving this amount.
                 </p>
               </div>
               <div className="flex gap-3">
                 <Button className="flex-1" onClick={handleCompleteAha} data-testid="button-save-now">
-                  Save $25 Now
+                  Save now
                 </Button>
                 <Button variant="outline" onClick={handleCompleteAha} data-testid="button-view-dashboard">
-                  View Dashboard
+                  See forecast
                 </Button>
               </div>
             </CardContent>
@@ -262,9 +262,9 @@ export default function Onboarding() {
               <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                 <Link2 className="w-7 h-7 text-primary" />
               </div>
-              <CardTitle className="text-2xl">Connect Bank</CardTitle>
+              <CardTitle className="text-2xl">Connect bank</CardTitle>
               <CardDescription className="text-base">
-                2 minutes • Read-only • Automatic updates
+                2 min • Read-only • Automatic updates
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -303,9 +303,9 @@ export default function Onboarding() {
               <div className="w-14 h-14 rounded-xl bg-chart-2/10 flex items-center justify-center mb-4 group-hover:bg-chart-2/20 transition-colors">
                 <FileText className="w-7 h-7 text-chart-2" />
               </div>
-              <CardTitle className="text-2xl">Enter Manually</CardTitle>
+              <CardTitle className="text-2xl">Enter manually</CardTitle>
               <CardDescription className="text-base">
-                Full control • Your own pace • No bank connection
+                Your own pace • Full control • No bank connection
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

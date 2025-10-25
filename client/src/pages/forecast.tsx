@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from "recharts";
+import { TermTooltip } from "@/components/term-tooltip";
 
 type ForecastPeriod = "30" | "60" | "90";
 
@@ -90,8 +91,12 @@ export default function Forecast() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                   Forecast Confidence
+                  <TermTooltip 
+                    term="" 
+                    definition="How reliable this forecast is, based on the consistency of your spending patterns. More data = higher confidence." 
+                  />
                 </CardTitle>
               </CardHeader>
               <CardContent>
