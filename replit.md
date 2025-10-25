@@ -40,6 +40,8 @@ SaverFlow is built on a modern full-stack architecture designed for scalability 
     - **QuickActions**: Onboarding progress tracker, guiding users through initial setup.
     - **EmptyState**: Guides users with clear actions when no data is present.
     - **SectionHeader**: Provides consistent visual organization for content sections.
+    - **AIDisclosure**: Badge and full-width variants for transparent AI content disclosure on suggestions and forecast pages.
+    - **Footer**: Site-wide footer with legal links (Privacy, Terms) accessible from all pages.
 
 ### Technical Implementations
 - **Frontend**: React with Vite, Wouter for routing, Tailwind CSS with Shadcn UI for styling, Recharts for data visualization, Framer Motion for animations, TanStack Query for state management, and React Hook Form with Zod for form validation.
@@ -52,6 +54,7 @@ SaverFlow is built on a modern full-stack architecture designed for scalability 
     - **AI-Powered Suggestions**: Personalized saving recommendations with approve/dismiss workflows.
     - **Onboarding**: Streamlined flow (Register → Auto-login → Onboarding → Connect Bank → Aha Moment → Dashboard) including account creation, sample transactions, runway calculation, and AI saving suggestions.
     - **Security**: Connections Management page to view/disconnect accounts, delete data. Enhanced onboarding security summary.
+    - **Legal Compliance**: Comprehensive GDPR/CCPA privacy policy, terms of service with financial disclaimers, mandatory consent checkboxes in registration (validated server-side), AI disclosure badges on all AI-generated content, financial disclaimers on forecast page, and consistent refund policy across all pages.
 
 ### System Design Choices
 - **Code Organization**: Frontend components in `client/src`, backend routes in `server/routes.ts`, shared types/schemas in `shared/schema.ts`, and storage interface in `server/storage.ts`.
