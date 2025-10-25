@@ -116,7 +116,7 @@ export default function Pricing() {
           <div className="flex items-center justify-between h-16">
             <Link href="/">
               <div className="cursor-pointer">
-                <Logo size="md" />
+                <Logo size="lg" />
               </div>
             </Link>
             <div className="flex items-center gap-4">
