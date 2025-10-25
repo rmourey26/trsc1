@@ -44,7 +44,7 @@ export default function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const { data: user, isLoading } = useQuery<{ user: UserProfile }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: ["/api/auth/user"],
   });
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function Settings() {
       return apiRequest("PATCH", "/api/user/profile", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");

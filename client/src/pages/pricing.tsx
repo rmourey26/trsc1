@@ -89,7 +89,7 @@ interface UserData {
 
 export default function Pricing() {
   const { data: userData } = useQuery<UserData>({
-    queryKey: ["/api/auth/me"],
+    queryKey: ["/api/auth/user"],
   });
   const user = userData?.user;
   const [, navigate] = useLocation();

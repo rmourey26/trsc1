@@ -35,7 +35,7 @@ export default function Dashboard() {
   const { toast } = useToast();
 
   const { data: userData } = useQuery<UserData>({
-    queryKey: ["/api/auth/me"],
+    queryKey: ["/api/auth/user"],
   });
   const user = userData?.user;
 

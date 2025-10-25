@@ -18,7 +18,7 @@ export default function Onboarding() {
 
   // Check authentication
   const { data: user, isLoading: userLoading } = useQuery({
-    queryKey: ["/api/auth/me"],
+    queryKey: ["/api/auth/user"],
     retry: false,
   });
 
