@@ -1263,6 +1263,244 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
+  // ===== PREDICTIVE ANALYTICS ROUTES =====
+
+  // Get payday prediction
+  app.get("/api/analytics/payday", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const prediction = await storage.getPaydayPrediction(userId);
+      res.json(prediction || null);
+    } catch (error) {
+      console.error("Get payday prediction error:", error);
+      res.status(500).json({ error: "Failed to get payday prediction" });
+    }
+  });
+
+  // Analyze and update payday prediction
+  app.post("/api/analytics/payday", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { detectPaydayPattern } = await import("./ai-analytics");
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const incomeTransactions = transactions.filter(t => t.type === "income");
+      
+      const analysis = await detectPaydayPattern(incomeTransactions);
+      
+      if (!analysis) {
+        return res.json({ message: "Not enough data to detect payday pattern" });
+      }
+      
+      const prediction = await storage.upsertPaydayPrediction({
+        userId,
+        paydayType: analysis.paydayType,
+        nextPaydayDate: analysis.nextPaydayDate,
+        confidence: analysis.confidence,
+        averageAmount: analysis.averageAmount.toString(),
+        paymentHistory: analysis.paymentHistory,
+      });
+      
+      res.json(prediction);
+    } catch (error) {
+      console.error("Analyze payday error:", error);
+      res.status(500).json({ error: "Failed to analyze payday pattern" });
+    }
+  });
+
+  // Get shortage alerts
+  app.get("/api/analytics/shortages", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const alerts = await storage.getShortageAlerts(userId);
+      res.json(alerts);
+    } catch (error) {
+      console.error("Get shortage alerts error:", error);
+      res.status(500).json({ error: "Failed to get shortage alerts" });
+    }
+  });
+
+  // Analyze and create shortage alerts
+  app.post("/api/analytics/shortages", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { predictShortages } = await import("./ai-analytics");
+      
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      
+      const currentBalance = accounts.reduce(
+        (sum, acc) => sum + parseFloat(acc.balance.toString()),
+        0
+      );
+      
+      // Find recurring expenses (simplified - looks for similar amounts/descriptions)
+      const recurringExpenses: Array<{ amount: number; dueDate: Date; description: string }> = [];
+      const expenseGroups = new Map<string, { amounts: number[]; dates: Date[] }>();
+      
+      transactions
+        .filter(t => t.type === "expense")
+        .forEach(t => {
+          const key = t.description.substring(0, 20);
+          if (!expenseGroups.has(key)) {
+            expenseGroups.set(key, { amounts: [], dates: [] });
+          }
+          expenseGroups.get(key)!.amounts.push(Math.abs(parseFloat(t.amount.toString())));
+          expenseGroups.get(key)!.dates.push(new Date(t.date));
+        });
+      
+      // Identify recurring (appears multiple times)
+      expenseGroups.forEach((data, key) => {
+        if (data.amounts.length >= 2) {
+          const avgAmount = data.amounts.reduce((a, b) => a + b, 0) / data.amounts.length;
+          const nextDate = new Date();
+          nextDate.setDate(nextDate.getDate() + 30);
+          recurringExpenses.push({
+            amount: avgAmount,
+            dueDate: nextDate,
+            description: key,
+          });
+        }
+      });
+      
+      const shortages = await predictShortages(currentBalance, transactions, recurringExpenses);
+      
+      // Clear old alerts and create new ones
+      const oldAlerts = await storage.getShortageAlerts(userId);
+      for (const alert of oldAlerts) {
+        await storage.updateShortageAlertStatus(alert.id, "dismissed");
+      }
+      
+      const created = [];
+      for (const shortage of shortages) {
+        const alert = await storage.createShortageAlert({
+          userId,
+          alertDate: shortage.alertDate,
+          projectedShortfall: shortage.projectedShortfall.toString(),
+          confidence: shortage.confidence,
+          reason: shortage.reason,
+        });
+        created.push(alert);
+      }
+      
+      res.json({ created: created.length, alerts: created });
+    } catch (error) {
+      console.error("Analyze shortages error:", error);
+      res.status(500).json({ error: "Failed to analyze shortages" });
+    }
+  });
+
+  // Get spending patterns
+  app.get("/api/analytics/spending-patterns", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const patterns = await storage.getSpendingPatterns(userId);
+      res.json(patterns);
+    } catch (error) {
+      console.error("Get spending patterns error:", error);
+      res.status(500).json({ error: "Failed to get spending patterns" });
+    }
+  });
+
+  // Analyze and update spending patterns
+  app.post("/api/analytics/spending-patterns", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { analyzeSpendingPatterns } = await import("./ai-analytics");
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const patterns = await analyzeSpendingPatterns(transactions);
+      
+      const created = [];
+      for (const pattern of patterns) {
+        const result = await storage.upsertSpendingPattern({
+          userId,
+          category: pattern.category,
+          averageMonthly: pattern.averageMonthly.toString(),
+          trend: pattern.trend,
+          trendPercentage: pattern.trendPercentage.toString(),
+          peakDay: pattern.peakDay,
+          topMerchant: pattern.topMerchant,
+          topMerchantAmount: pattern.topMerchantAmount.toString(),
+        });
+        created.push(result);
+      }
+      
+      res.json({ created: created.length, patterns: created });
+    } catch (error) {
+      console.error("Analyze spending patterns error:", error);
+      res.status(500).json({ error: "Failed to analyze spending patterns" });
+    }
+  });
+
+  // Get category forecasts
+  app.get("/api/analytics/category-forecasts", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const month = req.query.month as string | undefined;
+      const forecasts = await storage.getCategoryForecasts(userId, month);
+      res.json(forecasts);
+    } catch (error) {
+      console.error("Get category forecasts error:", error);
+      res.status(500).json({ error: "Failed to get category forecasts" });
+    }
+  });
+
+  // Analyze and update category forecasts
+  app.post("/api/analytics/category-forecasts", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { forecastCategorySpending } = await import("./ai-analytics");
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const forecasts = await forecastCategorySpending(transactions);
+      
+      const created = [];
+      for (const forecast of forecasts) {
+        const result = await storage.upsertCategoryForecast({
+          userId,
+          category: forecast.category,
+          forecastMonth: forecast.forecastMonth,
+          predictedAmount: forecast.predictedAmount.toString(),
+          confidence: forecast.confidence,
+          comparisonToAverage: forecast.comparisonToAverage.toString(),
+        });
+        created.push(result);
+      }
+      
+      res.json({ created: created.length, forecasts: created });
+    } catch (error) {
+      console.error("Analyze category forecasts error:", error);
+      res.status(500).json({ error: "Failed to analyze category forecasts" });
+    }
+  });
+
+  // Get AI-powered spending insights
+  app.get("/api/analytics/insights", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { generateSpendingInsights, analyzeSpendingPatterns } = await import("./ai-analytics");
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const patterns = await analyzeSpendingPatterns(transactions);
+      const paydayPrediction = await storage.getPaydayPrediction(userId);
+      
+      const payday = paydayPrediction ? {
+        paydayType: paydayPrediction.paydayType as any,
+        nextPaydayDate: new Date(paydayPrediction.nextPaydayDate),
+        confidence: paydayPrediction.confidence,
+        averageAmount: parseFloat(paydayPrediction.averageAmount.toString()),
+        paymentHistory: paydayPrediction.paymentHistory as any,
+      } : null;
+      
+      const insights = await generateSpendingInsights(patterns, payday);
+      res.json({ insights });
+    } catch (error) {
+      console.error("Get insights error:", error);
+      res.status(500).json({ error: "Failed to generate insights" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
