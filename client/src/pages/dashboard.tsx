@@ -13,6 +13,7 @@ import { TermTooltip } from "@/components/term-tooltip";
 import { SmartInsights } from "@/components/smart-insights";
 import { SpendingBreakdown } from "@/components/spending-breakdown";
 import { GamificationStats } from "@/components/gamification-stats";
+import { FlowScoreCard } from "@/components/flowscore-card";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -293,6 +294,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* FlowScore™ - Proprietary Technology */}
+      <FlowScoreCard />
 
       {/* Smart Insights */}
       <SmartInsights

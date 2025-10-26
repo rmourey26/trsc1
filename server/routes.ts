@@ -7,6 +7,7 @@ import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema }
 import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { ZodError } from "zod";
 import OpenAI from "openai";
+import { calculateFlowScore } from "./utils/flowscore";
 
 // Initialize OpenAI with Replit AI Integrations
 const openai = new OpenAI({
@@ -532,6 +533,49 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("Forecast error:", error);
       res.status(500).json({ error: "Failed to generate forecast" });
+    }
+  });
+
+  // ===== FLOWSCORE™ ROUTE =====
+
+  app.get("/api/flowscore", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+
+      // Get user data
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const stats = await storage.getUserStats(userId);
+
+      // Calculate FlowScore
+      const flowScoreResult = calculateFlowScore({
+        accounts,
+        transactions,
+        stats
+      });
+
+      // Update user stats with new FlowScore
+      if (stats) {
+        const currentHistory = Array.isArray(stats.flowScoreHistory) 
+          ? stats.flowScoreHistory as any[]
+          : [];
+        
+        const newHistory = [
+          ...currentHistory,
+          { timestamp: new Date().toISOString(), score: flowScoreResult.score }
+        ].slice(-30); // Keep last 30 scores
+
+        await storage.updateUserStats(userId, {
+          flowScore: flowScoreResult.score,
+          flowScoreHistory: newHistory as any,
+          lastFlowScoreUpdate: new Date()
+        });
+      }
+
+      res.json(flowScoreResult);
+    } catch (error) {
+      console.error("FlowScore error:", error);
+      res.status(500).json({ error: "Failed to calculate FlowScore" });
     }
   });
 

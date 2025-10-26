@@ -21,6 +21,7 @@ import Suggestions from "@/pages/goals";
 import Connections from "@/pages/connections";
 import Settings from "@/pages/settings";
 import About from "@/pages/about";
+import HowItWorks from "@/pages/how-it-works";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Pricing from "@/pages/pricing";
@@ -85,6 +86,7 @@ function Router() {
       <Route path="/" component={Landing} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/about" component={About} />
+      <Route path="/how-it-works" component={HowItWorks} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       <Route path="/pricing" component={Pricing} />

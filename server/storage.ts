@@ -8,6 +8,8 @@ import {
   aiSuggestions,
   userStats,
   achievements,
+  microGoals,
+  scenarios,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -23,6 +25,10 @@ import {
   type InsertUserStats,
   type Achievement,
   type InsertAchievement,
+  type MicroGoal,
+  type InsertMicroGoal,
+  type Scenario,
+  type InsertScenario,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -66,6 +72,19 @@ export interface IStorage {
   updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats | undefined>;
   getAchievementsByUserId(userId: string): Promise<Achievement[]>;
   createAchievement(achievement: InsertAchievement): Promise<Achievement>;
+
+  // MicroGoal™ operations
+  getMicroGoalsByUserId(userId: string): Promise<MicroGoal[]>;
+  getMicroGoal(id: string): Promise<MicroGoal | undefined>;
+  createMicroGoal(microGoal: InsertMicroGoal): Promise<MicroGoal>;
+  updateMicroGoal(id: string, updates: Partial<MicroGoal>): Promise<MicroGoal | undefined>;
+  deleteMicroGoal(id: string): Promise<void>;
+
+  // Scenario Builder™ operations
+  getScenariosByUserId(userId: string): Promise<Scenario[]>;
+  getScenario(id: string): Promise<Scenario | undefined>;
+  createScenario(scenario: InsertScenario): Promise<Scenario>;
+  deleteScenario(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -246,6 +265,61 @@ export class DatabaseStorage implements IStorage {
   async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
     const [achievement] = await db.insert(achievements).values(insertAchievement).returning();
     return achievement;
+  }
+
+  // MicroGoal™ operations
+  async getMicroGoalsByUserId(userId: string): Promise<MicroGoal[]> {
+    return await db
+      .select()
+      .from(microGoals)
+      .where(eq(microGoals.userId, userId))
+      .orderBy(desc(microGoals.createdAt));
+  }
+
+  async getMicroGoal(id: string): Promise<MicroGoal | undefined> {
+    const [microGoal] = await db.select().from(microGoals).where(eq(microGoals.id, id));
+    return microGoal || undefined;
+  }
+
+  async createMicroGoal(insertMicroGoal: InsertMicroGoal): Promise<MicroGoal> {
+    const [microGoal] = await db.insert(microGoals).values(insertMicroGoal).returning();
+    return microGoal;
+  }
+
+  async updateMicroGoal(id: string, updates: Partial<MicroGoal>): Promise<MicroGoal | undefined> {
+    const [microGoal] = await db
+      .update(microGoals)
+      .set(updates)
+      .where(eq(microGoals.id, id))
+      .returning();
+    return microGoal || undefined;
+  }
+
+  async deleteMicroGoal(id: string): Promise<void> {
+    await db.delete(microGoals).where(eq(microGoals.id, id));
+  }
+
+  // Scenario Builder™ operations
+  async getScenariosByUserId(userId: string): Promise<Scenario[]> {
+    return await db
+      .select()
+      .from(scenarios)
+      .where(eq(scenarios.userId, userId))
+      .orderBy(desc(scenarios.createdAt));
+  }
+
+  async getScenario(id: string): Promise<Scenario | undefined> {
+    const [scenario] = await db.select().from(scenarios).where(eq(scenarios.id, id));
+    return scenario || undefined;
+  }
+
+  async createScenario(insertScenario: InsertScenario): Promise<Scenario> {
+    const [scenario] = await db.insert(scenarios).values(insertScenario).returning();
+    return scenario;
+  }
+
+  async deleteScenario(id: string): Promise<void> {
+    await db.delete(scenarios).where(eq(scenarios.id, id));
   }
 }
 

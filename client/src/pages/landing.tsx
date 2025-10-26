@@ -68,12 +68,12 @@ export default function Landing() {
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
                 </a>
-                <a href="#features">
+                <Link href="/how-it-works">
                   <Button size="lg" variant="outline" className="text-base px-8" data-testid="button-learn-more">
                     See How It Works
                     <ChevronRight className="ml-2 w-5 h-5" />
                   </Button>
-                </a>
+                </Link>
               </div>
               <div className="space-y-3">
                 <div className="flex items-center gap-6 text-sm text-muted-foreground">
