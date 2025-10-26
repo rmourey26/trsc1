@@ -160,11 +160,11 @@ export default function About() {
           <div className="text-center space-y-4 mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
               <Brain className="w-4 h-4" />
-              <span>Proprietary Technology</span>
+              <span>Our Technology Vision</span>
             </div>
-            <h2 className="text-4xl font-bold">The innovation behind SaverFlow</h2>
+            <h2 className="text-4xl font-bold">Building the future of financial clarity</h2>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              Not just another budgeting app. We've built advanced, proprietary systems that predict your financial future with precision.
+              We're developing advanced systems to help you understand your money better. Here's what we're building.
             </p>
           </div>
 
@@ -177,7 +177,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">FlowIQ™ Engine</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Our proprietary AI predicts future balances, bills, and spending trends using behavioral data—not just historical averages. It learns your unique patterns over time and adjusts recommendations dynamically.
+                    We're building AI that predicts future balances, bills, and spending trends using behavioral data—not just historical averages. Our goal is to learn your unique patterns and adjust recommendations as you use SaverFlow.
                   </p>
                 </div>
               </div>
@@ -191,7 +191,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">SmartSave™ Recommendations</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Machine learning that identifies real, low-friction saving opportunities like "move $75 from coffee spend this week." Simulates financial outcomes before confirming transfers so you see the impact first.
+                    Our vision includes machine learning that identifies real, low-friction saving opportunities like "move $75 from coffee spend this week" and simulates outcomes before you commit. Making saving decisions easier and clearer.
                   </p>
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">AutoCategorize+™</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Hybrid AI + rules-based engine that tags transactions with contextual accuracy—vendor type, spending intent, time-of-day behavior. Better insights than standard Plaid defaults.
+                    We're developing a hybrid AI + rules-based system to tag transactions with contextual accuracy—vendor type, spending intent, time patterns. Our goal is insights that go deeper than standard transaction data.
                   </p>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">Scenario Builder 2.0™</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Test "what-if" forecasts—new rent, car payment, income change—and instantly recalculate your future balance flow across 30, 60, and 90-day intervals. Make confident decisions.
+                    Planning tools to test "what-if" scenarios—new rent, car payment, income changes—and see how they'd affect your future balance across 30, 60, and 90 days. Make confident decisions with real projections.
                   </p>
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">CashPulse™ Sync</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Continuous, encrypted data feed that keeps your accounts updated in near real-time using bank APIs and proprietary caching for speed and accuracy. Always current, always secure.
+                    Our approach to keeping your account data current through secure bank connections. We're working on optimized refresh systems to minimize delays while maintaining bank-level encryption and security.
                   </p>
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">MicroGoal™ Automation</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Creates small, behavior-based goals that automatically set aside money when you meet certain conditions—like "Save $5 every day you spend less than $20 on food." Effortless saving.
+                    The vision for behavior-based savings triggers—like "Save $5 every day you spend less than $20 on food." Small, automatic steps that make saving effortless without thinking about it.
                   </p>
                 </div>
               </div>
@@ -261,7 +261,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">FlowScore™</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Your personalized financial wellness metric based on cash stability, saving rhythm, and forecast confidence. Track improvements over time—like a credit score for liquidity.
+                    A financial wellness metric we're developing based on cash stability, saving rhythm, and forecast confidence. The goal: track your progress over time—like a credit score for liquidity, but actually useful.
                   </p>
                 </div>
               </div>
@@ -275,7 +275,7 @@ export default function About() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold">AI Nudges System™</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    Adaptive notifications engine that learns your tolerance and motivation to provide the right push at the right time. Not spammy—just actionable. Helps you stay on track without overwhelm.
+                    Smart notifications that adapt to your preferences—learning when to nudge and when to stay quiet. Our goal is helpful reminders that feel supportive, not spammy. The right push at the right time.
                   </p>
                 </div>
               </div>
@@ -285,7 +285,7 @@ export default function About() {
           <div className="mt-12 text-center">
             <Card className="p-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
               <p className="text-lg text-foreground leading-relaxed max-w-3xl mx-auto">
-                <span className="font-semibold">These aren't features you'll find elsewhere.</span> Each system is built from the ground up to work together, creating a predictive, behavior-driven financial clarity platform—not just another budgeting app.
+                <span className="font-semibold">This is our roadmap.</span> We're building these systems from the ground up to work together—creating a predictive, behavior-driven financial clarity platform, not just another budgeting app. Some features are live, others are in development. We'll always be transparent about what's here and what's coming.
               </p>
             </Card>
           </div>
