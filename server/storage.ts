@@ -11,6 +11,10 @@ import {
   microGoals,
   scenarios,
   nudges,
+  paydayPredictions,
+  shortageAlerts,
+  spendingPatterns,
+  categoryForecasts,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -32,6 +36,14 @@ import {
   type InsertScenario,
   type Nudge,
   type InsertNudge,
+  type PaydayPrediction,
+  type InsertPaydayPrediction,
+  type ShortageAlert,
+  type InsertShortageAlert,
+  type SpendingPattern,
+  type InsertSpendingPattern,
+  type CategoryForecast,
+  type InsertCategoryForecast,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -99,6 +111,17 @@ export interface IStorage {
   createNudge(nudge: InsertNudge): Promise<Nudge>;
   updateNudgeStatus(id: string, status: string): Promise<Nudge | undefined>;
   markNudgeActed(id: string): Promise<Nudge | undefined>;
+
+  // Predictive Analytics operations
+  getPaydayPrediction(userId: string): Promise<PaydayPrediction | undefined>;
+  upsertPaydayPrediction(prediction: InsertPaydayPrediction): Promise<PaydayPrediction>;
+  getShortageAlerts(userId: string): Promise<ShortageAlert[]>;
+  createShortageAlert(alert: InsertShortageAlert): Promise<ShortageAlert>;
+  updateShortageAlertStatus(id: string, status: string): Promise<ShortageAlert | undefined>;
+  getSpendingPatterns(userId: string): Promise<SpendingPattern[]>;
+  upsertSpendingPattern(pattern: InsertSpendingPattern): Promise<SpendingPattern>;
+  getCategoryForecasts(userId: string, month?: string): Promise<CategoryForecast[]>;
+  upsertCategoryForecast(forecast: InsertCategoryForecast): Promise<CategoryForecast>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -422,6 +445,132 @@ export class DatabaseStorage implements IStorage {
       .where(eq(nudges.id, id))
       .returning();
     return nudge || undefined;
+  }
+
+  // Predictive Analytics operations
+  async getPaydayPrediction(userId: string): Promise<PaydayPrediction | undefined> {
+    const [prediction] = await db
+      .select()
+      .from(paydayPredictions)
+      .where(eq(paydayPredictions.userId, userId));
+    return prediction || undefined;
+  }
+
+  async upsertPaydayPrediction(prediction: InsertPaydayPrediction): Promise<PaydayPrediction> {
+    const [result] = await db
+      .insert(paydayPredictions)
+      .values(prediction)
+      .onConflictDoUpdate({
+        target: paydayPredictions.userId,
+        set: {
+          ...prediction,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result;
+  }
+
+  async getShortageAlerts(userId: string): Promise<ShortageAlert[]> {
+    return await db
+      .select()
+      .from(shortageAlerts)
+      .where(and(
+        eq(shortageAlerts.userId, userId),
+        eq(shortageAlerts.status, "active")
+      ))
+      .orderBy(desc(shortageAlerts.alertDate));
+  }
+
+  async createShortageAlert(alert: InsertShortageAlert): Promise<ShortageAlert> {
+    const [result] = await db.insert(shortageAlerts).values(alert).returning();
+    return result;
+  }
+
+  async updateShortageAlertStatus(id: string, status: string): Promise<ShortageAlert | undefined> {
+    const [result] = await db
+      .update(shortageAlerts)
+      .set({ status })
+      .where(eq(shortageAlerts.id, id))
+      .returning();
+    return result || undefined;
+  }
+
+  async getSpendingPatterns(userId: string): Promise<SpendingPattern[]> {
+    return await db
+      .select()
+      .from(spendingPatterns)
+      .where(eq(spendingPatterns.userId, userId))
+      .orderBy(desc(spendingPatterns.averageMonthly));
+  }
+
+  async upsertSpendingPattern(pattern: InsertSpendingPattern): Promise<SpendingPattern> {
+    // Try to find existing pattern for this user + category
+    const [existing] = await db
+      .select()
+      .from(spendingPatterns)
+      .where(and(
+        eq(spendingPatterns.userId, pattern.userId),
+        eq(spendingPatterns.category, pattern.category)
+      ));
+
+    if (existing) {
+      const [updated] = await db
+        .update(spendingPatterns)
+        .set({
+          ...pattern,
+          lastUpdated: new Date(),
+        })
+        .where(eq(spendingPatterns.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [created] = await db.insert(spendingPatterns).values(pattern).returning();
+    return created;
+  }
+
+  async getCategoryForecasts(userId: string, month?: string): Promise<CategoryForecast[]> {
+    if (month) {
+      return await db
+        .select()
+        .from(categoryForecasts)
+        .where(and(
+          eq(categoryForecasts.userId, userId),
+          eq(categoryForecasts.forecastMonth, month)
+        ))
+        .orderBy(desc(categoryForecasts.predictedAmount));
+    }
+
+    return await db
+      .select()
+      .from(categoryForecasts)
+      .where(eq(categoryForecasts.userId, userId))
+      .orderBy(desc(categoryForecasts.predictedAmount));
+  }
+
+  async upsertCategoryForecast(forecast: InsertCategoryForecast): Promise<CategoryForecast> {
+    // Try to find existing forecast for this user + category + month
+    const [existing] = await db
+      .select()
+      .from(categoryForecasts)
+      .where(and(
+        eq(categoryForecasts.userId, forecast.userId),
+        eq(categoryForecasts.category, forecast.category),
+        eq(categoryForecasts.forecastMonth, forecast.forecastMonth)
+      ));
+
+    if (existing) {
+      const [updated] = await db
+        .update(categoryForecasts)
+        .set(forecast)
+        .where(eq(categoryForecasts.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [created] = await db.insert(categoryForecasts).values(forecast).returning();
+    return created;
   }
 }
 
