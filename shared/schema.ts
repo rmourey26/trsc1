@@ -29,6 +29,10 @@ export const users = pgTable("users", {
   trialEndsAt: timestamp("trial_ends_at"),
   subscriptionStartedAt: timestamp("subscription_started_at"),
   billingCycle: text("billing_cycle"), // monthly, yearly
+  // AI Nudges System™ fields
+  nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
+  lastNudgeSent: timestamp("last_nudge_sent"),
+  nudgeEngagementScore: integer("nudge_engagement_score").default(50).notNull(), // 0-100
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -43,6 +47,9 @@ export const accounts = pgTable("accounts", {
   institution: text("institution").notNull(),
   lastFour: text("last_four").notNull(),
   isConnected: boolean("is_connected").default(true).notNull(),
+  // CashPulse™ Sync fields
+  lastSyncedAt: timestamp("last_synced_at").defaultNow().notNull(),
+  syncStatus: text("sync_status").default("synced").notNull(), // synced, syncing, error
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -92,6 +99,10 @@ export const userStats = pgTable("user_stats", {
   totalGoalsCompleted: integer("total_goals_completed").default(0).notNull(),
   totalPointsEarned: integer("total_points_earned").default(0).notNull(),
   level: integer("level").default(1).notNull(),
+  // FlowScore™ fields
+  flowScore: integer("flow_score").default(0).notNull(), // 0-100 wellness score
+  flowScoreHistory: jsonb("flow_score_history").default([]).notNull(), // [{timestamp, score}]
+  lastFlowScoreUpdate: timestamp("last_flow_score_update"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -107,6 +118,33 @@ export const achievements = pgTable("achievements", {
   unlockedAt: timestamp("unlocked_at").defaultNow().notNull(),
 });
 
+// MicroGoal™ Automation table
+export const microGoals = pgTable("micro_goals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  triggerType: text("trigger_type").notNull(), // daily_spend_under, no_spend_category, income_received
+  triggerCondition: jsonb("trigger_condition").notNull(), // {category: 'food', threshold: 20}
+  saveAmount: decimal("save_amount", { precision: 12, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  timesTriggered: integer("times_triggered").default(0).notNull(),
+  totalSaved: decimal("total_saved", { precision: 12, scale: 2 }).default("0").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Scenario Builder 2.0™ table
+export const scenarios = pgTable("scenarios", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  changes: jsonb("changes").notNull(), // [{type: 'rent', amount: 1500, startDate: ...}]
+  baselineBalance: decimal("baseline_balance", { precision: 12, scale: 2 }).notNull(),
+  projectedBalance30: decimal("projected_balance_30", { precision: 12, scale: 2 }).notNull(),
+  projectedBalance60: decimal("projected_balance_60", { precision: 12, scale: 2 }).notNull(),
+  projectedBalance90: decimal("projected_balance_90", { precision: 12, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   accounts: many(accounts),
@@ -115,6 +153,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   aiSuggestions: many(aiSuggestions),
   stats: one(userStats),
   achievements: many(achievements),
+  microGoals: many(microGoals),
+  scenarios: many(scenarios),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -169,6 +209,20 @@ export const achievementsRelations = relations(achievements, ({ one }) => ({
   }),
 }));
 
+export const microGoalsRelations = relations(microGoals, ({ one }) => ({
+  user: one(users, {
+    fields: [microGoals.userId],
+    references: [users.id],
+  }),
+}));
+
+export const scenariosRelations = relations(scenarios, ({ one }) => ({
+  user: one(users, {
+    fields: [scenarios.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -218,6 +272,18 @@ export const insertAchievementSchema = createInsertSchema(achievements).omit({
   unlockedAt: true,
 });
 
+export const insertMicroGoalSchema = createInsertSchema(microGoals).omit({
+  id: true,
+  createdAt: true,
+  timesTriggered: true,
+  totalSaved: true,
+});
+
+export const insertScenarioSchema = createInsertSchema(scenarios).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -240,3 +306,9 @@ export type InsertUserStats = z.infer<typeof insertUserStatsSchema>;
 
 export type Achievement = typeof achievements.$inferSelect;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+
+export type MicroGoal = typeof microGoals.$inferSelect;
+export type InsertMicroGoal = z.infer<typeof insertMicroGoalSchema>;
+
+export type Scenario = typeof scenarios.$inferSelect;
+export type InsertScenario = z.infer<typeof insertScenarioSchema>;
