@@ -1,7 +1,8 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Heart, Users, Target, Sparkles, Brain, Lightbulb, Tag, Calculator, RefreshCw, TrendingUp, Activity, Bell } from "lucide-react";
+import { ArrowLeft, Heart, Users, Target, Sparkles, Brain, Lightbulb, Tag, Calculator, RefreshCw, TrendingUp, Activity, Bell, Check, Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Footer } from "@/components/footer";
@@ -174,10 +175,16 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center shrink-0">
                   <Brain className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">FlowIQ™ Engine</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">FlowIQ™ Engine</h3>
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
-                    We're building AI that predicts future balances, bills, and spending trends using behavioral data—not just historical averages. Our goal is to learn your unique patterns and adjust recommendations as you use SaverFlow.
+                    AI-powered cash flow forecasting that predicts future balances, bills, and spending trends using historical patterns. Shows you 30, 60, and 90-day projections with confidence scoring so you always know what's ahead.
                   </p>
                 </div>
               </div>
@@ -188,10 +195,16 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-4 to-chart-2 flex items-center justify-center shrink-0">
                   <Lightbulb className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">SmartSave™ Recommendations</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">SmartSave™ Recommendations</h3>
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
-                    Our vision includes machine learning that identifies real, low-friction saving opportunities like "move $75 from coffee spend this week" and simulates outcomes before you commit. Making saving decisions easier and clearer.
+                    AI-powered saving suggestions that analyze your spending patterns and identify real opportunities to save without sacrificing your lifestyle. Get personalized recommendations you can approve or dismiss with a single click.
                   </p>
                 </div>
               </div>
@@ -202,8 +215,14 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-2 to-primary flex items-center justify-center shrink-0">
                   <Tag className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">AutoCategorize+™</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">AutoCategorize+™</h3>
+                    <Badge variant="outline" className="border-muted-foreground/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      In Development
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
                     We're developing a hybrid AI + rules-based system to tag transactions with contextual accuracy—vendor type, spending intent, time patterns. Our goal is insights that go deeper than standard transaction data.
                   </p>
@@ -216,8 +235,14 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-5 to-chart-4 flex items-center justify-center shrink-0">
                   <Calculator className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">Scenario Builder 2.0™</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">Scenario Builder 2.0™</h3>
+                    <Badge variant="outline" className="border-muted-foreground/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      In Development
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
                     Planning tools to test "what-if" scenarios—new rent, car payment, income changes—and see how they'd affect your future balance across 30, 60, and 90 days. Make confident decisions with real projections.
                   </p>
@@ -230,8 +255,14 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-chart-4 flex items-center justify-center shrink-0">
                   <RefreshCw className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">CashPulse™ Sync</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">CashPulse™ Sync</h3>
+                    <Badge variant="outline" className="border-muted-foreground/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      In Development
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
                     Our approach to keeping your account data current through secure bank connections. We're working on optimized refresh systems to minimize delays while maintaining bank-level encryption and security.
                   </p>
@@ -244,8 +275,14 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-2 to-chart-5 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">MicroGoal™ Automation</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">MicroGoal™ Automation</h3>
+                    <Badge variant="outline" className="border-muted-foreground/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      In Development
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
                     The vision for behavior-based savings triggers—like "Save $5 every day you spend less than $20 on food." Small, automatic steps that make saving effortless without thinking about it.
                   </p>
@@ -258,10 +295,16 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center shrink-0">
                   <Activity className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">FlowScore™</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">FlowScore™</h3>
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
-                    A financial wellness metric we're developing based on cash stability, saving rhythm, and forecast confidence. The goal: track your progress over time—like a credit score for liquidity, but actually useful.
+                    Your financial wellness score (0-100) based on cash stability, savings rate, transaction consistency, and engagement streak. Track your progress over time with detailed breakdowns and personalized improvement tips.
                   </p>
                 </div>
               </div>
@@ -272,8 +315,14 @@ export default function About() {
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-5 to-chart-2 flex items-center justify-center shrink-0">
                   <Bell className="w-6 h-6 text-white" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">AI Nudges System™</h3>
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-semibold">AI Nudges System™</h3>
+                    <Badge variant="outline" className="border-muted-foreground/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      In Development
+                    </Badge>
+                  </div>
                   <p className="text-muted-foreground leading-relaxed">
                     Smart notifications that adapt to your preferences—learning when to nudge and when to stay quiet. Our goal is helpful reminders that feel supportive, not spammy. The right push at the right time.
                   </p>

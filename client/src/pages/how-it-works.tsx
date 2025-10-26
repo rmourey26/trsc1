@@ -14,7 +14,10 @@ import {
   Check,
   Sparkles,
   Shield,
-  Zap
+  Zap,
+  AlertCircle,
+  HelpCircle,
+  Target
 } from "lucide-react";
 
 export default function HowItWorks() {
@@ -64,7 +67,9 @@ export default function HowItWorks() {
           <div className="grid md:grid-cols-3 gap-6">
             <Card className="bg-muted/30">
               <CardContent className="p-6 space-y-3">
-                <div className="text-4xl">😰</div>
+                <div className="w-12 h-12 rounded-lg bg-chart-5/10 flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6 text-chart-5" />
+                </div>
                 <h3 className="text-lg font-semibold">Sunday Scaries</h3>
                 <p className="text-sm text-muted-foreground">
                   Every week, the dread of not knowing if you'll make it to payday without overdrawing.
@@ -74,7 +79,9 @@ export default function HowItWorks() {
 
             <Card className="bg-muted/30">
               <CardContent className="p-6 space-y-3">
-                <div className="text-4xl">🤷</div>
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <HelpCircle className="w-6 h-6 text-primary" />
+                </div>
                 <h3 className="text-lg font-semibold">Mystery Spending</h3>
                 <p className="text-sm text-muted-foreground">
                   Where did $200 go this week? You have no idea. Transactions blur together.
@@ -84,7 +91,9 @@ export default function HowItWorks() {
 
             <Card className="bg-muted/30">
               <CardContent className="p-6 space-y-3">
-                <div className="text-4xl">🎯</div>
+                <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
+                  <Target className="w-6 h-6 text-chart-2" />
+                </div>
                 <h3 className="text-lg font-semibold">Broken Promises</h3>
                 <p className="text-sm text-muted-foreground">
                   "I'll save this month" becomes "Maybe next month" because you lack visibility.
