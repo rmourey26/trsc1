@@ -98,7 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Failed to update profile" });
       }
 
-      res.json({ user: updatedUser });
+      res.json(updatedUser);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });

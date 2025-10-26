@@ -13,6 +13,8 @@ export const suggestionUpdateSchema = z.object({
 });
 
 export const profileUpdateSchema = z.object({
+  firstName: z.string().min(1, "First name is required").optional(),
+  lastName: z.string().min(1, "Last name is required").optional(),
   fullName: z.string().min(1, "Full name is required").optional(),
   email: z.string().email("Invalid email address").optional(),
   currentPassword: z.string().min(1, "Current password is required").optional(),
