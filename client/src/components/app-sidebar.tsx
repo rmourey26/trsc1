@@ -13,8 +13,6 @@ import {
 } from "@/components/ui/sidebar";
 import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { Logo } from "@/components/logo";
 
 const mainMenuItems = [
@@ -79,24 +77,11 @@ const accountMenuItems = [
 ];
 
 export function AppSidebar() {
-  const [location, setLocation] = useLocation();
-  const { toast } = useToast();
+  const [location] = useLocation();
 
-  const handleLogout = async () => {
-    try {
-      await apiRequest("POST", "/api/auth/logout", {});
-      toast({
-        title: "Signed out",
-        description: "You've been successfully signed out.",
-      });
-      setLocation("/");
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Could not sign out",
-        variant: "destructive",
-      });
-    }
+  const handleLogout = () => {
+    // The logout endpoint is a GET request that handles session destruction and redirect
+    window.location.href = "/api/logout";
   };
 
   return (
