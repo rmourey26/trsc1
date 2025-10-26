@@ -17,6 +17,8 @@ import { FlowScoreCard } from "@/components/flowscore-card";
 import AutoCategorizeReview from "@/components/AutoCategorizeReview";
 import MicroGoalsWidget from "@/components/MicroGoalsWidget";
 import AINudgesPanel from "@/components/AINudgesPanel";
+import { PaydayPredictionWidget } from "@/components/payday-prediction-widget";
+import { ShortageAlertsWidget } from "@/components/shortage-alerts-widget";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -310,6 +312,12 @@ export default function Dashboard() {
         runwayDays={runwayDays}
         pendingSuggestions={suggestions?.filter(s => s.status === 'pending').length || 0}
       />
+
+      {/* Predictive Analytics Widgets */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <PaydayPredictionWidget />
+        <ShortageAlertsWidget />
+      </div>
 
       {/* Gamification Stats */}
       <GamificationStats stats={stats} />
