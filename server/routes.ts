@@ -829,12 +829,29 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         .filter(t => t.type === "expense")
         .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
       
+      // Transform changes object to array format expected by calculateScenarioProjections
+      const changesArray = [];
+      if (changes.incomeChange && changes.incomeChange !== 0) {
+        changesArray.push({
+          type: "income_change" as const,
+          amount: changes.incomeChange,
+          description: `Income change: ${changes.incomeChange > 0 ? '+' : ''}${changes.incomeChange}`
+        });
+      }
+      if (changes.expenseChange && changes.expenseChange !== 0) {
+        changesArray.push({
+          type: "expense_change" as const,
+          amount: changes.expenseChange,
+          description: `Expense change: ${changes.expenseChange > 0 ? '+' : ''}${changes.expenseChange}`
+        });
+      }
+      
       // Calculate projections
       const projections = calculateScenarioProjections(
         baselineBalance,
         monthlyIncome,
         monthlyExpenses,
-        changes
+        changesArray
       );
       
       // Calculate FlowScore impact

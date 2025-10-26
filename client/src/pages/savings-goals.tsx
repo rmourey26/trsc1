@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Target, Calendar, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Target, Calendar, TrendingUp, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { SavingsGoal } from "@shared/schema";
+import type { SavingsGoal, MicroGoal } from "@shared/schema";
 import { format } from "date-fns";
 
 export default function SavingsGoals() {
@@ -19,9 +20,15 @@ export default function SavingsGoals() {
   const [deadline, setDeadline] = useState("");
   const { toast } = useToast();
 
-  const { data: goals, isLoading } = useQuery<SavingsGoal[]>({
+  const { data: goals, isLoading: goalsLoading } = useQuery<SavingsGoal[]>({
     queryKey: ["/api/goals"],
   });
+
+  const { data: microGoals, isLoading: microGoalsLoading } = useQuery<MicroGoal[]>({
+    queryKey: ["/api/micro-goals"],
+  });
+
+  const isLoading = goalsLoading || microGoalsLoading;
 
   const createGoalMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -138,7 +145,7 @@ export default function SavingsGoals() {
             </Card>
           ))}
         </div>
-      ) : goals?.length === 0 ? (
+      ) : (goals?.length === 0 && microGoals?.length === 0) ? (
         <Card className="text-center py-12">
           <CardContent>
             <Target className="w-12 h-12 text-primary mx-auto mb-4" />
@@ -154,6 +161,7 @@ export default function SavingsGoals() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {/* Display savings goals */}
           {goals?.map((goal) => {
             const progress = (parseFloat(goal.currentAmount) / parseFloat(goal.targetAmount)) * 100;
             const remaining = parseFloat(goal.targetAmount) - parseFloat(goal.currentAmount);
@@ -208,6 +216,68 @@ export default function SavingsGoals() {
                       Goal achieved!
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            );
+          })}
+          
+          {/* Display micro-goals */}
+          {microGoals?.map((microGoal) => {
+            const totalSaved = parseFloat(microGoal.totalSaved || "0");
+            const monthlyTarget = parseFloat(microGoal.saveAmount || "0");
+            const progress = monthlyTarget > 0 ? Math.min((totalSaved / monthlyTarget) * 100, 100) : 0;
+            
+            return (
+              <Card key={microGoal.id} className="hover-elevate transition-all border-primary/20" data-testid={`card-microgoal-${microGoal.id}`}>
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+                        <Zap className="w-6 h-6 text-primary" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <CardTitle>{microGoal.name}</CardTitle>
+                          <Badge variant="outline" className="text-xs">
+                            <Zap className="w-3 h-3 mr-1" />
+                            Auto
+                          </Badge>
+                        </div>
+                        <CardDescription className="mt-1">
+                          ${totalSaved.toFixed(0)} saved
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">This month</span>
+                      <span className="font-medium">{progress.toFixed(0)}%</span>
+                    </div>
+                    <Progress value={progress} className="h-2" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-1">Auto-save</p>
+                      <p className="text-lg font-semibold text-primary">
+                        ${parseFloat(microGoal.saveAmount).toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-1">Trigger</p>
+                      <p className="text-sm font-medium capitalize">
+                        {microGoal.triggerType.replace(/_/g, ' ')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-primary/5 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-primary" />
+                    <span className="text-muted-foreground">Automated savings rule</span>
+                  </div>
                 </CardContent>
               </Card>
             );

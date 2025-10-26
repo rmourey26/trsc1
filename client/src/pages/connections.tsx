@@ -10,6 +10,7 @@ import { SectionHeader } from "@/components/section-header";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import CashPulseSync from "@/components/CashPulseSync";
 
 export default function Connections() {
   const { toast } = useToast();
@@ -114,9 +115,9 @@ export default function Connections() {
                         <p className="text-sm text-muted-foreground">
                           {account.accountName} •••• {account.lastFour}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Last synced {formatDistanceToNow(new Date(account.createdAt), { addSuffix: true })}
-                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <CashPulseSync account={account as any} />
+                        </div>
                       </div>
                     </div>
                     <div className="flex gap-2">
