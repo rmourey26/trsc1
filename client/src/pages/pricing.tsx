@@ -14,10 +14,10 @@ const plans = [
   {
     id: "free",
     name: "Free",
-    tagline: "Get started with the basics",
+    tagline: "Try it out",
     price: "$0",
     period: "/month",
-    description: "Perfect for trying SaverFlow",
+    description: "Perfect for getting started",
     features: [
       "1 bank connection",
       "30-day forecast",
@@ -25,59 +25,59 @@ const plans = [
       "Manual transaction entry",
       "Email support",
     ],
-    cta: "Start Free Trial →",
+    cta: "Start Free →",
     highlighted: false,
   },
   {
     id: "essential",
     name: "Essential",
-    tagline: "Everything you need to stay on track",
+    tagline: "Clarity for everyday earners",
     price: "$4.99",
     yearlyPrice: "$49",
     period: "/month",
-    description: "Most popular for personal finance",
+    description: "Everything you need to stay on track",
     features: [
-      "Unlimited bank connections",
-      "90-day forecast with AI suggestions",
-      "Automated saving recommendations",
-      "Priority data sync",
-      "Monthly email summary + insights",
+      "Connect up to 3 banks",
+      "90 day forecast",
+      "Weekly insights and balance trends",
+      "SmartSave recommendations",
+      "Priority support",
     ],
     cta: "Start Free Trial →",
     highlighted: true,
   },
   {
-    id: "advanced",
-    name: "Advanced",
-    tagline: "Powerful tools for serious planning",
+    id: "pro",
+    name: "Pro",
+    tagline: "Perfect for freelancers and planners",
     price: "$9.99",
     yearlyPrice: "$99",
     period: "/month",
-    description: "For power users and planners",
+    description: "For those who want to plan ahead",
     features: [
-      "All Essential features",
-      '"What-If" scenario builder',
-      "Income smoothing for freelancers",
-      "Advanced insights and goal tracking",
+      "Unlimited banks",
+      "What if scenarios",
+      "SmartSave recommendations",
+      "Advanced insights",
       "Early access to new features",
     ],
     cta: "Start Free Trial →",
     highlighted: false,
   },
   {
-    id: "teams",
-    name: "Teams",
-    tagline: "Built for freelancers and small teams",
+    id: "business",
+    name: "Business",
+    tagline: "For side hustlers and small teams",
     price: "$14.99",
     yearlyPrice: "$149",
     period: "/month",
-    description: "Track invoices, payouts, and tax reserves automatically",
+    description: "Everything in Pro, plus business tools",
     features: [
-      "All Advanced features",
-      "Multi-account dashboards",
-      "Invoice and payout tracking",
+      "All Pro features",
+      "Payout and invoice tracking",
       "Tax reserve automation",
       "Business expense categorization",
+      "Multi-account dashboards",
     ],
     cta: "Start Free Trial →",
     highlighted: false,
@@ -212,10 +212,10 @@ export default function Pricing() {
             <span>Simple Pricing</span>
           </div>
           <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
-            Choose the plan that fits <span className="text-primary">your flow</span>
+            Choose <span className="text-primary">your flow</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Start with a 7-day free trial. No credit card required. Cancel anytime.
+            Start free for 7 days. No credit card. No surprises.
           </p>
 
           {/* Billing Toggle */}

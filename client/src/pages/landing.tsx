@@ -56,15 +56,15 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Stop guessing. <span className="text-primary">Start knowing</span> where your money goes.
+                Feel good about your <span className="text-primary">money</span> again.
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl">
-                See 90 days ahead. Get AI-powered saving tips. Save money without the stress. Finally, financial clarity that actually helps.
+                No stress. No guilt. Just a clear view of what is coming and how to stay ahead of it.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login">
                   <Button size="lg" className="text-base px-8" data-testid="button-get-started">
-                    Get Started Free
+                    Start free and see your next 90 days instantly
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
                 </a>
@@ -337,17 +337,20 @@ export default function Landing() {
                 <span>Why we exist</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
-                Financial stress shouldn't be the default
+                Money does not have to feel heavy.
               </h2>
               <div className="space-y-4 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
                 <p>
-                  We built SaverFlow because we were tired of feeling anxious about money. Tired of checking our accounts with that pit in our stomach. Tired of apps that made us feel worse, not better.
+                  You work hard for what you earn. SaverFlow gives you a sense of control not by cutting joy but by removing uncertainty. Because confidence feels better than control.
+                </p>
+                <p className="text-foreground font-medium pt-4">
+                  We built SaverFlow because we were tired of finance apps that made people feel worse, not better.
                 </p>
                 <p>
-                  Here's what we believe: <span className="text-foreground font-medium">You deserve to know where you stand without the stress.</span> You deserve tools that help, not overwhelm. You deserve to save money without sacrificing your life.
+                  You deserve to know where you stand without the stress. You deserve tools that help, not overwhelm. You deserve to feel secure without sacrificing your life to spreadsheets.
                 </p>
                 <p className="text-foreground font-medium">
-                  That's not a luxury. That's a right. And we're building it for you.
+                  That is not a luxury. That is peace of mind. And that is what we are building for you.
                 </p>
               </div>
             </div>
@@ -359,8 +362,8 @@ export default function Landing() {
       <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">No setup stress. Just clarity.</h2>
-            <p className="text-xl text-muted-foreground">Two minutes from now, you'll know exactly where you stand.</p>
+            <h2 className="text-4xl sm:text-5xl font-bold">How it works</h2>
+            <p className="text-xl text-muted-foreground">Three simple steps to financial clarity.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -371,8 +374,8 @@ export default function Landing() {
                   1
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold">Link your bank</h3>
-                  <p className="text-xs text-muted-foreground">Under 60 seconds</p>
+                  <h3 className="text-xl font-semibold">One minute to connect. Zero risk.</h3>
+                  <p className="text-xs text-muted-foreground">Step 1</p>
                 </div>
               </div>
               
@@ -391,7 +394,7 @@ export default function Landing() {
               </div>
               
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Same security your bank uses. We can see, but never touch. One minute, tops.
+                Bank level encryption. Read only access. We can see but never touch your money.
               </p>
             </Card>
 
@@ -402,8 +405,8 @@ export default function Landing() {
                   2
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold">See your future</h3>
-                  <p className="text-xs text-muted-foreground">Instant clarity</p>
+                  <h3 className="text-xl font-semibold">Know exactly where you stand today, 30, 60, and 90 days out.</h3>
+                  <p className="text-xs text-muted-foreground">Step 2</p>
                 </div>
               </div>
               
@@ -428,7 +431,7 @@ export default function Landing() {
               </div>
               
               <p className="text-sm text-muted-foreground leading-relaxed">
-                We analyze patterns and project 30, 60, 90 days ahead. No math required.
+                We spot your patterns and project your balance into the future. No charts to build. No math required.
               </p>
             </Card>
 
@@ -439,8 +442,8 @@ export default function Landing() {
                   3
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold">Save effortlessly</h3>
-                  <p className="text-xs text-muted-foreground">AI-powered</p>
+                  <h3 className="text-xl font-semibold">Save without thinking about it.</h3>
+                  <p className="text-xs text-muted-foreground">Step 3</p>
                 </div>
               </div>
               
@@ -451,7 +454,7 @@ export default function Landing() {
                   </div>
                   <div className="flex-1">
                     <div className="text-sm font-medium mb-1">Move $75 to savings today</div>
-                    <div className="text-xs text-muted-foreground">Based on your coffee spending this week</div>
+                    <div className="text-xs text-muted-foreground">Based on your week</div>
                   </div>
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -461,7 +464,7 @@ export default function Landing() {
               </div>
               
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Our AI finds money you can actually save. Tap yes. Feel accomplished.
+                Our AI finds small chances to save that fit your actual life. Tap yes. Done.
               </p>
             </Card>
           </div>
@@ -472,15 +475,15 @@ export default function Landing() {
       <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/10 via-background to-chart-2/10">
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
-            You deserve to sleep well at night
+            You deserve to sleep well at night.
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Not wondering if you'll have enough. Not stressing about "what ifs." Just knowing. Join thousands who already do.
+            Not wondering if you will have enough. Not stressing about what ifs. Just knowing.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Start for Free
+                Get started. Your future self will thank you.
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </a>
@@ -491,7 +494,7 @@ export default function Landing() {
             </a>
           </div>
           <p className="text-sm text-muted-foreground pt-4">
-            No credit card needed. Free forever. Seriously.
+            Start free for 7 days. No credit card. No surprises.
           </p>
         </div>
       </section>
