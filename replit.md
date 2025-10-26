@@ -4,7 +4,7 @@
 
 SaverFlow is a financial flow management application designed to provide users with financial clarity, planning tools, and AI-powered saving suggestions. Its core purpose is to simplify understanding cash flow, plan effectively, and save effortlessly, empowering individuals with confidence rather than financial stress. The project emphasizes a clean, minimalist, human-friendly interface, prioritizing user privacy and data transparency.
 
-Key capabilities include secure authentication, mock bank account management, transaction tracking, cash flow forecasting with confidence scoring, AI-driven saving suggestions, savings goal tracking, and a comprehensive gamification system to encourage positive financial behaviors. The application incorporates eight proprietary technologies: FlowIQ™ (AI forecasting), FlowScore™ (financial wellness scoring), SmartSave™ (AI saving suggestions), AutoCategorize+™ (AI transaction categorization), Scenario Builder 2.0™ (what-if simulations), CashPulse™ Sync (real-time account sync), MicroGoal™ Automation (automated micro-savings), and AI Nudges System™ (personalized financial tips).
+Key capabilities include secure authentication, mock bank account management, transaction tracking, cash flow forecasting with confidence scoring, AI-driven saving suggestions, savings goal tracking, predictive analytics for payday and spending patterns, and a comprehensive gamification system to encourage positive financial behaviors. The application incorporates eight proprietary technologies: FlowIQ™ (AI forecasting), FlowScore™ (financial wellness scoring), SmartSave™ (AI saving suggestions), AutoCategorize+™ (AI transaction categorization), Scenario Builder 2.0™ (what-if simulations), CashPulse™ Sync (real-time account sync), MicroGoal™ Automation (automated micro-savings), and AI Nudges System™ (personalized financial tips). Enhanced with predictive analytics capabilities including payday prediction, shortage alerts, spending pattern analysis, and category forecasting.
 
 ## User Preferences
 
@@ -38,12 +38,13 @@ Core features include:
 - **CashPulse™ Sync**: Real-time account sync monitoring and manual refresh.
 - **MicroGoal™ Automation**: Trigger-based automated micro savings goals.
 - **AI Nudges System™**: Adaptive notifications with personalized financial tips.
+- **Predictive Analytics**: AI-powered payday prediction, shortage alerts, spending pattern analysis, category forecasting, and personalized insights dashboard.
 - **Onboarding**: Streamlined user setup including account creation, sample data, and initial AI suggestions.
 - **Security**: Account management for viewing/disconnecting connections and data deletion.
 - **Legal Compliance**: GDPR/CCPA-compliant privacy, terms of service, consent checkboxes, AI disclosure, and financial disclaimers.
 
 ### System Design Choices
-Code organization separates frontend components, backend routes, shared schemas, and storage interfaces. Styling strictly adheres to Tailwind utility classes based on configured design tokens. The database schema includes tables for `users`, `accounts`, `transactions`, `savings_goals`, `ai_suggestions`, `user_stats`, `achievements`, `micro_goals`, `scenarios`, and `nudges`, with extended fields for AI-driven features, sync status, and scenario details. Key routes cover all main application pages from landing to dashboard, forecasting, goals, and legal information.
+Code organization separates frontend components, backend routes, shared schemas, and storage interfaces. Styling strictly adheres to Tailwind utility classes based on configured design tokens. The database schema includes tables for `users`, `accounts`, `transactions`, `savings_goals`, `ai_suggestions`, `user_stats`, `achievements`, `micro_goals`, `scenarios`, `nudges`, `payday_predictions`, `shortage_alerts`, `spending_patterns`, and `category_forecasts`, with extended fields for AI-driven features, sync status, scenario details, and predictive analytics. Key routes cover all main application pages from landing to dashboard, forecasting, goals, insights (predictive analytics), and legal information. The predictive analytics system uses a dedicated AI service (`server/ai-analytics.ts`) that analyzes transaction history to detect income patterns, predict cash flow issues, identify spending trends, and forecast future expenses by category.
 
 ## External Dependencies
 
