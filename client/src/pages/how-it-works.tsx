@@ -446,6 +446,8 @@ export default function HowItWorks() {
           </p>
         </div>
       </section>
+
+      <Footer />
     </div>
   );
 }
