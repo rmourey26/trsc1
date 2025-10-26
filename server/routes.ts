@@ -148,6 +148,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== SUBSCRIPTION MANAGEMENT ROUTES =====
+
+  app.post("/api/user/subscription/pause", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, {
+        subscriptionStatus: "paused",
+        subscriptionPausedAt: new Date(),
+      });
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Pause subscription error:", error);
+      res.status(500).json({ error: "Failed to pause subscription" });
+    }
+  });
+
+  app.post("/api/user/subscription/resume", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, {
+        subscriptionStatus: "active",
+        subscriptionPausedAt: null,
+      });
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Resume subscription error:", error);
+      res.status(500).json({ error: "Failed to resume subscription" });
+    }
+  });
+
+  app.post("/api/user/subscription/cancel", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, {
+        subscriptionStatus: "cancelled",
+        subscriptionCancelledAt: new Date(),
+        subscriptionTier: "free_trial", // Downgrade to free
+      });
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Cancel subscription error:", error);
+      res.status(500).json({ error: "Failed to cancel subscription" });
+    }
+  });
+
+  app.post("/api/user/subscription/payment-method", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { last4, brand } = req.body;
+      
+      if (!last4 || !brand) {
+        return res.status(400).json({ error: "Payment method details required" });
+      }
+
+      const updatedUser = await storage.updateUser(userId, {
+        paymentMethodLast4: last4,
+        paymentMethodBrand: brand,
+      });
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Update payment method error:", error);
+      res.status(500).json({ error: "Failed to update payment method" });
+    }
+  });
+
+  app.post("/api/user/subscription/upgrade", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { tier, billingCycle } = req.body;
+      
+      if (!tier || !["plus", "pro", "business"].includes(tier)) {
+        return res.status(400).json({ error: "Valid subscription tier required" });
+      }
+
+      const updatedUser = await storage.updateUser(userId, {
+        subscriptionTier: tier,
+        subscriptionStatus: "active",
+        billingCycle: billingCycle || "monthly",
+        subscriptionStartedAt: new Date(),
+        subscriptionCancelledAt: null,
+        subscriptionPausedAt: null,
+      });
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Upgrade subscription error:", error);
+      res.status(500).json({ error: "Failed to upgrade subscription" });
+    }
+  });
+
   // ===== ACCOUNT ROUTES =====
 
   app.get("/api/accounts", isAuthenticated, async (req: any, res: Response) => {

@@ -26,9 +26,14 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   // SaverFlow-specific fields
   subscriptionTier: text("subscription_tier").notNull().default("free_trial"), // free_trial, plus, pro, business
+  subscriptionStatus: text("subscription_status").notNull().default("active"), // active, paused, cancelled
   trialEndsAt: timestamp("trial_ends_at"),
   subscriptionStartedAt: timestamp("subscription_started_at"),
+  subscriptionPausedAt: timestamp("subscription_paused_at"),
+  subscriptionCancelledAt: timestamp("subscription_cancelled_at"),
   billingCycle: text("billing_cycle"), // monthly, yearly
+  paymentMethodLast4: text("payment_method_last4"), // last 4 digits of card
+  paymentMethodBrand: text("payment_method_brand"), // visa, mastercard, amex
   // AI Nudges System™ fields
   nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
   lastNudgeSent: timestamp("last_nudge_sent"),
