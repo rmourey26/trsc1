@@ -81,10 +81,23 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+function Home() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      setLocation("/dashboard");
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
+  return <Landing />;
+}
+
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Landing} />
+      <Route path="/" component={Home} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/about" component={About} />
       <Route path="/how-it-works" component={HowItWorks} />
