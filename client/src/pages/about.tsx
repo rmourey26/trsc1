@@ -330,14 +330,6 @@ export default function About() {
               </div>
             </Card>
           </div>
-
-          <div className="mt-12 text-center">
-            <Card className="p-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
-              <p className="text-lg text-foreground leading-relaxed max-w-3xl mx-auto">
-                <span className="font-semibold">This is our roadmap.</span> We're building these systems from the ground up to work together—creating a predictive, behavior-driven financial clarity platform, not just another budgeting app. Some features are live, others are in development. We'll always be transparent about what's here and what's coming.
-              </p>
-            </Card>
-          </div>
         </div>
       </section>
 
