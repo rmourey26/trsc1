@@ -10,16 +10,17 @@ Key capabilities include secure user authentication, mock bank account managemen
 
 **Recent Visual Enhancements (October 2025):**
 - Landing page hero with animated balance flow visualization and live indicators
-- Interactive "How It Works" section with UI mockup previews showing actual app interfaces
+- Interactive "How It Works" section with UI mockup previews showing actual app interfaces (fixed navigation with id="features" anchor link)
 - Enhanced forecast charts with multi-color gradient fills and live badges
 - All animations use proper HSL color syntax and avoid layout shifts on hover
 - Consistent visual hierarchy with attention-grabbing elements that educate users
-- **New landing page improvements**: Updated hero copy to "Stop guessing. Start knowing where your money goes", added social proof testimonials (3 customer quotes with 5-star ratings), user count badge showing "2,400+ people taking control", improved CTAs
+- **New landing page improvements**: Updated hero copy to "Stop guessing. Start knowing where your money goes", added social proof testimonials (3 customer quotes with 5-star ratings), user count badge showing "2,400+ people taking control", improved CTAs, working "See How It Works" anchor navigation
 - **Smart Insights component**: AI-powered financial tips card analyzing runway, savings rate, and spending patterns with actionable recommendations
 - **Spending Breakdown component**: Visual pie chart and category list showing spending by category with Lucide React icons (no emoji), progress bars, and percentages
 - **Gamification Stats component**: Enhanced visibility with level progress bar, total points display, and streak cards with gradient backgrounds
 - **Comprehensive pricing page redesign**: Renamed tiers (Free, Essential, Advanced, Teams), enlarged pricing display, green "Save 17% annually" badge, consistent CTAs, trust badges, upgrade prompt with Apple/Google Pay, Compare Plans toggle, user testimonial, smooth Framer Motion animations
 - **Professional trust & credibility enhancements (October 2025)**: Trust badges section with honest security claims (Bank-Level Encryption, Enterprise-Grade Security, Privacy-First Data Protection, Read-Only Access), statistics section showcasing credible metrics ($12M+ tracked, 2,400+ users, 90-day forecasts, 24/7 availability), professional 5-column footer with social media links (Twitter, LinkedIn, GitHub, Email), company mission statement, proper legal sections, "Made with care in San Francisco, CA", and "Security & Compliance" link. All compliance claims are honest and defensible (no false SOC 2 or GDPR certifications).
+- **Technology Vision section (October 2025)**: Added comprehensive roadmap section to About page showcasing 8 proprietary technologies in development: FlowIQ™ Engine (behavioral AI predictions), SmartSave™ Recommendations (ML saving opportunities), AutoCategorize+™ (hybrid AI categorization), Scenario Builder 2.0™ (what-if forecasts), CashPulse™ Sync (real-time data), MicroGoal™ Automation (behavior-based savings), FlowScore™ (financial wellness metric), AI Nudges System™ (adaptive notifications). All descriptions use transparent, aspirational language ("we're building," "our vision") with explicit roadmap disclaimer to maintain credibility without over-promising.
 
 ## User Preferences
 
