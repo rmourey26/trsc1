@@ -50,6 +50,8 @@ export const accounts = pgTable("accounts", {
   // CashPulse™ Sync fields
   lastSyncedAt: timestamp("last_synced_at").defaultNow().notNull(),
   syncStatus: text("sync_status").default("synced").notNull(), // synced, syncing, error
+  syncLatencyMs: integer("sync_latency_ms"), // time taken for last sync
+  syncErrorReason: text("sync_error_reason"), // error message if sync failed
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -63,6 +65,10 @@ export const transactions = pgTable("transactions", {
   category: text("category").notNull(),
   type: text("type").notNull(), // income, expense
   date: timestamp("date").notNull(),
+  // AutoCategorize+™ fields
+  categoryConfidence: integer("category_confidence").default(100).notNull(), // 0-100
+  categorySource: text("category_source").default("manual").notNull(), // auto, manual
+  reviewStatus: text("review_status").default("approved").notNull(), // pending, approved, rejected
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -126,6 +132,8 @@ export const microGoals = pgTable("micro_goals", {
   triggerType: text("trigger_type").notNull(), // daily_spend_under, no_spend_category, income_received
   triggerCondition: jsonb("trigger_condition").notNull(), // {category: 'food', threshold: 20}
   saveAmount: decimal("save_amount", { precision: 12, scale: 2 }).notNull(),
+  recommendedContribution: decimal("recommended_contribution", { precision: 12, scale: 2 }), // AI-suggested amount
+  progressHistory: jsonb("progress_history").default([]).notNull(), // [{date, amount}]
   isActive: boolean("is_active").default(true).notNull(),
   timesTriggered: integer("times_triggered").default(0).notNull(),
   totalSaved: decimal("total_saved", { precision: 12, scale: 2 }).default("0").notNull(),
@@ -142,6 +150,25 @@ export const scenarios = pgTable("scenarios", {
   projectedBalance30: decimal("projected_balance_30", { precision: 12, scale: 2 }).notNull(),
   projectedBalance60: decimal("projected_balance_60", { precision: 12, scale: 2 }).notNull(),
   projectedBalance90: decimal("projected_balance_90", { precision: 12, scale: 2 }).notNull(),
+  riskBand: text("risk_band"), // low, medium, high
+  flowScoreImpact: integer("flow_score_impact"), // -20 to +20
+  confidenceLevel: integer("confidence_level").default(75).notNull(), // 0-100
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// AI Nudges System™ table
+export const nudges = pgTable("nudges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  nudgeType: text("nudge_type").notNull(), // forecast_risk, score_drop, saving_opportunity, streak_reminder
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  priority: text("priority").default("medium").notNull(), // low, medium, high, urgent
+  payload: jsonb("payload"), // {goalId, amount, etc}
+  status: text("status").default("pending").notNull(), // pending, sent, dismissed, acted
+  sendAt: timestamp("send_at").notNull(),
+  sentAt: timestamp("sent_at"),
+  actedAt: timestamp("acted_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -155,6 +182,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   achievements: many(achievements),
   microGoals: many(microGoals),
   scenarios: many(scenarios),
+  nudges: many(nudges),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -223,6 +251,13 @@ export const scenariosRelations = relations(scenarios, ({ one }) => ({
   }),
 }));
 
+export const nudgesRelations = relations(nudges, ({ one }) => ({
+  user: one(users, {
+    fields: [nudges.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -284,6 +319,13 @@ export const insertScenarioSchema = createInsertSchema(scenarios).omit({
   createdAt: true,
 });
 
+export const insertNudgeSchema = createInsertSchema(nudges).omit({
+  id: true,
+  createdAt: true,
+  sentAt: true,
+  actedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -312,3 +354,6 @@ export type InsertMicroGoal = z.infer<typeof insertMicroGoalSchema>;
 
 export type Scenario = typeof scenarios.$inferSelect;
 export type InsertScenario = z.infer<typeof insertScenarioSchema>;
+
+export type Nudge = typeof nudges.$inferSelect;
+export type InsertNudge = z.infer<typeof insertNudgeSchema>;

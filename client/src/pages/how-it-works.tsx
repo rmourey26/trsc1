@@ -236,8 +236,9 @@ export default function HowItWorks() {
                     <Calculator className="w-8 h-8 text-chart-5" />
                   </div>
                   <h3 className="text-2xl font-bold mb-2">Scenario Builder 2.0™</h3>
-                  <div className="inline-flex items-center gap-1 text-sm text-muted-foreground font-medium mb-4">
-                    <span>Coming Soon</span>
+                  <div className="inline-flex items-center gap-1 text-sm text-primary font-medium mb-4">
+                    <Zap className="w-4 h-4" />
+                    <span>Active</span>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
                     Test "what-if" scenarios before they happen.
@@ -272,7 +273,10 @@ export default function HowItWorks() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold">AutoCategorize+™</h3>
-                    <span className="inline-block text-xs text-muted-foreground">In Development</span>
+                    <div className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+                      <Zap className="w-3 h-3" />
+                      <span>Active</span>
+                    </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       AI tags transactions with context—merchant type, spending intent, time patterns—for deeper insights.
                     </p>
@@ -287,7 +291,10 @@ export default function HowItWorks() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold">CashPulse™ Sync</h3>
-                    <span className="inline-block text-xs text-muted-foreground">In Development</span>
+                    <div className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+                      <Zap className="w-3 h-3" />
+                      <span>Active</span>
+                    </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Near real-time account updates with optimized refresh systems and bank-level encryption.
                     </p>
@@ -302,7 +309,10 @@ export default function HowItWorks() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold">MicroGoal™ Automation</h3>
-                    <span className="inline-block text-xs text-muted-foreground">In Development</span>
+                    <div className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+                      <Zap className="w-3 h-3" />
+                      <span>Active</span>
+                    </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Behavior-based savings triggers—"Save $5 when you spend &lt;$20 on food"—effortless saving.
                     </p>
@@ -317,7 +327,10 @@ export default function HowItWorks() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold">AI Nudges System™</h3>
-                    <span className="inline-block text-xs text-muted-foreground">In Development</span>
+                    <div className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+                      <Zap className="w-3 h-3" />
+                      <span>Active</span>
+                    </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Adaptive notifications that learn when to nudge and when to stay quiet—helpful, not spammy.
                     </p>

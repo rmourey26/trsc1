@@ -20,6 +20,7 @@ import SavingsGoals from "@/pages/savings-goals";
 import Suggestions from "@/pages/goals";
 import Connections from "@/pages/connections";
 import Settings from "@/pages/settings";
+import Scenarios from "@/pages/scenarios";
 import About from "@/pages/about";
 import HowItWorks from "@/pages/how-it-works";
 import Privacy from "@/pages/privacy";
@@ -121,6 +122,11 @@ function Router() {
       <Route path="/dashboard/connections">
         <DashboardLayout>
           <Connections />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/scenarios">
+        <DashboardLayout>
+          <Scenarios />
         </DashboardLayout>
       </Route>
       <Route path="/dashboard/settings">

@@ -14,6 +14,9 @@ import { SmartInsights } from "@/components/smart-insights";
 import { SpendingBreakdown } from "@/components/spending-breakdown";
 import { GamificationStats } from "@/components/gamification-stats";
 import { FlowScoreCard } from "@/components/flowscore-card";
+import AutoCategorizeReview from "@/components/AutoCategorizeReview";
+import MicroGoalsWidget from "@/components/MicroGoalsWidget";
+import AINudgesPanel from "@/components/AINudgesPanel";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -310,6 +313,13 @@ export default function Dashboard() {
 
       {/* Gamification Stats */}
       <GamificationStats stats={stats} />
+
+      {/* New Proprietary Features Grid */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <AutoCategorizeReview />
+        <MicroGoalsWidget />
+        <AINudgesPanel />
+      </div>
 
       {/* Achievements */}
       {recentAchievements.length > 0 && (

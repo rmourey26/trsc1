@@ -11,6 +11,7 @@ import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown } from "l
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Account, Transaction } from "@shared/schema";
+import CashPulseSync from "@/components/CashPulseSync";
 
 export default function Accounts() {
   const [open, setOpen] = useState(false);
@@ -224,9 +225,12 @@ export default function Accounts() {
                         </CardDescription>
                       </div>
                     </div>
-                    <Badge variant={account.isConnected ? "default" : "secondary"}>
-                      {account.isConnected ? "Connected" : "Disconnected"}
-                    </Badge>
+                    <div className="flex flex-col gap-2">
+                      <Badge variant={account.isConnected ? "default" : "secondary"}>
+                        {account.isConnected ? "Connected" : "Disconnected"}
+                      </Badge>
+                      <CashPulseSync account={account} />
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">

@@ -3,11 +3,34 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema } from "@shared/schema";
+import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
 import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
+import { z } from "zod";
+
+// Validation schemas for new features
+const scenarioCreateSchema = z.object({
+  name: z.string().min(1, "Scenario name is required"),
+  changes: z.object({
+    incomeChange: z.number(),
+    expenseChange: z.number(),
+  }),
+});
+
+const nudgeStatusUpdateSchema = z.object({
+  status: z.enum(["pending", "seen", "acted", "dismissed"]),
+});
+
+const transactionReviewSchema = z.object({
+  reviewStatus: z.enum(["pending", "approved", "rejected"]),
+});
 import { ZodError } from "zod";
 import OpenAI from "openai";
 import { calculateFlowScore } from "./utils/flowscore";
+import { hybridCategorize, batchCategorize } from "./utils/autocategorize";
+import { calculateScenarioProjections, calculateFlowScoreImpact } from "./utils/scenario-builder";
+import { simulateAccountSync, getSyncHealthStatus } from "./utils/cashpulse";
+import { analyzeSavingsOpportunities } from "./utils/microgoals";
+import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 
 // Initialize OpenAI with Replit AI Integrations
 const openai = new OpenAI({
@@ -698,6 +721,431 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("Get achievements error:", error);
       res.status(500).json({ error: "Failed to get achievements" });
+    }
+  });
+
+  // ===== AUTOCATEGORIZE+™ ROUTES =====
+
+  // Get uncategorized transactions
+  app.get("/api/transactions/uncategorized", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getUncategorizedTransactions(userId);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get uncategorized transactions error:", error);
+      res.status(500).json({ error: "Failed to fetch uncategorized transactions" });
+    }
+  });
+
+  // Auto-categorize a transaction
+  app.post("/api/transactions/:id/categorize", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const transaction = transactions.find(t => t.id === id);
+      
+      if (!transaction || transaction.userId !== userId) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+      
+      const result = await hybridCategorize(transaction);
+      const updated = await storage.updateTransactionCategory(
+        id,
+        result.category,
+        result.confidence,
+        result.source
+      );
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Categorize transaction error:", error);
+      res.status(500).json({ error: "Failed to categorize transaction" });
+    }
+  });
+
+  // Update transaction review status
+  app.patch("/api/transactions/:id/review", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      const { reviewStatus } = transactionReviewSchema.parse(req.body);
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const transaction = transactions.find(t => t.id === id);
+      
+      if (!transaction || transaction.userId !== userId) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+      
+      const updated = await storage.updateTransactionReviewStatus(id, reviewStatus);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update review status error:", error);
+      res.status(500).json({ error: "Failed to update review status" });
+    }
+  });
+
+  // ===== SCENARIO BUILDER 2.0™ ROUTES =====
+
+  // Get user scenarios
+  app.get("/api/scenarios", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const scenarios = await storage.getScenariosByUserId(userId);
+      res.json(scenarios);
+    } catch (error) {
+      console.error("Get scenarios error:", error);
+      res.status(500).json({ error: "Failed to fetch scenarios" });
+    }
+  });
+
+  // Create a new scenario
+  app.post("/api/scenarios", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = scenarioCreateSchema.parse(req.body);
+      const { name, changes } = validatedData;
+      
+      // Get current financial data
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      
+      const baselineBalance = accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
+      
+      // Calculate income and expenses
+      const last30Days = transactions.filter(t => {
+        const daysAgo = (Date.now() - new Date(t.date).getTime()) / (1000 * 60 * 60 * 24);
+        return daysAgo <= 30;
+      });
+      
+      const monthlyIncome = last30Days
+        .filter(t => t.type === "income")
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      
+      const monthlyExpenses = last30Days
+        .filter(t => t.type === "expense")
+        .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      
+      // Calculate projections
+      const projections = calculateScenarioProjections(
+        baselineBalance,
+        monthlyIncome,
+        monthlyExpenses,
+        changes
+      );
+      
+      // Calculate FlowScore impact
+      const flowScoreImpact = await calculateFlowScoreImpact(
+        baselineBalance,
+        projections.projectedBalance90,
+        transactions
+      );
+      
+      const scenario = await storage.createScenario({
+        userId,
+        name,
+        changes,
+        baselineBalance: String(baselineBalance),
+        projectedBalance30: String(projections.projectedBalance30),
+        projectedBalance60: String(projections.projectedBalance60),
+        projectedBalance90: String(projections.projectedBalance90),
+        riskBand: projections.riskBand,
+        flowScoreImpact,
+        confidenceLevel: projections.confidenceLevel,
+      });
+      
+      res.json(scenario);
+    } catch (error) {
+      console.error("Create scenario error:", error);
+      res.status(500).json({ error: "Failed to create scenario" });
+    }
+  });
+
+  // Delete a scenario
+  app.delete("/api/scenarios/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const scenario = await storage.getScenario(id);
+      if (!scenario || scenario.userId !== userId) {
+        return res.status(404).json({ error: "Scenario not found" });
+      }
+      
+      await storage.deleteScenario(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete scenario error:", error);
+      res.status(500).json({ error: "Failed to delete scenario" });
+    }
+  });
+
+  // ===== CASHPULSE™ SYNC ROUTES =====
+
+  // Manual sync account
+  app.post("/api/accounts/:id/sync", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const account = await storage.getAccount(id);
+      if (!account || account.userId !== userId) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      // Update to syncing status
+      await storage.updateAccountSyncStatus(id, "syncing");
+      
+      // Simulate sync
+      const syncResult = await simulateAccountSync(account);
+      
+      if (syncResult.success) {
+        const updated = await storage.updateAccountSyncStatus(
+          id,
+          "synced",
+          syncResult.latencyMs
+        );
+        res.json({ success: true, account: updated, latency: syncResult.latencyMs });
+      } else {
+        const updated = await storage.updateAccountSyncStatus(
+          id,
+          "error",
+          syncResult.latencyMs,
+          syncResult.errorReason
+        );
+        res.json({ success: false, account: updated, error: syncResult.errorReason });
+      }
+    } catch (error) {
+      console.error("Sync account error:", error);
+      res.status(500).json({ error: "Failed to sync account" });
+    }
+  });
+
+  // Get sync health status
+  app.get("/api/accounts/:id/sync-health", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const account = await storage.getAccount(id);
+      if (!account || account.userId !== userId) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      const health = getSyncHealthStatus(account);
+      res.json(health);
+    } catch (error) {
+      console.error("Get sync health error:", error);
+      res.status(500).json({ error: "Failed to get sync health" });
+    }
+  });
+
+  // ===== MICROGOAL™ AUTOMATION ROUTES =====
+
+  // Get user micro goals
+  app.get("/api/micro-goals", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const microGoals = await storage.getMicroGoalsByUserId(userId);
+      res.json(microGoals);
+    } catch (error) {
+      console.error("Get micro goals error:", error);
+      res.status(500).json({ error: "Failed to fetch micro goals" });
+    }
+  });
+
+  // Get auto-generated recommendations
+  app.get("/api/micro-goals/recommendations", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const recommendations = analyzeSavingsOpportunities(transactions);
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Get recommendations error:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
+    }
+  });
+
+  // Create micro goal
+  app.post("/api/micro-goals", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertMicroGoalSchema.omit({ id: true, userId: true }).parse(req.body);
+      const { name, triggerType, triggerCondition, saveAmount } = validatedData;
+      
+      const microGoal = await storage.createMicroGoal({
+        userId,
+        name,
+        triggerType,
+        triggerCondition,
+        saveAmount,
+      });
+      
+      res.json(microGoal);
+    } catch (error) {
+      console.error("Create micro goal error:", error);
+      res.status(500).json({ error: "Failed to create micro goal" });
+    }
+  });
+
+  // Toggle micro goal active status
+  app.patch("/api/micro-goals/:id/toggle", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const microGoal = await storage.getMicroGoal(id);
+      if (!microGoal || microGoal.userId !== userId) {
+        return res.status(404).json({ error: "Micro goal not found" });
+      }
+      
+      const updated = await storage.updateMicroGoal(id, {
+        isActive: !microGoal.isActive
+      });
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Toggle micro goal error:", error);
+      res.status(500).json({ error: "Failed to toggle micro goal" });
+    }
+  });
+
+  // Delete micro goal
+  app.delete("/api/micro-goals/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const microGoal = await storage.getMicroGoal(id);
+      if (!microGoal || microGoal.userId !== userId) {
+        return res.status(404).json({ error: "Micro goal not found" });
+      }
+      
+      await storage.deleteMicroGoal(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete micro goal error:", error);
+      res.status(500).json({ error: "Failed to delete micro goal" });
+    }
+  });
+
+  // ===== AI NUDGES SYSTEM™ ROUTES =====
+
+  // Get user nudges
+  app.get("/api/nudges", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const nudges = await storage.getNudgesByUserId(userId);
+      res.json(nudges);
+    } catch (error) {
+      console.error("Get nudges error:", error);
+      res.status(500).json({ error: "Failed to fetch nudges" });
+    }
+  });
+
+  // Get pending nudges
+  app.get("/api/nudges/pending", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const pendingNudges = await storage.getPendingNudges(userId);
+      res.json(pendingNudges);
+    } catch (error) {
+      console.error("Get pending nudges error:", error);
+      res.status(500).json({ error: "Failed to fetch pending nudges" });
+    }
+  });
+
+  // Generate smart nudges for user
+  app.post("/api/nudges/generate", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const user = await storage.getUser(userId);
+      const userStats = await storage.getUserStats(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const goals = await storage.getGoalsByUserId(userId);
+      const accounts = await storage.getAccountsByUserId(userId);
+      
+      const currentBalance = accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
+      
+      // Check if we should send nudges based on preferences
+      if (user && !shouldSendNudge(user.lastNudgeSent, "daily")) {
+        return res.json({ generated: 0, message: "Too soon to send new nudges" });
+      }
+      
+      const nudgeTemplates = generateSmartNudges({
+        userId,
+        userStats,
+        recentTransactions: transactions.slice(0, 30),
+        goals,
+        currentBalance,
+      });
+      
+      const createdNudges = [];
+      for (const template of nudgeTemplates) {
+        const nudge = await storage.createNudge({
+          userId,
+          ...template,
+        });
+        createdNudges.push(nudge);
+      }
+      
+      // Update last nudge sent timestamp
+      await storage.updateUser(userId, {
+        lastNudgeSent: new Date(),
+      });
+      
+      res.json({ generated: createdNudges.length, nudges: createdNudges });
+    } catch (error) {
+      console.error("Generate nudges error:", error);
+      res.status(500).json({ error: "Failed to generate nudges" });
+    }
+  });
+
+  // Mark nudge as acted upon
+  app.patch("/api/nudges/:id/act", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const nudges = await storage.getNudgesByUserId(userId);
+      const nudge = nudges.find(n => n.id === id);
+      
+      if (!nudge || nudge.userId !== userId) {
+        return res.status(404).json({ error: "Nudge not found" });
+      }
+      
+      const updated = await storage.markNudgeActed(id);
+      res.json(updated);
+    } catch (error) {
+      console.error("Mark nudge acted error:", error);
+      res.status(500).json({ error: "Failed to mark nudge as acted" });
+    }
+  });
+
+  // Update nudge status
+  app.patch("/api/nudges/:id/status", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      const { status } = nudgeStatusUpdateSchema.parse(req.body);
+      
+      const nudges = await storage.getNudgesByUserId(userId);
+      const nudge = nudges.find(n => n.id === id);
+      
+      if (!nudge || nudge.userId !== userId) {
+        return res.status(404).json({ error: "Nudge not found" });
+      }
+      
+      const updated = await storage.updateNudgeStatus(id, status);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update nudge status error:", error);
+      res.status(500).json({ error: "Failed to update nudge status" });
     }
   });
 

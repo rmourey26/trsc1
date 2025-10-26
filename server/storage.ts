@@ -10,6 +10,7 @@ import {
   achievements,
   microGoals,
   scenarios,
+  nudges,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -29,9 +30,11 @@ import {
   type InsertMicroGoal,
   type Scenario,
   type InsertScenario,
+  type Nudge,
+  type InsertNudge,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   // User operations - Replit Auth
@@ -46,13 +49,17 @@ export interface IStorage {
   getAccountsByUserId(userId: string): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   createAccount(account: InsertAccount): Promise<Account>;
+  updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined>;
   disconnectAccount(id: string): Promise<Account | undefined>;
   deleteAccount(id: string): Promise<void>;
 
   // Transaction operations
   getTransactionsByUserId(userId: string): Promise<Transaction[]>;
   getTransactionsByAccountId(accountId: string): Promise<Transaction[]>;
+  getUncategorizedTransactions(userId: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  updateTransactionCategory(id: string, category: string, confidence: number, source: string): Promise<Transaction | undefined>;
+  updateTransactionReviewStatus(id: string, reviewStatus: string): Promise<Transaction | undefined>;
 
   // Savings Goal operations
   getGoalsByUserId(userId: string): Promise<SavingsGoal[]>;
@@ -85,6 +92,13 @@ export interface IStorage {
   getScenario(id: string): Promise<Scenario | undefined>;
   createScenario(scenario: InsertScenario): Promise<Scenario>;
   deleteScenario(id: string): Promise<void>;
+
+  // AI Nudges System™ operations
+  getNudgesByUserId(userId: string): Promise<Nudge[]>;
+  getPendingNudges(userId: string): Promise<Nudge[]>;
+  createNudge(nudge: InsertNudge): Promise<Nudge>;
+  updateNudgeStatus(id: string, status: string): Promise<Nudge | undefined>;
+  markNudgeActed(id: string): Promise<Nudge | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -147,6 +161,22 @@ export class DatabaseStorage implements IStorage {
     return account;
   }
 
+  async updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined> {
+    const updates: any = {
+      syncStatus: status,
+      lastSyncedAt: new Date(),
+    };
+    if (latencyMs !== undefined) updates.syncLatencyMs = latencyMs;
+    if (errorReason !== undefined) updates.syncErrorReason = errorReason;
+    
+    const [account] = await db
+      .update(accounts)
+      .set(updates)
+      .where(eq(accounts.id, id))
+      .returning();
+    return account || undefined;
+  }
+
   async disconnectAccount(id: string): Promise<Account | undefined> {
     const [account] = await db
       .update(accounts)
@@ -177,9 +207,38 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(transactions.date));
   }
 
+  async getUncategorizedTransactions(userId: string): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.userId, userId),
+        eq(transactions.reviewStatus, "pending")
+      ))
+      .orderBy(desc(transactions.date));
+  }
+
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
     const [transaction] = await db.insert(transactions).values(insertTransaction).returning();
     return transaction;
+  }
+
+  async updateTransactionCategory(id: string, category: string, confidence: number, source: string): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .update(transactions)
+      .set({ category, categoryConfidence: confidence, categorySource: source })
+      .where(eq(transactions.id, id))
+      .returning();
+    return transaction || undefined;
+  }
+
+  async updateTransactionReviewStatus(id: string, reviewStatus: string): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .update(transactions)
+      .set({ reviewStatus })
+      .where(eq(transactions.id, id))
+      .returning();
+    return transaction || undefined;
   }
 
   // Savings Goal operations
@@ -320,6 +379,49 @@ export class DatabaseStorage implements IStorage {
 
   async deleteScenario(id: string): Promise<void> {
     await db.delete(scenarios).where(eq(scenarios.id, id));
+  }
+
+  // AI Nudges System™ operations
+  async getNudgesByUserId(userId: string): Promise<Nudge[]> {
+    return await db
+      .select()
+      .from(nudges)
+      .where(eq(nudges.userId, userId))
+      .orderBy(desc(nudges.createdAt));
+  }
+
+  async getPendingNudges(userId: string): Promise<Nudge[]> {
+    return await db
+      .select()
+      .from(nudges)
+      .where(and(
+        eq(nudges.userId, userId),
+        eq(nudges.status, "pending")
+      ))
+      .orderBy(desc(nudges.priority));
+  }
+
+  async createNudge(insertNudge: InsertNudge): Promise<Nudge> {
+    const [nudge] = await db.insert(nudges).values(insertNudge).returning();
+    return nudge;
+  }
+
+  async updateNudgeStatus(id: string, status: string): Promise<Nudge | undefined> {
+    const [nudge] = await db
+      .update(nudges)
+      .set({ status, sentAt: status === "sent" ? new Date() : undefined })
+      .where(eq(nudges.id, id))
+      .returning();
+    return nudge || undefined;
+  }
+
+  async markNudgeActed(id: string): Promise<Nudge | undefined> {
+    const [nudge] = await db
+      .update(nudges)
+      .set({ status: "acted", actedAt: new Date() })
+      .where(eq(nudges.id, id))
+      .returning();
+    return nudge || undefined;
   }
 }
 

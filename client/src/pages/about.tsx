@@ -218,9 +218,9 @@ export default function About() {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-semibold">AutoCategorize+™</h3>
-                    <Badge variant="outline" className="border-muted-foreground/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      In Development
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
                     </Badge>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
@@ -238,9 +238,9 @@ export default function About() {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-semibold">Scenario Builder 2.0™</h3>
-                    <Badge variant="outline" className="border-muted-foreground/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      In Development
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
                     </Badge>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
@@ -258,9 +258,9 @@ export default function About() {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-semibold">CashPulse™ Sync</h3>
-                    <Badge variant="outline" className="border-muted-foreground/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      In Development
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
                     </Badge>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
@@ -278,9 +278,9 @@ export default function About() {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-semibold">MicroGoal™ Automation</h3>
-                    <Badge variant="outline" className="border-muted-foreground/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      In Development
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
                     </Badge>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
@@ -318,9 +318,9 @@ export default function About() {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-semibold">AI Nudges System™</h3>
-                    <Badge variant="outline" className="border-muted-foreground/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      In Development
+                    <Badge variant="default" className="bg-chart-4 hover:bg-chart-4 text-white">
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
                     </Badge>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
