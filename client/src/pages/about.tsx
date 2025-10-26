@@ -217,7 +217,7 @@ export default function About() {
                   <Calculator className="w-6 h-6 text-white" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">Scenario Builder 2.0</h3>
+                  <h3 className="text-xl font-semibold">Scenario Builder 2.0™</h3>
                   <p className="text-muted-foreground leading-relaxed">
                     Test "what-if" forecasts—new rent, car payment, income change—and instantly recalculate your future balance flow across 30, 60, and 90-day intervals. Make confident decisions.
                   </p>
@@ -273,7 +273,7 @@ export default function About() {
                   <Bell className="w-6 h-6 text-white" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold">AI Nudges System</h3>
+                  <h3 className="text-xl font-semibold">AI Nudges System™</h3>
                   <p className="text-muted-foreground leading-relaxed">
                     Adaptive notifications engine that learns your tolerance and motivation to provide the right push at the right time. Not spammy—just actionable. Helps you stay on track without overwhelm.
                   </p>
