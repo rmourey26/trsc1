@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Heart, Users, Target, Sparkles } from "lucide-react";
+import { ArrowLeft, Heart, Users, Target, Sparkles, Brain, Lightbulb, Tag, Calculator, RefreshCw, TrendingUp, Activity, Bell } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Footer } from "@/components/footer";
@@ -148,6 +148,144 @@ export default function About() {
               <h3 className="text-2xl font-semibold">Technology for humans</h3>
               <p className="text-muted-foreground leading-relaxed">
                 AI should make your life easier, not creepier. Ours finds money you can actually save. You decide if you want to. That's it. No tricks, no manipulation.
+              </p>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Proprietary Technologies */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center space-y-4 mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
+              <Brain className="w-4 h-4" />
+              <span>Proprietary Technology</span>
+            </div>
+            <h2 className="text-4xl font-bold">The innovation behind SaverFlow</h2>
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
+              Not just another budgeting app. We've built advanced, proprietary systems that predict your financial future with precision.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center shrink-0">
+                  <Brain className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">FlowIQ™ Engine</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Our proprietary AI predicts future balances, bills, and spending trends using behavioral data—not just historical averages. It learns your unique patterns over time and adjusts recommendations dynamically.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-4 to-chart-2 flex items-center justify-center shrink-0">
+                  <Lightbulb className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">SmartSave™ Recommendations</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Machine learning that identifies real, low-friction saving opportunities like "move $75 from coffee spend this week." Simulates financial outcomes before confirming transfers so you see the impact first.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-2 to-primary flex items-center justify-center shrink-0">
+                  <Tag className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">AutoCategorize+™</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Hybrid AI + rules-based engine that tags transactions with contextual accuracy—vendor type, spending intent, time-of-day behavior. Better insights than standard Plaid defaults.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-5 to-chart-4 flex items-center justify-center shrink-0">
+                  <Calculator className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">Scenario Builder 2.0</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Test "what-if" forecasts—new rent, car payment, income change—and instantly recalculate your future balance flow across 30, 60, and 90-day intervals. Make confident decisions.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-chart-4 flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">CashPulse™ Sync</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Continuous, encrypted data feed that keeps your accounts updated in near real-time using bank APIs and proprietary caching for speed and accuracy. Always current, always secure.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-2 to-chart-5 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">MicroGoal™ Automation</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Creates small, behavior-based goals that automatically set aside money when you meet certain conditions—like "Save $5 every day you spend less than $20 on food." Effortless saving.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center shrink-0">
+                  <Activity className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">FlowScore™</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Your personalized financial wellness metric based on cash stability, saving rhythm, and forecast confidence. Track improvements over time—like a credit score for liquidity.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-8 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-chart-5 to-chart-2 flex items-center justify-center shrink-0">
+                  <Bell className="w-6 h-6 text-white" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">AI Nudges System</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Adaptive notifications engine that learns your tolerance and motivation to provide the right push at the right time. Not spammy—just actionable. Helps you stay on track without overwhelm.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          <div className="mt-12 text-center">
+            <Card className="p-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
+              <p className="text-lg text-foreground leading-relaxed max-w-3xl mx-auto">
+                <span className="font-semibold">These aren't features you'll find elsewhere.</span> Each system is built from the ground up to work together, creating a predictive, behavior-driven financial clarity platform—not just another budgeting app.
               </p>
             </Card>
           </div>

@@ -356,7 +356,7 @@ export default function Landing() {
       </section>
 
       {/* How It Works */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center space-y-4 mb-16">
             <h2 className="text-4xl sm:text-5xl font-bold">No setup stress. Just clarity.</h2>
