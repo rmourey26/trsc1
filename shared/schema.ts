@@ -177,6 +177,59 @@ export const nudges = pgTable("nudges", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Payday predictions table
+export const paydayPredictions = pgTable("payday_predictions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  paydayType: text("payday_type").notNull(), // weekly, biweekly, semimonthly, monthly
+  nextPaydayDate: timestamp("next_payday_date").notNull(),
+  confidence: integer("confidence").default(0).notNull(), // 0-100
+  averageAmount: decimal("average_amount", { precision: 12, scale: 2 }).notNull(),
+  lastDetectedAt: timestamp("last_detected_at").defaultNow().notNull(),
+  paymentHistory: jsonb("payment_history").default([]).notNull(), // [{date, amount}]
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Shortage alerts table
+export const shortageAlerts = pgTable("shortage_alerts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  alertDate: timestamp("alert_date").notNull(),
+  projectedShortfall: decimal("projected_shortfall", { precision: 12, scale: 2 }).notNull(),
+  confidence: integer("confidence").default(0).notNull(), // 0-100
+  reason: text("reason").notNull(), // "Rent payment due on 3/15, projected balance: -$200"
+  status: text("status").default("active").notNull(), // active, dismissed, resolved
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Spending patterns table
+export const spendingPatterns = pgTable("spending_patterns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  averageMonthly: decimal("average_monthly", { precision: 12, scale: 2 }).notNull(),
+  trend: text("trend").notNull(), // increasing, stable, decreasing
+  trendPercentage: decimal("trend_percentage", { precision: 5, scale: 2 }), // +15.5 or -8.2
+  peakDay: text("peak_day"), // monday, tuesday, etc
+  topMerchant: text("top_merchant"),
+  topMerchantAmount: decimal("top_merchant_amount", { precision: 12, scale: 2 }),
+  lastUpdated: timestamp("last_updated").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Category forecasts table
+export const categoryForecasts = pgTable("category_forecasts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  forecastMonth: text("forecast_month").notNull(), // "2025-03"
+  predictedAmount: decimal("predicted_amount", { precision: 12, scale: 2 }).notNull(),
+  confidence: integer("confidence").default(0).notNull(), // 0-100
+  comparisonToAverage: decimal("comparison_to_average", { precision: 5, scale: 2 }), // +12.5 or -5.3
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   accounts: many(accounts),
@@ -188,6 +241,10 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   microGoals: many(microGoals),
   scenarios: many(scenarios),
   nudges: many(nudges),
+  paydayPrediction: one(paydayPredictions),
+  shortageAlerts: many(shortageAlerts),
+  spendingPatterns: many(spendingPatterns),
+  categoryForecasts: many(categoryForecasts),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -263,6 +320,34 @@ export const nudgesRelations = relations(nudges, ({ one }) => ({
   }),
 }));
 
+export const paydayPredictionsRelations = relations(paydayPredictions, ({ one }) => ({
+  user: one(users, {
+    fields: [paydayPredictions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const shortageAlertsRelations = relations(shortageAlerts, ({ one }) => ({
+  user: one(users, {
+    fields: [shortageAlerts.userId],
+    references: [users.id],
+  }),
+}));
+
+export const spendingPatternsRelations = relations(spendingPatterns, ({ one }) => ({
+  user: one(users, {
+    fields: [spendingPatterns.userId],
+    references: [users.id],
+  }),
+}));
+
+export const categoryForecastsRelations = relations(categoryForecasts, ({ one }) => ({
+  user: one(users, {
+    fields: [categoryForecasts.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -331,6 +416,29 @@ export const insertNudgeSchema = createInsertSchema(nudges).omit({
   actedAt: true,
 });
 
+export const insertPaydayPredictionSchema = createInsertSchema(paydayPredictions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastDetectedAt: true,
+});
+
+export const insertShortageAlertSchema = createInsertSchema(shortageAlerts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSpendingPatternSchema = createInsertSchema(spendingPatterns).omit({
+  id: true,
+  createdAt: true,
+  lastUpdated: true,
+});
+
+export const insertCategoryForecastSchema = createInsertSchema(categoryForecasts).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -362,3 +470,15 @@ export type InsertScenario = z.infer<typeof insertScenarioSchema>;
 
 export type Nudge = typeof nudges.$inferSelect;
 export type InsertNudge = z.infer<typeof insertNudgeSchema>;
+
+export type PaydayPrediction = typeof paydayPredictions.$inferSelect;
+export type InsertPaydayPrediction = z.infer<typeof insertPaydayPredictionSchema>;
+
+export type ShortageAlert = typeof shortageAlerts.$inferSelect;
+export type InsertShortageAlert = z.infer<typeof insertShortageAlertSchema>;
+
+export type SpendingPattern = typeof spendingPatterns.$inferSelect;
+export type InsertSpendingPattern = z.infer<typeof insertSpendingPatternSchema>;
+
+export type CategoryForecast = typeof categoryForecasts.$inferSelect;
+export type InsertCategoryForecast = z.infer<typeof insertCategoryForecastSchema>;

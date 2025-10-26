@@ -31,6 +31,7 @@ import Pricing from "@/pages/pricing";
 import Security from "@/pages/security";
 import Blog from "@/pages/blog";
 import Careers from "@/pages/careers";
+import Press from "@/pages/press";
 import { useEffect } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -109,6 +110,7 @@ function Router() {
       <Route path="/security" component={Security} />
       <Route path="/blog" component={Blog} />
       <Route path="/careers" component={Careers} />
+      <Route path="/press" component={Press} />
       <Route path="/dashboard">
         <DashboardLayout>
           <Dashboard />
