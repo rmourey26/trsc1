@@ -76,6 +76,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updates: any = {};
 
+      if (validatedData.firstName !== undefined) {
+        updates.firstName = validatedData.firstName;
+      }
+
+      if (validatedData.lastName !== undefined) {
+        updates.lastName = validatedData.lastName;
+      }
+
       if (validatedData.email) {
         const existingEmail = await storage.getUserByEmail(validatedData.email);
         if (existingEmail && existingEmail.id !== user.id) {

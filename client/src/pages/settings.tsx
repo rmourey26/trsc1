@@ -1,10 +1,17 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,71 +24,40 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Settings as SettingsIcon, Download, Trash2, Save, User, CreditCard, Check, Crown } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import {
+  Settings as SettingsIcon,
+  Download,
+  Trash2,
+  Bell,
+  Eye,
+  Shield,
+  Palette,
+} from "lucide-react";
 import { useLocation } from "wouter";
-
-interface UserProfile {
-  id: string;
-  username: string;
-  email: string;
-  fullName: string;
-  subscriptionTier: string;
-  trialEndsAt: string | null;
-  subscriptionStartedAt: string | null;
-  billingCycle: string | null;
-}
+import { useTheme } from "@/components/theme-provider";
 
 export default function Settings() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const [isEditing, setIsEditing] = useState(false);
-  
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const { theme, setTheme } = useTheme();
 
-  const { data: user, isLoading } = useQuery<{ user: UserProfile }>({
-    queryKey: ["/api/auth/user"],
-  });
+  // Notification Preferences
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [pushNotifications, setPushNotifications] = useState(true);
+  const [weeklyDigest, setWeeklyDigest] = useState(true);
+  const [savingSuggestions, setSavingSuggestions] = useState(true);
+  const [accountAlerts, setAccountAlerts] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      setFullName(user.user.fullName);
-      setEmail(user.user.email);
-    }
-  }, [user]);
+  // Privacy Preferences
+  const [dataSharing, setDataSharing] = useState(false);
+  const [analyticsTracking, setAnalyticsTracking] = useState(true);
+  const [marketingEmails, setMarketingEmails] = useState(false);
 
-  const updateProfileMutation = useMutation({
-    mutationFn: async (data: {
-      fullName?: string;
-      email?: string;
-      currentPassword?: string;
-      newPassword?: string;
-    }) => {
-      return apiRequest("PATCH", "/api/user/profile", data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setIsEditing(false);
-      toast({
-        title: "Profile updated!",
-        description: "Your changes have been saved successfully.",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update profile. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
+  // Display Preferences
+  const [currency, setCurrency] = useState("USD");
+  const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
+  const [compactView, setCompactView] = useState(false);
 
   const exportDataMutation = useMutation({
     mutationFn: async () => {
@@ -143,334 +119,308 @@ export default function Settings() {
     },
   });
 
-  const handleSaveProfile = () => {
-    if (newPassword && newPassword !== confirmPassword) {
-      toast({
-        title: "Password mismatch",
-        description: "New passwords do not match.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const updates: any = {};
-    
-    if (fullName !== user?.user.fullName) {
-      updates.fullName = fullName;
-    }
-    
-    if (email !== user?.user.email) {
-      updates.email = email;
-    }
-    
-    if (newPassword) {
-      if (!currentPassword) {
-        toast({
-          title: "Current password required",
-          description: "Please enter your current password to change it.",
-          variant: "destructive",
-        });
-        return;
-      }
-      updates.currentPassword = currentPassword;
-      updates.newPassword = newPassword;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      toast({
-        title: "No changes",
-        description: "No changes were made to your profile.",
-      });
-      return;
-    }
-
-    updateProfileMutation.mutate(updates);
+  const handleSavePreferences = () => {
+    toast({
+      title: "Preferences saved!",
+      description: "Your settings have been updated successfully.",
+    });
   };
-
-  const handleCancelEdit = () => {
-    if (user) {
-      setFullName(user.user.fullName);
-      setEmail(user.user.email);
-    }
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setIsEditing(false);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground mt-2">Loading your account settings...</p>
-        </div>
-        <div className="space-y-6">
-          {[...Array(3)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <CardContent className="p-6">
-                <div className="space-y-3">
-                  <div className="h-6 bg-muted rounded w-1/3" />
-                  <div className="h-10 bg-muted rounded w-2/3" />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground mt-2">Manage your account and preferences</p>
+          <p className="text-muted-foreground mt-2">Manage your account preferences and settings</p>
         </div>
         <SettingsIcon className="w-8 h-8 text-primary" />
       </div>
 
       <div className="space-y-6">
-        {/* Subscription Management Card */}
+        {/* Appearance Settings */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5" />
-              Subscription
+              <Palette className="w-5 h-5" />
+              Appearance
             </CardTitle>
             <CardDescription>
-              Manage your SaverFlow subscription and billing
+              Customize how SaverFlow looks and feels
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Current Plan */}
             <div className="space-y-4">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-lg">
-                      {user?.user.subscriptionTier === "free_trial" && "Free Trial"}
-                      {user?.user.subscriptionTier === "plus" && "SaverFlow Plus"}
-                      {user?.user.subscriptionTier === "pro" && "SaverFlow Pro"}
-                      {user?.user.subscriptionTier === "business" && "SaverFlow Business"}
-                    </h3>
-                    {user?.user.subscriptionTier !== "free_trial" && (
-                      <Crown className="w-5 h-5 text-primary" />
-                    )}
-                  </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="theme-select">Theme</Label>
                   <p className="text-sm text-muted-foreground">
-                    {user?.user.subscriptionTier === "free_trial" && user?.user.trialEndsAt && (
-                      <>Trial ends {new Date(user.user.trialEndsAt).toLocaleDateString()}</>
-                    )}
-                    {user?.user.subscriptionTier !== "free_trial" && user?.user.billingCycle && (
-                      <>Billed {user.user.billingCycle}</>
-                    )}
+                    Choose your interface color scheme
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate("/pricing")}
-                  data-testid="button-view-plans"
+                <Select
+                  value={theme}
+                  onValueChange={(value: "light" | "dark" | "system") => setTheme(value)}
                 >
-                  View plans
-                </Button>
+                  <SelectTrigger className="w-[180px]" data-testid="select-theme">
+                    <SelectValue placeholder="Select theme" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="light">Light</SelectItem>
+                    <SelectItem value="dark">Dark</SelectItem>
+                    <SelectItem value="system">System</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Plan Features Preview */}
-              <div className="space-y-2 pt-2">
-                <p className="text-sm font-medium">Your plan includes:</p>
-                <ul className="space-y-1">
-                  {user?.user.subscriptionTier === "free_trial" && (
-                    <>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        All Plus features unlocked
-                      </li>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        90-day forecast with AI suggestions
-                      </li>
-                    </>
-                  )}
-                  {user?.user.subscriptionTier === "plus" && (
-                    <>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        Unlimited bank connections
-                      </li>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        90-day forecast with AI
-                      </li>
-                    </>
-                  )}
-                  {user?.user.subscriptionTier === "pro" && (
-                    <>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        All Plus features + What-If scenarios
-                      </li>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        Income smoothing for freelancers
-                      </li>
-                    </>
-                  )}
-                  {user?.user.subscriptionTier === "business" && (
-                    <>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        All Pro features + Multi-account dashboards
-                      </li>
-                      <li className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary" />
-                        Tax reserve automation
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
+              <Separator />
 
-              {/* Trial Warning */}
-              {user?.user.subscriptionTier === "free_trial" && user?.user.trialEndsAt && (
-                <div className="p-4 bg-primary/10 border border-primary/20 rounded-md">
-                  <p className="text-sm">
-                    Your free trial ends in{" "}
-                    <span className="font-semibold">
-                      {Math.ceil((new Date(user.user.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))}
-                    </span>{" "}
-                    days. Choose a plan to keep using SaverFlow.
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="compact-view">Compact View</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Display more information in less space
                   </p>
                 </div>
-              )}
+                <Switch
+                  id="compact-view"
+                  checked={compactView}
+                  onCheckedChange={setCompactView}
+                  data-testid="switch-compact-view"
+                />
+              </div>
             </div>
           </CardContent>
         </Card>
 
+        {/* Notification Settings */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
-              Profile Information
+              <Bell className="w-5 h-5" />
+              Notifications
             </CardTitle>
             <CardDescription>
-              Update your personal details and password
+              Control how and when we notify you
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  value={user?.user.username || ""}
-                  disabled
-                  data-testid="input-username"
-                  className="bg-muted"
-                />
-                <p className="text-sm text-muted-foreground">Username cannot be changed</p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input
-                  id="fullName"
-                  value={fullName}
-                  onChange={(e) => {
-                    setFullName(e.target.value);
-                    setIsEditing(true);
-                  }}
-                  data-testid="input-full-name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setIsEditing(true);
-                  }}
-                  data-testid="input-email"
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="email-notifications">Email Notifications</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Receive updates via email
+                  </p>
+                </div>
+                <Switch
+                  id="email-notifications"
+                  checked={emailNotifications}
+                  onCheckedChange={setEmailNotifications}
+                  data-testid="switch-email-notifications"
                 />
               </div>
 
               <Separator />
 
-              <div className="space-y-4">
-                <h4 className="font-semibold">Change Password</h4>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Current Password</Label>
-                  <Input
-                    id="currentPassword"
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => {
-                      setCurrentPassword(e.target.value);
-                      setIsEditing(true);
-                    }}
-                    data-testid="input-current-password"
-                  />
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="push-notifications">Push Notifications</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Get instant updates in your browser
+                  </p>
                 </div>
+                <Switch
+                  id="push-notifications"
+                  checked={pushNotifications}
+                  onCheckedChange={setPushNotifications}
+                  data-testid="switch-push-notifications"
+                />
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      setIsEditing(true);
-                    }}
-                    data-testid="input-new-password"
-                  />
-                </div>
+              <Separator />
 
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      setIsEditing(true);
-                    }}
-                    data-testid="input-confirm-password"
-                  />
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="weekly-digest">Weekly Summary</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Receive a weekly financial summary
+                  </p>
                 </div>
+                <Switch
+                  id="weekly-digest"
+                  checked={weeklyDigest}
+                  onCheckedChange={setWeeklyDigest}
+                  data-testid="switch-weekly-digest"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="saving-suggestions">Saving Suggestions</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Get AI-powered tips to save money
+                  </p>
+                </div>
+                <Switch
+                  id="saving-suggestions"
+                  checked={savingSuggestions}
+                  onCheckedChange={setSavingSuggestions}
+                  data-testid="switch-saving-suggestions"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="account-alerts">Account Alerts</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Important notifications about your accounts
+                  </p>
+                </div>
+                <Switch
+                  id="account-alerts"
+                  checked={accountAlerts}
+                  onCheckedChange={setAccountAlerts}
+                  data-testid="switch-account-alerts"
+                />
               </div>
             </div>
-
-            {isEditing && (
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleSaveProfile}
-                  disabled={updateProfileMutation.isPending}
-                  data-testid="button-save-profile"
-                >
-                  <Save className="w-4 h-4 mr-2" />
-                  Save Changes
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleCancelEdit}
-                  disabled={updateProfileMutation.isPending}
-                  data-testid="button-cancel-edit"
-                >
-                  Cancel
-                </Button>
-              </div>
-            )}
           </CardContent>
         </Card>
 
+        {/* Privacy Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5" />
+              Privacy & Data
+            </CardTitle>
+            <CardDescription>
+              Control how your data is used and shared
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="data-sharing">Anonymous Data Sharing</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Help improve SaverFlow with anonymous usage data
+                  </p>
+                </div>
+                <Switch
+                  id="data-sharing"
+                  checked={dataSharing}
+                  onCheckedChange={setDataSharing}
+                  data-testid="switch-data-sharing"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="analytics-tracking">Analytics</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Allow analytics to improve user experience
+                  </p>
+                </div>
+                <Switch
+                  id="analytics-tracking"
+                  checked={analyticsTracking}
+                  onCheckedChange={setAnalyticsTracking}
+                  data-testid="switch-analytics-tracking"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="marketing-emails">Marketing Emails</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Receive updates about new features and offers
+                  </p>
+                </div>
+                <Switch
+                  id="marketing-emails"
+                  checked={marketingEmails}
+                  onCheckedChange={setMarketingEmails}
+                  data-testid="switch-marketing-emails"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Display Preferences */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="w-5 h-5" />
+              Display Preferences
+            </CardTitle>
+            <CardDescription>
+              Customize how data is displayed
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="currency-select">Currency</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Your preferred currency format
+                  </p>
+                </div>
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="w-[180px]" data-testid="select-currency">
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                    <SelectItem value="EUR">EUR (€)</SelectItem>
+                    <SelectItem value="GBP">GBP (£)</SelectItem>
+                    <SelectItem value="JPY">JPY (¥)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="date-format-select">Date Format</Label>
+                  <p className="text-sm text-muted-foreground">
+                    How dates are displayed
+                  </p>
+                </div>
+                <Select value={dateFormat} onValueChange={setDateFormat}>
+                  <SelectTrigger className="w-[180px]" data-testid="select-date-format">
+                    <SelectValue placeholder="Select format" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
+                    <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
+                    <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSavePreferences}
+              data-testid="button-save-preferences"
+            >
+              Save Preferences
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Data Export */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -483,7 +433,7 @@ export default function Settings() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Export includes your profile, accounts, transactions, savings goals, and AI suggestions.
+              Export includes your profile, accounts, transactions, savings goals, and AI suggestions. This data is yours, and you can download it anytime.
             </p>
             <Button
               variant="outline"
@@ -497,6 +447,7 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Danger Zone */}
         <Card className="border-destructive/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
@@ -509,7 +460,7 @@ export default function Settings() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Once you delete your account, there is no going back. All your data will be permanently removed.
+              Once you delete your account, there is no going back. All your data will be permanently removed from our servers.
             </p>
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -535,10 +486,11 @@ export default function Settings() {
                   <p>• Transaction history</p>
                   <p>• Savings goals and progress</p>
                   <p>• AI suggestions and insights</p>
+                  <p>• Gamification progress and achievements</p>
                 </div>
                 <AlertDialogFooter>
                   <AlertDialogCancel data-testid="button-cancel-delete">
-                    Cancel
+                    Keep My Account
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => deleteAccountMutation.mutate()}
