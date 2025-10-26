@@ -32,7 +32,8 @@ import Security from "@/pages/security";
 import Blog from "@/pages/blog";
 import Careers from "@/pages/careers";
 import Press from "@/pages/press";
-import { useEffect } from "react";
+import Insights from "@/pages/insights";
+import { useEffect} from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -144,6 +145,11 @@ function Router() {
       <Route path="/dashboard/scenarios">
         <DashboardLayout>
           <Scenarios />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/insights">
+        <DashboardLayout>
+          <Insights />
         </DashboardLayout>
       </Route>
       <Route path="/dashboard/profile">
