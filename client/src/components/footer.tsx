@@ -79,7 +79,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#how-it-works">
+                <Link href="/how-it-works">
                   <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-how-it-works">
                     How It Works
                   </span>
