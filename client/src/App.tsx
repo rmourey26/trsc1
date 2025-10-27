@@ -7,9 +7,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { BottomNav } from "@/components/bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/hooks/useAuth";
+import { Link } from "wouter";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Onboarding from "@/pages/onboarding";
@@ -69,20 +72,45 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider style={style as React.CSSProperties}>
       <div className="flex h-screen w-full overflow-x-hidden">
-        <AppSidebar />
+        {/* Desktop Sidebar - hidden on mobile */}
+        <div className="hidden md:block">
+          <AppSidebar />
+        </div>
+        
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between p-4 border-b bg-background">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
+          {/* Simplified Header */}
+          <header className="flex items-center justify-between p-4 border-b bg-background sticky top-0 z-30">
+            <div className="flex items-center gap-3">
+              {/* Desktop: Show sidebar trigger */}
+              <div className="hidden md:block">
+                <SidebarTrigger data-testid="button-sidebar-toggle" />
+              </div>
+              
+              {/* Mobile: Show logo */}
+              <div className="md:hidden">
+                <Link href="/dashboard">
+                  <a className="cursor-pointer inline-block" data-testid="link-logo-mobile" aria-label="Go to dashboard">
+                    <Logo size="sm" />
+                  </a>
+                </Link>
+              </div>
+            </div>
+            
             <ThemeToggle />
           </header>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            <main className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full">
+          
+          {/* Main Content with bottom padding for mobile nav */}
+          <div className="flex-1 overflow-y-auto overflow-x-hidden pb-0 md:pb-0">
+            <main className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full pb-20 md:pb-8">
               {children}
             </main>
             <Footer />
           </div>
         </div>
       </div>
+      
+      {/* Mobile Bottom Navigation */}
+      <BottomNav />
     </SidebarProvider>
   );
 }
