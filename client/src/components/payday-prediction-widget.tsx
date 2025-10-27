@@ -59,7 +59,7 @@ export function PaydayPredictionWidget() {
             data-testid="button-analyze-payday-widget"
           >
             <RefreshCw className={`w-3 h-3 mr-2 ${analyzeMutation.isPending ? "animate-spin" : ""}`} />
-            Analyze Income
+            Analyze
           </Button>
         </CardContent>
       </Card>
@@ -120,7 +120,7 @@ export function PaydayPredictionWidget() {
 
         <Link href="/dashboard/insights">
           <Button variant="ghost" size="sm" className="w-full" data-testid="button-view-insights">
-            View All Insights
+            View Insights
             <ArrowRight className="ml-2 w-3 h-3" />
           </Button>
         </Link>

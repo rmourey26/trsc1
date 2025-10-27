@@ -88,7 +88,7 @@ export function ShortageAlertsWidget() {
             </div>
             <Link href="/dashboard/insights">
               <Button variant="ghost" size="sm" className="w-full" data-testid="button-view-all-alerts">
-                View All Alerts
+                View Alerts
                 <ArrowRight className="ml-2 w-3 h-3" />
               </Button>
             </Link>
@@ -107,7 +107,7 @@ export function ShortageAlertsWidget() {
               data-testid="button-analyze-shortages-widget"
             >
               <RefreshCw className={`w-3 h-3 mr-2 ${analyzeMutation.isPending ? "animate-spin" : ""}`} />
-              Analyze Cash Flow
+              Analyze
             </Button>
           </>
         )}

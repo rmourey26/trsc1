@@ -62,7 +62,7 @@ export default function MicroGoalsWidget() {
             </p>
             <Link href="/dashboard/goals">
               <Button variant="outline" size="sm" className="mt-2" data-testid="button-view-goals">
-                View All Goals
+                View Goals
               </Button>
             </Link>
           </div>

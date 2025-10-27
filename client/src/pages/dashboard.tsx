@@ -292,7 +292,7 @@ export default function Dashboard() {
                   disabled={checkInMutation.isPending}
                   data-testid="button-daily-checkin"
                 >
-                  {checkInMutation.isPending ? "Checking in..." : "Daily Check-In"}
+                  {checkInMutation.isPending ? "Checking in..." : "Check In"}
                 </Button>
               </div>
             )}
@@ -460,7 +460,7 @@ export default function Dashboard() {
                 <Link href="/dashboard/accounts">
                   <Button variant="default" className="mt-2" data-testid="button-add-transaction">
                     <Plus className="w-4 h-4 mr-2" />
-                    Connect Account
+                    Link Bank
                   </Button>
                 </Link>
               </div>

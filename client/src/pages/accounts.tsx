@@ -96,7 +96,7 @@ export default function Accounts() {
           <DialogTrigger asChild>
             <Button data-testid="button-add-account">
               <Plus className="w-4 h-4 mr-2" />
-              Connect Account
+              Link Bank
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -168,7 +168,7 @@ export default function Accounts() {
                 />
               </div>
               <Button type="submit" className="w-full" disabled={createAccountMutation.isPending} data-testid="button-submit-account">
-                {createAccountMutation.isPending ? "Connecting..." : "Connect Account"}
+                {createAccountMutation.isPending ? "Connecting..." : "Link Bank"}
               </Button>
             </form>
           </DialogContent>
@@ -199,7 +199,7 @@ export default function Accounts() {
             </p>
             <Button onClick={() => setOpen(true)} data-testid="button-connect-first-account">
               <Plus className="w-4 h-4 mr-2" />
-              Connect Account
+              Link Bank
             </Button>
           </CardContent>
         </Card>

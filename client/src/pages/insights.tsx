@@ -212,7 +212,7 @@ export default function Insights() {
                   onClick={() => analyzePayday.mutate()}
                   data-testid="button-analyze-payday-empty"
                 >
-                  Analyze Income Pattern
+                  Analyze
                 </Button>
               </div>
             )}

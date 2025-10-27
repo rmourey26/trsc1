@@ -85,7 +85,7 @@ export default function Suggestions() {
             data-testid="button-generate-suggestions"
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${generateSuggestionsMutation.isPending ? 'animate-spin' : ''}`} />
-            Generate New
+            Generate
           </Button>
         </div>
         <AIDisclosure variant="full" />
@@ -119,7 +119,7 @@ export default function Suggestions() {
               data-testid="button-generate-first-suggestion"
             >
               <Sparkles className="w-4 h-4 mr-2" />
-              Generate Suggestions
+              Generate
             </Button>
           </CardContent>
         </Card>
