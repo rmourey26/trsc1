@@ -64,7 +64,7 @@ export default function Landing() {
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login" className="w-full sm:w-auto">
                   <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
-                    Start free and see your next 90 days instantly
+                    Start Free
                     <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </a>
