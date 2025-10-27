@@ -56,25 +56,10 @@ function updateUserSession(
   user.expires_at = user.claims?.exp;
 }
 
-async function upsertUser(claims: any) {
-  const userId = claims["sub"];
-  
-  // Upsert the user
-  await storage.upsertUser({
-    id: userId,
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
-  });
-
-  // Check if this is a first-time user (no stats exist)
-  const existingStats = await storage.getUserStats(userId);
-  
-  if (!existingStats) {
-    // Create user stats for gamification
-    await storage.createUserStats({
-      userId,
+async function createSampleData(userId: string): Promise<void> {
+  // Create user stats for gamification
+  await storage.createUserStats({
+    userId,
       currentStreak: 0,
       longestStreak: 0,
       lastCheckIn: null,
@@ -84,9 +69,9 @@ async function upsertUser(claims: any) {
       level: 1,
     });
 
-    // Create sample demo account
-    const account = await storage.createAccount({
-      userId,
+  // Create sample demo account
+  const account = await storage.createAccount({
+    userId,
       accountName: "Main Checking",
       accountType: "checking",
       balance: "5247.00",
@@ -95,68 +80,67 @@ async function upsertUser(claims: any) {
       isConnected: true,
     });
 
-    // Create sample transactions
-    const transactions = [
-      {
-        accountId: account.id,
-        userId,
+  // Create sample transactions
+  const transactions = [
+    {
+      accountId: account.id,
+      userId,
         amount: "3200.00",
         description: "Monthly Salary",
         category: "Income",
         type: "income",
         date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
       },
-      {
-        accountId: account.id,
-        userId,
-        amount: "-1200.00",
+    {
+      accountId: account.id,
+      userId,
+      amount: "-1200.00",
         description: "Rent Payment",
         category: "Housing",
         type: "expense",
         date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
       },
-      {
-        accountId: account.id,
-        userId,
-        amount: "-85.50",
+    {
+      accountId: account.id,
+      userId,
+      amount: "-85.50",
         description: "Grocery Store",
         category: "Food & Dining",
         type: "expense",
         date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
       },
-      {
-        accountId: account.id,
-        userId,
-        amount: "-45.00",
+    {
+      accountId: account.id,
+      userId,
+      amount: "-45.00",
         description: "Gas Station",
         category: "Transportation",
         type: "expense",
         date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
       },
-      {
-        accountId: account.id,
-        userId,
-        amount: "500.00",
+    {
+      accountId: account.id,
+      userId,
+      amount: "500.00",
         description: "Freelance Project",
         category: "Income",
         type: "income",
         date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
       },
-    ];
+  ];
 
-    for (const t of transactions) {
-      await storage.createTransaction(t);
-    }
-
-    // Create sample savings goal
-    await storage.createGoal({
-      userId,
-      name: "Emergency Fund",
-      targetAmount: "10000.00",
-      currentAmount: "2500.00",
-      deadline: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
-    });
+  for (const t of transactions) {
+    await storage.createTransaction(t);
   }
+
+  // Create sample savings goal
+  await storage.createGoal({
+    userId,
+    name: "Emergency Fund",
+    targetAmount: "10000.00",
+    currentAmount: "2500.00",
+    deadline: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+  });
 }
 
 export async function setupAuth(app: Express) {
@@ -171,9 +155,29 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
+    const user: any = {};
     updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
+    
+    // Upsert user and get the actual user ID
+    const claims = tokens.claims();
+    if (!claims) {
+      throw new Error("No claims found in token");
+    }
+    
+    const actualUser = await storage.upsertUser({
+      id: String(claims["sub"]),
+      email: String(claims["email"] || ""),
+      firstName: String(claims["first_name"] || ""),
+      lastName: String(claims["last_name"] || ""),
+      profileImageUrl: String(claims["profile_image_url"] || ""),
+    });
+    
+    // Store the actual user ID in the session
+    user.userId = actualUser.id;
+    
+    // Don't create sample data here - let onboarding page handle it
+    // This allows users to choose between bank connection or manual entry
+    
     verified(null, user);
   };
 
@@ -201,9 +205,35 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+    passport.authenticate(`replitauth:${req.hostname}`, async (err: any, user: any) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.redirect("/api/login");
+      }
+      
+      req.logIn(user, async (loginErr) => {
+        if (loginErr) {
+          return next(loginErr);
+        }
+        
+        // Honor successReturnToOrRedirect for deep-linking
+        const returnTo = (req.session as any).returnTo;
+        if (returnTo && typeof returnTo === 'string') {
+          delete (req.session as any).returnTo;
+          return res.redirect(returnTo);
+        }
+        
+        // Check if user has existing data (more reliable than session-based flag)
+        // Use the actual user ID stored in the session
+        const userId = user.userId || user.claims?.sub;
+        const hasStats = userId ? await storage.getUserStats(userId) : null;
+        
+        // Redirect new users to onboarding, returning users to dashboard
+        const redirectPath = hasStats ? "/dashboard" : "/onboarding";
+        return res.redirect(redirectPath);
+      });
     })(req, res, next);
   });
 

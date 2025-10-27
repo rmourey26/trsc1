@@ -259,12 +259,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/accounts", isAuthenticated, async (req: any, res: Response) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = insertAccountSchema.parse({
         ...req.body,
-        userId: req.user.claims.sub,
+        userId,
       });
 
       const account = await storage.createAccount(validatedData);
+      
+      // Initialize user stats if this is their first account (completing onboarding)
+      const existingStats = await storage.getUserStats(userId);
+      if (!existingStats) {
+        await storage.createUserStats({
+          userId,
+          currentStreak: 0,
+          longestStreak: 0,
+          lastCheckIn: null,
+          totalSugggestionsApproved: 0,
+          totalGoalsCompleted: 0,
+          totalPointsEarned: 0,
+          level: 1,
+        });
+      }
+      
       res.json(account);
     } catch (error) {
       if (error instanceof ZodError) {
