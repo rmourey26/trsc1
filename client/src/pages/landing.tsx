@@ -23,7 +23,7 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -55,50 +55,50 @@ export default function Landing() {
                   <span>Simple financial flow</span>
                 </div>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
                 Feel good about your <span className="text-primary">money</span> again.
               </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
                 No stress. No guilt. Just a clear view of what is coming and how to stay ahead of it.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <a href="/api/login">
-                  <Button size="lg" className="text-base px-8" data-testid="button-get-started">
+                <a href="/api/login" className="w-full sm:w-auto">
+                  <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
                     Start free and see your next 90 days instantly
-                    <ArrowRight className="ml-2 w-5 h-5" />
+                    <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </a>
-                <Link href="/how-it-works">
-                  <Button size="lg" variant="outline" className="text-base px-8" data-testid="button-learn-more">
+                <Link href="/how-it-works" className="w-full sm:w-auto">
+                  <Button size="lg" variant="outline" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-learn-more">
                     See How It Works
-                    <ChevronRight className="ml-2 w-5 h-5" />
+                    <ChevronRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </Link>
               </div>
               <div className="space-y-3">
-                <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4" />
-                    <span>No credit card</span>
+                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
+                    <span className="whitespace-nowrap">No credit card</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4" />
-                    <span>Free forever</span>
+                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
+                    <span className="whitespace-nowrap">Free forever</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4" />
-                    <span>2 min setup</span>
+                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
+                    <span className="whitespace-nowrap">2 min setup</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="flex -space-x-2">
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <div className="flex -space-x-2 shrink-0">
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
+                      <div key={i} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
                         {String.fromCharCode(64 + i)}
                       </div>
                     ))}
                   </div>
-                  <span className="text-muted-foreground">
+                  <span className="text-muted-foreground leading-tight">
                     Join <span className="font-semibold text-foreground">2,400+</span> people taking control of their money
                   </span>
                 </div>

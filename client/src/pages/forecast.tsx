@@ -34,7 +34,7 @@ export default function Forecast() {
   })) || [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 overflow-x-hidden">
       <div className="space-y-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>

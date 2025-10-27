@@ -66,15 +66,15 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full">
+      <div className="flex h-screen w-full overflow-x-hidden">
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
           <header className="flex items-center justify-between p-4 border-b bg-background">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <ThemeToggle />
           </header>
-          <div className="flex-1 overflow-y-auto">
-            <main className="p-8 max-w-[1600px] mx-auto w-full">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
+            <main className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full">
               {children}
             </main>
             <Footer />

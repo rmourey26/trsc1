@@ -142,7 +142,7 @@ export default function Dashboard() {
   const trialExpired = user?.trialEndsAt && isTrialExpired(user.trialEndsAt);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 overflow-x-hidden">
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
       
       {/* Trial Expiration Banner */}
