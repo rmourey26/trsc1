@@ -45,7 +45,7 @@ const moreMenuItems = [
     icon: Calculator,
   },
   {
-    title: "AI Suggestions",
+    title: "Suggestions",
     url: "/dashboard/suggestions",
     icon: Sparkles,
   },

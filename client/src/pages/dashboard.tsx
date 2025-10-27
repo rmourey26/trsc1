@@ -532,7 +532,7 @@ export default function Dashboard() {
                 <Link href="/dashboard/goals">
                   <Button variant="default" className="mt-2" data-testid="button-create-goal">
                     <Plus className="w-4 h-4 mr-2" />
-                    Create Your First Goal
+                    Create Goal
                   </Button>
                 </Link>
               </div>

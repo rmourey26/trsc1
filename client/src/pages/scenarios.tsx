@@ -238,7 +238,7 @@ export default function Scenarios() {
             </div>
             <Button onClick={() => setShowCreate(true)} data-testid="button-create-first-scenario">
               <Plus className="w-4 h-4 mr-2" />
-              Create Your First Scenario
+              Create Scenario
             </Button>
           </CardContent>
         </Card>

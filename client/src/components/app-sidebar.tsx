@@ -47,7 +47,7 @@ const mainMenuItems = [
     icon: Brain,
   },
   {
-    title: "AI Suggestions",
+    title: "Suggestions",
     url: "/dashboard/suggestions",
     icon: Sparkles,
   },

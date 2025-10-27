@@ -74,7 +74,7 @@ export default function Landing() {
                 </a>
                 <Link href="/how-it-works" className="w-full sm:w-auto">
                   <Button size="lg" variant="outline" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-learn-more">
-                    See How It Works
+                    How It Works
                     <ChevronRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </Link>
