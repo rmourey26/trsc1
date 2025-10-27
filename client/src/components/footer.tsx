@@ -65,11 +65,9 @@ export function Footer() {
             <h4 className="font-semibold text-white text-sm uppercase tracking-wider">Product</h4>
             <ul className="space-y-3 text-sm">
               <li>
-                <Link href="/#features">
-                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-features">
-                    Features
-                  </span>
-                </Link>
+                <a href="/#features" className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-features">
+                  Features
+                </a>
               </li>
               <li>
                 <Link href="/pricing">
