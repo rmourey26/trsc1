@@ -136,11 +136,12 @@ export class DatabaseStorage implements IStorage {
     const existingUser = userData.email ? await this.getUserByEmail(userData.email) : undefined;
     
     if (existingUser) {
-      // Update existing user
+      // Update existing user - NEVER update the id to preserve foreign key relationships
+      const { id, ...updateData } = userData;
       const [user] = await db
         .update(users)
         .set({
-          ...userData,
+          ...updateData,
           updatedAt: new Date(),
         })
         .where(eq(users.id, existingUser.id))
@@ -148,7 +149,7 @@ export class DatabaseStorage implements IStorage {
       return user;
     }
     
-    // Try to insert, handle conflict on id
+    // Try to insert new user, handle conflict on id
     const [user] = await db
       .insert(users)
       .values(userData)
