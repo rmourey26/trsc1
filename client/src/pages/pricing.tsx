@@ -211,10 +211,10 @@ export default function Pricing() {
             <Sparkles className="w-4 h-4" />
             <span>Simple Pricing</span>
           </div>
-          <h1 className="text-5xl sm:text-6xl font-bold tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight px-4">
             Choose <span className="text-primary">your flow</span>
           </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
             Start free for 7 days. No credit card. No surprises.
           </p>
 
