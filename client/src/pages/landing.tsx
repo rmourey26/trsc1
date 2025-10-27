@@ -44,10 +44,10 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative pt-24 sm:pt-32 pb-12 sm:pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background" />
         <div className="max-w-7xl mx-auto relative">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-center">
             <div className="space-y-8">
               <div className="inline-block">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
@@ -104,17 +104,17 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-            <div className="relative space-y-6">
+            <div className="relative space-y-4 sm:space-y-6 hidden sm:block">
               <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 to-chart-2/20 rounded-3xl blur-3xl" />
               
               {/* Main Flow Card */}
-              <Card className="relative p-6 space-y-4 bg-card/50 backdrop-blur border-2 border-primary/20 hover-elevate transition-all">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-chart-4 animate-pulse" />
-                    <span className="text-sm font-medium">Live Balance Flow</span>
+              <Card className="relative p-4 sm:p-6 space-y-3 sm:space-y-4 bg-card/50 backdrop-blur border-2 border-primary/20 hover-elevate transition-all">
+                <div className="flex items-center justify-between min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-2 h-2 rounded-full bg-chart-4 animate-pulse shrink-0" />
+                    <span className="text-xs sm:text-sm font-medium truncate">Live Balance Flow</span>
                   </div>
-                  <span className="text-sm font-bold text-chart-4">+$1,247</span>
+                  <span className="text-xs sm:text-sm font-bold text-chart-4 shrink-0">+$1,247</span>
                 </div>
                 <div className="h-28 flex items-end gap-1.5">
                   {[65, 45, 80, 55, 90, 70, 85, 95, 75, 88].map((height, i) => (
@@ -147,15 +147,15 @@ export default function Landing() {
               </Card>
 
               {/* Confidence Indicator */}
-              <Card className="relative p-4 bg-card/50 backdrop-blur">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-chart-4/10 flex items-center justify-center">
-                      <Shield className="w-4 h-4 text-chart-4" />
+              <Card className="relative p-3 sm:p-4 bg-card/50 backdrop-blur">
+                <div className="flex items-center justify-between min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
+                      <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-chart-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-muted-foreground">Forecast Confidence</div>
-                      <div className="font-semibold text-sm">87% Accurate</div>
+                      <div className="font-semibold text-xs sm:text-sm">87% Accurate</div>
                     </div>
                   </div>
                   <div className="flex gap-1">
@@ -286,40 +286,40 @@ export default function Landing() {
       {/* Features Section */}
       <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">We built this for people who feel behind</h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <div className="text-center space-y-3 sm:space-y-4 mb-12 sm:mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold px-4">We built this for people who feel behind</h2>
+            <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
               You're not bad with money. You're just tired of tools that make it harder. Here's what actually helps.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <Card className="p-8 space-y-4 hover-elevate transition-all">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-primary" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
               </div>
-              <h3 className="text-2xl font-semibold">Answer "Can I afford this?"</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">Answer "Can I afford this?"</h3>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 The question that keeps you up at night. Will you have enough for rent next month? That dinner out? We show you 30, 60, 90 days ahead—so you know before you worry.
               </p>
             </Card>
 
-            <Card className="p-8 space-y-4 hover-elevate transition-all">
-              <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-chart-2" />
+            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-chart-2/10 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-chart-2" />
               </div>
-              <h3 className="text-2xl font-semibold">Save without the guilt</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">Save without the guilt</h3>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 No more "I should be saving more." Our AI finds the money you can actually afford to save right now. Move $25 today. Tap yes. Feel good about it.
               </p>
             </Card>
 
-            <Card className="p-8 space-y-4 hover-elevate transition-all">
-              <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center">
-                <Shield className="w-6 h-6 text-chart-4" />
+            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
+                <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-chart-4" />
               </div>
-              <h3 className="text-2xl font-semibold">We won't judge your spending</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">We won't judge your spending</h3>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 Your coffee habit? That impulse buy? Not our business. We show you patterns, not lectures. Bank-level security, read-only access, zero judgment.
               </p>
             </Card>
@@ -328,15 +328,15 @@ export default function Landing() {
       </section>
 
       {/* Mission Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
-          <Card className="p-12 space-y-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
-            <div className="text-center space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
-                <Sparkles className="w-4 h-4" />
+          <Card className="p-6 sm:p-8 md:p-12 space-y-6 sm:space-y-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
+            <div className="text-center space-y-4 sm:space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs sm:text-sm font-medium">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>Why we exist</span>
               </div>
-              <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight px-4">
                 Money does not have to feel heavy.
               </h2>
               <div className="space-y-4 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
