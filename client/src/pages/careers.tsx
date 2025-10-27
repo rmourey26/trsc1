@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Briefcase, Heart, Users, Sparkles } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { HamburgerMenu } from "@/components/hamburger-menu";
 import { Footer } from "@/components/footer";
 
 export default function Careers() {
@@ -13,11 +14,14 @@ export default function Careers() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Link href="/">
-              <div className="cursor-pointer">
-                <Logo size="lg" />
-              </div>
-            </Link>
+            <div className="flex items-center gap-3">
+              <HamburgerMenu />
+              <Link href="/">
+                <div className="cursor-pointer">
+                  <Logo size="lg" />
+                </div>
+              </Link>
+            </div>
             <div className="flex items-center gap-4">
               <Link href="/">
                 <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-home">

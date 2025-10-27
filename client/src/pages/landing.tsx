@@ -6,6 +6,7 @@ import { ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight } from "l
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
+import { HamburgerMenu } from "@/components/hamburger-menu";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -28,11 +29,14 @@ export default function Landing() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Link href="/">
-              <div className="cursor-pointer">
-                <Logo size="lg" />
-              </div>
-            </Link>
+            <div className="flex items-center gap-3">
+              <HamburgerMenu />
+              <Link href="/">
+                <div className="cursor-pointer">
+                  <Logo size="lg" />
+                </div>
+              </Link>
+            </div>
             <div className="flex items-center gap-4">
               <a href="/api/login">
                 <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">Sign In</Button>
