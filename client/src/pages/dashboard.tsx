@@ -186,25 +186,25 @@ export default function Dashboard() {
       )}
       
       {/* Hero Row - Runway Days + Mini Forecast + Upcoming + Quick Action */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
         {/* Runway Days - Big Hero Metric */}
         <Card className="md:col-span-2 lg:col-span-1 border-primary/20">
-          <CardHeader className="pb-3">
-            <CardDescription>
+          <CardHeader className="pb-2 sm:pb-3">
+            <CardDescription className="text-xs sm:text-sm">
               <TermTooltip 
                 term="Your Runway" 
                 definition="How many days you can cover your expenses with your current balance before needing more income. This helps answer 'Will I be okay?' without the stress."
               />
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-1 sm:space-y-2">
             <div className="flex items-baseline gap-2">
-              <div className="text-5xl font-bold tracking-tight" data-testid="text-runway-days">
+              <div className="text-4xl sm:text-5xl font-bold tracking-tight" data-testid="text-runway-days">
                 {runwayDays}
               </div>
-              <span className="text-lg text-muted-foreground">days</span>
+              <span className="text-base sm:text-lg text-muted-foreground">days</span>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Until you need income at your current spending
             </p>
           </CardContent>
@@ -245,26 +245,26 @@ export default function Dashboard() {
 
         {/* Next 3 Upcoming Items */}
         <Card className="md:col-span-2 lg:col-span-1">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calendar className="w-4 h-4" />
+          <CardHeader className="pb-2 sm:pb-3">
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               Next 3 Upcoming
             </CardTitle>
           </CardHeader>
           <CardContent>
             {upcomingItems.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-1.5 sm:space-y-2">
                 {upcomingItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate flex-1 text-muted-foreground">{item.description}</span>
-                    <span className={`font-medium ${item.type === 'income' ? 'text-chart-4' : ''}`}>
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
+                    <span className="truncate flex-1 text-muted-foreground min-w-0">{item.description}</span>
+                    <span className={`font-medium shrink-0 ${item.type === 'income' ? 'text-chart-4' : ''}`}>
                       ${Math.abs(parseFloat(item.amount)).toFixed(0)}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No upcoming items</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">No upcoming items</p>
             )}
           </CardContent>
         </Card>

@@ -35,10 +35,10 @@ export default function Forecast() {
 
   return (
     <div className="space-y-6 sm:space-y-8 overflow-x-hidden">
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
-          <p className="text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">The answer to "Will I be okay?"</h1>
+          <p className="text-sm sm:text-base md:text-lg text-muted-foreground mt-2">Based on what you actually spend, not what you think you should</p>
         </div>
         
         {/* AI Disclosure */}
@@ -67,20 +67,20 @@ export default function Forecast() {
           <TabsTrigger value="90" data-testid="tab-90-days">90 Days</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={period} className="space-y-6 mt-6">
-          <div className="grid gap-6 md:grid-cols-3">
+        <TabsContent value={period} className="space-y-4 sm:space-y-6 mt-4 sm:mt-6">
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+              <CardHeader className="pb-2 sm:pb-3">
+                <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
                   Current Balance
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <div className="h-10 bg-muted rounded animate-pulse" />
+                  <div className="h-8 sm:h-10 bg-muted rounded animate-pulse" />
                 ) : (
                   <>
-                    <div className="text-3xl font-bold" data-testid="text-current-balance">
+                    <div className="text-2xl sm:text-3xl font-bold" data-testid="text-current-balance">
                       ${forecastData?.currentBalance || "0.00"}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">Right now</p>
@@ -90,17 +90,17 @@ export default function Forecast() {
             </Card>
 
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+              <CardHeader className="pb-2 sm:pb-3">
+                <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
                   Projected Balance
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <div className="h-10 bg-muted rounded animate-pulse" />
+                  <div className="h-8 sm:h-10 bg-muted rounded animate-pulse" />
                 ) : (
                   <>
-                    <div className={`text-3xl font-bold ${parseFloat(forecastData?.balanceChange || "0") >= 0 ? 'text-chart-4' : 'text-destructive'}`} data-testid="text-projected-balance">
+                    <div className={`text-2xl sm:text-3xl font-bold ${parseFloat(forecastData?.balanceChange || "0") >= 0 ? 'text-chart-4' : 'text-destructive'}`} data-testid="text-projected-balance">
                       ${forecastData?.projectedBalance || "0.00"}
                     </div>
                     <p className={`text-xs mt-1 ${parseFloat(forecastData?.balanceChange || "0") >= 0 ? 'text-chart-4' : 'text-destructive'}`} data-testid="text-balance-change">
