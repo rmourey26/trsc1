@@ -373,7 +373,7 @@ export default function Landing() {
             {/* Step 1: Connect */}
             <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-primary/10">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-xl font-bold text-white shadow-lg">
                   1
                 </div>
                 <div>
@@ -404,7 +404,7 @@ export default function Landing() {
             {/* Step 2: Forecast */}
             <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-2/10">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-chart-2 to-chart-4 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-chart-2 to-chart-4 flex items-center justify-center text-xl font-bold text-white shadow-lg">
                   2
                 </div>
                 <div>
@@ -441,7 +441,7 @@ export default function Landing() {
             {/* Step 3: Save */}
             <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-4/10">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center text-xl font-bold text-white shadow-lg">
                   3
                 </div>
                 <div>
