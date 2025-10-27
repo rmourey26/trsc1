@@ -220,10 +220,10 @@ export default function Dashboard() {
               />
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-16">
+          <CardContent className="overflow-hidden">
+            <div className="h-16 overflow-hidden">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={forecastData}>
+                <LineChart data={forecastData} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
                   <Line 
                     type="monotone" 
                     dataKey="balance" 

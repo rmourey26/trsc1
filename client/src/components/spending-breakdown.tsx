@@ -78,10 +78,10 @@ export function SpendingBreakdown({ transactions }: SpendingBreakdownProps) {
         <CardTitle>Spending Breakdown</CardTitle>
         <CardDescription>Last 30 days by category</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="overflow-hidden">
         <div className="grid md:grid-cols-2 gap-6">
           {/* Chart */}
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center overflow-hidden">
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie

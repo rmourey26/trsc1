@@ -74,7 +74,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </header>
           <div className="flex-1 overflow-y-auto">
-            <main className="p-8">
+            <main className="p-8 max-w-[1600px] mx-auto w-full">
               {children}
             </main>
             <Footer />
