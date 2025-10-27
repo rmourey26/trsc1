@@ -339,7 +339,10 @@ export default function Landing() {
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight px-4">
                 Money does not have to feel heavy.
               </h2>
-              <div className="space-y-4 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              <div className="space-y-4 sm:space-y-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+                <p className="text-foreground font-semibold text-lg sm:text-xl pt-2">
+                  SaverFlow helps you feel financially well by giving you clarity, calm, and control — savings is simply the result of that wellness.
+                </p>
                 <p>
                   You work hard for what you earn. SaverFlow gives you a sense of control not by cutting joy but by removing uncertainty. Because confidence feels better than control.
                 </p>
@@ -483,7 +486,7 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Get started. Your future self will thank you.
+                Get Started
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </a>
