@@ -17,6 +17,7 @@ import { FlowScoreCard } from "@/components/flowscore-card";
 import AutoCategorizeReview from "@/components/AutoCategorizeReview";
 import MicroGoalsWidget from "@/components/MicroGoalsWidget";
 import AINudgesPanel from "@/components/AINudgesPanel";
+import { HabitsWidget } from "@/components/habits-widget";
 import { PaydayPredictionWidget } from "@/components/payday-prediction-widget";
 import { ShortageAlertsWidget } from "@/components/shortage-alerts-widget";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -326,6 +327,7 @@ export default function Dashboard() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <AutoCategorizeReview />
         <MicroGoalsWidget />
+        <HabitsWidget />
         <AINudgesPanel />
       </div>
 
