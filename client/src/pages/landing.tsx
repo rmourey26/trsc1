@@ -2,7 +2,8 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight } from "lucide-react";
+import { ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight, BarChart3, Lightbulb, Wallet } from "lucide-react";
+import { motion } from "framer-motion";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
@@ -227,6 +228,187 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* 3-Step Visual Demo Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center space-y-4 mb-16">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">How it works in 3 simple steps</h2>
+            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
+              From forecast to savings in seconds. See your next 90 days, get smart insights, and save effortlessly.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {/* Step 1: Forecast */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0 }}
+            >
+              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-primary/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <BarChart3 className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-muted-foreground font-medium">Step 1</div>
+                    <h3 className="text-xl font-bold">Forecast</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  See your next 90 days of money flow. Know exactly when money comes in, when bills hit, and what you'll have left.
+                </p>
+                <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Next 90 Days</span>
+                    <span className="font-semibold text-chart-4">87% Confidence</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { label: "30 Days", value: "+$850", color: "chart-4" },
+                      { label: "60 Days", value: "+$1,450", color: "chart-2" },
+                      { label: "90 Days", value: "+$2,100", color: "primary" }
+                    ].map((item, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        whileInView={{ scale: 1, opacity: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.3, delay: 0.2 + (i * 0.1) }}
+                        className="text-center space-y-1"
+                      >
+                        <div className={`text-lg font-bold text-${item.color}`}>{item.value}</div>
+                        <div className="text-xs text-muted-foreground">{item.label}</div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+
+            {/* Step 2: Insight */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+            >
+              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-chart-2/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center shrink-0">
+                    <Lightbulb className="w-6 h-6 text-chart-2" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-muted-foreground font-medium">Step 2</div>
+                    <h3 className="text-xl font-bold">Insight</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Get AI-powered analysis of your spending patterns, upcoming shortages, and opportunities to optimize.
+                </p>
+                <div className="bg-gradient-to-br from-chart-2/5 to-chart-4/5 rounded-lg p-4 space-y-3">
+                  <motion.div
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.3, delay: 0.4 }}
+                    className="flex items-start gap-2 text-xs"
+                  >
+                    <Sparkles className="w-4 h-4 text-chart-2 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-medium">Spending Insight</div>
+                      <div className="text-muted-foreground">Dining out up 15% this week</div>
+                    </div>
+                  </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.3, delay: 0.5 }}
+                    className="flex items-start gap-2 text-xs"
+                  >
+                    <Shield className="w-4 h-4 text-chart-4 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-medium">Cash Flow Alert</div>
+                      <div className="text-muted-foreground">$200 buffer until next payday</div>
+                    </div>
+                  </motion.div>
+                </div>
+              </Card>
+            </motion.div>
+
+            {/* Step 3: Save */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+            >
+              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-chart-4/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
+                    <Wallet className="w-6 h-6 text-chart-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-muted-foreground font-medium">Step 3</div>
+                    <h3 className="text-xl font-bold">Save</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Approve AI suggestions to save money automatically. No thinking required. Just tap and save.
+                </p>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.3, delay: 0.6 }}
+                  className="bg-gradient-to-br from-chart-4/5 to-primary/5 rounded-lg p-4 space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 text-xs">
+                      <div className="font-medium mb-1">SmartSave™ Suggestion</div>
+                      <div className="text-muted-foreground">Save $75 today — you won't miss it</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Button size="sm" className="flex-1 bg-chart-4 hover:bg-chart-4/90 text-xs h-7">
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" className="flex-1 text-xs h-7">
+                      Skip
+                    </Button>
+                  </div>
+                </motion.div>
+              </Card>
+            </motion.div>
+          </div>
+
+          {/* Connection Arrow Animation */}
+          <div className="hidden md:flex items-center justify-center gap-4 mt-8">
+            {[1, 2].map((i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, x: -10 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: 0.8,
+                  delay: 0.8 + (i * 0.2),
+                  repeat: Infinity,
+                  repeatDelay: 2
+                }}
+              >
+                <ArrowRight className="w-5 h-5 text-muted-foreground/40" />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Statistics Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5">
         <div className="max-w-7xl mx-auto">
@@ -236,8 +418,8 @@ export default function Landing() {
               <div className="text-sm text-muted-foreground">Money Tracked</div>
             </div>
             <div className="space-y-2">
-              <div className="text-4xl sm:text-5xl font-bold text-chart-4">2,400+</div>
-              <div className="text-sm text-muted-foreground">Happy Users</div>
+              <div className="text-4xl sm:text-5xl font-bold text-chart-4">500+</div>
+              <div className="text-sm text-muted-foreground">Early Access Users</div>
             </div>
             <div className="space-y-2">
               <div className="text-4xl sm:text-5xl font-bold text-chart-2">90 Days</div>
