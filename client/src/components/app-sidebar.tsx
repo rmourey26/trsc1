@@ -11,7 +11,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 
@@ -50,6 +50,11 @@ const mainMenuItems = [
     title: "Habits",
     url: "/dashboard/habits",
     icon: Trophy,
+  },
+  {
+    title: "Challenges",
+    url: "/dashboard/challenges",
+    icon: Flame,
   },
   {
     title: "Suggestions",

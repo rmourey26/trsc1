@@ -1912,8 +1912,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 7,
           targetAmount: "35",
           basePoints: 10,
-          icon: "calendar",
-          requirements: "Save $5 every day for 7 days",
+          requirements: {
+            description: "Save $5 every day for 7 days",
+            icon: "calendar",
+          },
           isActive: true,
         },
         {
@@ -1924,8 +1926,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 7,
           targetAmount: "50",
           basePoints: 25,
-          icon: "target",
-          requirements: "Save $50 by the end of the week",
+          requirements: {
+            description: "Save $50 by the end of the week",
+            icon: "target",
+          },
           isActive: true,
         },
         {
@@ -1936,8 +1940,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 30,
           targetAmount: "200",
           basePoints: 100,
-          icon: "trophy",
-          requirements: "Save $200 over 30 days",
+          requirements: {
+            description: "Save $200 over 30 days",
+            icon: "trophy",
+          },
           isActive: true,
         },
         {
@@ -1948,8 +1954,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 3,
           targetAmount: null,
           basePoints: 15,
-          icon: "flame",
-          requirements: "Save any amount for 3 consecutive days",
+          requirements: {
+            description: "Save any amount for 3 consecutive days",
+            icon: "flame",
+          },
           isActive: true,
         },
         {
@@ -1960,8 +1968,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 14,
           targetAmount: "100",
           basePoints: 50,
-          icon: "coins",
-          requirements: "Reach $100 in savings",
+          requirements: {
+            description: "Reach $100 in savings",
+            icon: "coins",
+          },
           isActive: true,
         },
         {
@@ -1972,8 +1982,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           durationDays: 14,
           targetAmount: null,
           basePoints: 75,
-          icon: "check-circle",
-          requirements: "Make at least one save every day for 14 days",
+          requirements: {
+            description: "Make at least one save every day for 14 days",
+            icon: "check-circle",
+          },
           isActive: true,
         },
       ];
