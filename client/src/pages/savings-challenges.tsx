@@ -44,7 +44,7 @@ export default function SavingsChallenges() {
   const { toast } = useToast();
 
   const { data: stats } = useQuery<UserStats>({
-    queryKey: ["/api/user/stats"],
+    queryKey: ["/api/gamification/stats"],
   });
 
   const { data: challenges, isLoading: challengesLoading } = useQuery<SavingsChallenge[]>({
@@ -96,7 +96,7 @@ export default function SavingsChallenges() {
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/savings-challenges/mine"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/savings-challenges/milestones"] });
       
       setSaveDialogOpen(false);

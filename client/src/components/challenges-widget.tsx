@@ -18,7 +18,7 @@ export function ChallengesWidget() {
   });
 
   const { data: stats } = useQuery<UserStats>({
-    queryKey: ["/api/user/stats"],
+    queryKey: ["/api/gamification/stats"],
   });
 
   const getChallengeDetails = (challengeId: string) => {
