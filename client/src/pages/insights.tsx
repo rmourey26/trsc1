@@ -107,7 +107,7 @@ export default function Insights() {
           data-testid="button-analyze-all"
         >
           <RefreshCw className={`w-4 h-4 mr-2 ${isAnalyzing ? "animate-spin" : ""}`} />
-          {isAnalyzing ? "Analyzing..." : "Analyze All"}
+          {isAnalyzing ? "Analyzing..." : "Analyze"}
         </Button>
       </div>
 

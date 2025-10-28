@@ -75,7 +75,7 @@ export default function SavingsGoals() {
           <DialogTrigger asChild>
             <Button data-testid="button-create-goal">
               <Plus className="w-4 h-4 mr-2" />
-              Create Goal
+              New Goal
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -121,7 +121,7 @@ export default function SavingsGoals() {
                 />
               </div>
               <Button type="submit" className="w-full" disabled={createGoalMutation.isPending} data-testid="button-submit-goal">
-                {createGoalMutation.isPending ? "Creating..." : "Create Goal"}
+                {createGoalMutation.isPending ? "Creating..." : "New Goal"}
               </Button>
             </form>
           </DialogContent>
@@ -155,7 +155,7 @@ export default function SavingsGoals() {
             </p>
             <Button onClick={() => setOpen(true)} data-testid="button-create-first-goal">
               <Plus className="w-4 h-4 mr-2" />
-              Create Goal
+              New Goal
             </Button>
           </CardContent>
         </Card>
