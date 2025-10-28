@@ -25,8 +25,10 @@ import {
   AlertCircle,
   ArrowUpCircle,
   Calendar,
+  DollarSign,
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useState } from "react";
 
 interface UserData {
   id: string;
@@ -40,14 +42,38 @@ interface UserData {
   billingCycle: string | null;
   paymentMethodLast4: string | null;
   paymentMethodBrand: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  subscriptionPrice: string | null;
+}
+
+interface CancelPreviewData {
+  isEligibleForRefund: boolean;
+  refundAmount?: number;
+  refundPercentage?: number;
+  daysUsed?: number;
+  daysRemaining?: number;
+  daysInPeriod?: number;
+  dailyRate?: number;
+  subscriptionPrice?: number;
+  tier?: string;
+  message?: string;
 }
 
 export default function Billing() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const [cancelPreview, setCancelPreview] = useState<CancelPreviewData | null>(null);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   const { data: user, isLoading } = useQuery<UserData>({
     queryKey: ["/api/auth/user"],
+  });
+
+  // Fetch cancellation preview when dialog opens
+  const { data: previewData, isLoading: isLoadingPreview } = useQuery<CancelPreviewData>({
+    queryKey: ["/api/user/subscription/cancel-preview"],
+    enabled: showCancelDialog && user?.subscriptionTier !== "free_trial",
   });
 
   const pauseSubscriptionMutation = useMutation({
@@ -94,11 +120,18 @@ export default function Billing() {
     mutationFn: async () => {
       return apiRequest("POST", "/api/user/subscription/cancel", {});
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      setShowCancelDialog(false);
+      
+      const refundInfo = data.refund;
+      const description = refundInfo && refundInfo.amount > 0
+        ? `Your subscription has been cancelled. A prorated refund of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days will be processed to your original payment method within 5-10 business days.`
+        : "Your subscription has been cancelled. You've been moved to the 7-day free trial.";
+      
       toast({
         title: "Subscription cancelled",
-        description: "Your subscription has been cancelled. You'll be downgraded to the free tier.",
+        description,
       });
     },
     onError: () => {
@@ -187,7 +220,13 @@ export default function Billing() {
                   Trial ends {new Date(user.trialEndsAt).toLocaleDateString()}
                 </span>
               )}
-              {user?.subscriptionTier !== "free_trial" && user?.billingCycle && (
+              {user?.subscriptionTier !== "free_trial" && user?.currentPeriodEnd && (
+                <span className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4" />
+                  Next billing date: {new Date(user.currentPeriodEnd).toLocaleDateString()}
+                </span>
+              )}
+              {user?.subscriptionTier !== "free_trial" && user?.billingCycle && !user?.currentPeriodEnd && (
                 <span className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />
                   Billed {user.billingCycle}
@@ -268,7 +307,7 @@ export default function Billing() {
               )}
 
               {user?.subscriptionTier !== "free_trial" && user?.subscriptionStatus !== "cancelled" && (
-                <AlertDialog>
+                <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" data-testid="button-cancel-subscription-trigger">
                       <XCircle className="w-4 h-4 mr-2" />
@@ -279,17 +318,47 @@ export default function Billing() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Your subscription will be cancelled immediately and you'll be downgraded to the free tier. You can resubscribe anytime.
+                        {isLoadingPreview ? (
+                          "Calculating your refund..."
+                        ) : previewData?.isEligibleForRefund && previewData.refundAmount ? (
+                          <div className="space-y-3 pt-2">
+                            <div className="p-4 bg-primary/10 border border-primary/20 rounded-md space-y-2">
+                              <div className="flex items-center gap-2">
+                                <DollarSign className="w-5 h-5 text-primary" />
+                                <p className="font-semibold">
+                                  Prorated Refund: ${previewData.refundAmount.toFixed(2)}
+                                </p>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                You've used {previewData.daysUsed} of {previewData.daysInPeriod} days in your current billing period. You'll receive a {previewData.refundPercentage}% refund for the {previewData.daysRemaining} unused days.
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Refund will be processed to your original payment method within 5-10 business days.
+                              </p>
+                            </div>
+                            <p className="text-sm">
+                              After cancellation, you'll be moved to the 7-day free trial. You can resubscribe anytime.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2 pt-2">
+                            <p>Your subscription will be cancelled immediately and you'll be moved to the 7-day free trial.</p>
+                            {previewData?.message && (
+                              <p className="text-sm text-muted-foreground">{previewData.message}</p>
+                            )}
+                          </div>
+                        )}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel data-testid="button-cancel-dialog">Keep Subscription</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => cancelSubscriptionMutation.mutate()}
+                        disabled={cancelSubscriptionMutation.isPending || isLoadingPreview}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         data-testid="button-confirm-cancel"
                       >
-                        Cancel Subscription
+                        {cancelSubscriptionMutation.isPending ? "Cancelling..." : "Cancel Subscription"}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
