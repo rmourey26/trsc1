@@ -18,6 +18,7 @@ import AutoCategorizeReview from "@/components/AutoCategorizeReview";
 import MicroGoalsWidget from "@/components/MicroGoalsWidget";
 import AINudgesPanel from "@/components/AINudgesPanel";
 import { HabitsWidget } from "@/components/habits-widget";
+import { ChallengesWidget } from "@/components/challenges-widget";
 import { PaydayPredictionWidget } from "@/components/payday-prediction-widget";
 import { ShortageAlertsWidget } from "@/components/shortage-alerts-widget";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -328,6 +329,7 @@ export default function Dashboard() {
         <AutoCategorizeReview />
         <MicroGoalsWidget />
         <HabitsWidget />
+        <ChallengesWidget />
         <AINudgesPanel />
       </div>
 
