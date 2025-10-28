@@ -68,7 +68,7 @@ export default function HowItWorks() {
           <div className="flex flex-wrap gap-4 justify-center pt-4">
             <Link href="/api/login">
               <Button size="lg" className="gap-2" data-testid="button-get-started-hero">
-                Get Started Free
+                Start Free Trial
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
@@ -415,12 +415,12 @@ export default function HowItWorks() {
           <div className="text-center pt-12">
             <Link href="/api/login">
               <Button size="lg" className="gap-2" data-testid="button-get-started-bottom">
-                Start Now—It's Free
+                Start Free Trial
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
             <p className="text-sm text-muted-foreground mt-4">
-              Join 2,400+ people who've taken control of their money
+              <strong className="font-bold text-foreground">Join 500+ people in early access</strong>
             </p>
           </div>
         </div>

@@ -225,7 +225,7 @@ export default function Terms() {
           </p>
           <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-terms">
-              Get Started Free
+              Start Free Trial
             </Button>
           </a>
         </div>

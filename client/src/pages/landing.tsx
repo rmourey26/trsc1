@@ -56,19 +56,19 @@ export default function Landing() {
               <div className="inline-block">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
                   <Sparkles className="w-4 h-4" />
-                  <span>Simple financial flow</span>
+                  <span>Where wellness meets wealth</span>
                 </div>
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
                 Feel good about your <span className="text-primary">money</span> again.
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
-                No stress. No guilt. Just a clear view of what is coming and how to stay ahead of it.
+                SaverFlow predicts your next 90 days of money so you can relax and spend with confidence. Not another budgeting app — your financial calm companion.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login" className="w-full sm:w-auto">
                   <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
-                    Start Free
+                    Start Free Trial
                     <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </a>
@@ -83,28 +83,33 @@ export default function Landing() {
                 <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-chart-4 shrink-0" />
-                    <span className="whitespace-nowrap">No credit card</span>
+                    <span className="whitespace-nowrap">7-day free trial</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-chart-4 shrink-0" />
-                    <span className="whitespace-nowrap">Free forever</span>
+                    <span className="whitespace-nowrap">No credit card</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-chart-4 shrink-0" />
                     <span className="whitespace-nowrap">2 min setup</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs sm:text-sm">
-                  <div className="flex -space-x-2 shrink-0">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
-                        {String.fromCharCode(64 + i)}
-                      </div>
-                    ))}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm">
+                    <div className="flex -space-x-2 shrink-0">
+                      {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
+                          {String.fromCharCode(64 + i)}
+                        </div>
+                      ))}
+                    </div>
+                    <span className="text-muted-foreground leading-tight">
+                      <strong className="font-bold text-foreground">Join 500+ people in early access</strong>
+                    </span>
                   </div>
-                  <span className="text-muted-foreground leading-tight">
-                    Join <span className="font-semibold text-foreground">2,400+</span> people taking control of their money
-                  </span>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Most users save $200+ monthly using SaverFlow's SmartSave™ suggestions.
+                  </p>
                 </div>
               </div>
             </div>
@@ -490,7 +495,7 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Get Started
+                Start Free Trial
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </a>

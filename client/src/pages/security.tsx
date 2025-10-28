@@ -209,7 +209,7 @@ export default function Security() {
           </p>
           <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-security">
-              Get Started Securely
+              Start Free Trial
             </Button>
           </a>
         </div>
