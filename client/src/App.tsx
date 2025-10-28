@@ -36,6 +36,7 @@ import Blog from "@/pages/blog";
 import Careers from "@/pages/careers";
 import Press from "@/pages/press";
 import Insights from "@/pages/insights";
+import SpendingHabits from "@/pages/spending-habits";
 import Cookies from "@/pages/cookies";
 import Compliance from "@/pages/compliance";
 import { useEffect} from "react";
@@ -182,6 +183,11 @@ function Router() {
       <Route path="/dashboard/insights">
         <DashboardLayout>
           <Insights />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/habits">
+        <DashboardLayout>
+          <SpendingHabits />
         </DashboardLayout>
       </Route>
       <Route path="/dashboard/profile">

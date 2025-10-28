@@ -3,7 +3,7 @@ import { LayoutDashboard, Wallet, Target, Brain, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { TrendingUp, Sparkles, LinkIcon, Calculator, User, CreditCard, Settings, LogOut } from "lucide-react";
+import { TrendingUp, Sparkles, LinkIcon, Calculator, User, CreditCard, Settings, LogOut, Trophy } from "lucide-react";
 import { useState } from "react";
 
 const primaryNavItems = [
@@ -43,6 +43,11 @@ const moreMenuItems = [
     title: "Scenarios",
     url: "/dashboard/scenarios",
     icon: Calculator,
+  },
+  {
+    title: "Habits",
+    url: "/dashboard/habits",
+    icon: Trophy,
   },
   {
     title: "Suggestions",

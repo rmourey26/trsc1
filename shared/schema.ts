@@ -234,6 +234,8 @@ export const categoryForecasts = pgTable("category_forecasts", {
 export const spendingHabitChallenges = pgTable("spending_habit_challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(), // Human-readable challenge title
+  description: text("description").notNull(), // Challenge description
   challengeType: text("challenge_type").notNull(), // reduce_category, no_spend_category, daily_limit
   targetCategory: text("target_category").notNull(), // Food & Dining, Shopping, etc
   challengeGoal: jsonb("challenge_goal").notNull(), // {type: 'reduce', percent: 25} or {type: 'no_spend', days: 7}
