@@ -4,31 +4,37 @@ import { Download, Image, FileText, Award } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Logo } from "@/components/logo";
 import { Link } from "wouter";
+import { HamburgerMenu } from "@/components/hamburger-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Press() {
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex justify-between items-center">
-            <Link href="/">
-              <div className="cursor-pointer">
-                <Logo size="md" />
-              </div>
-            </Link>
+      <header className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-3">
+              <HamburgerMenu />
+              <Link href="/">
+                <div className="cursor-pointer">
+                  <Logo size="sm" />
+                </div>
+              </Link>
+            </div>
             <div className="flex items-center gap-4">
               <Link href="/pricing">
-                <Button variant="ghost" data-testid="button-pricing">Pricing</Button>
+                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-pricing">Pricing</Button>
               </Link>
               <a href="/api/login">
                 <Button data-testid="button-signin">Sign In</Button>
               </a>
+              <ThemeToggle />
             </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           {/* Header */}
           <div className="text-center mb-16">
