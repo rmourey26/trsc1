@@ -1518,6 +1518,165 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
+  // Spending Habits™ routes
+  app.get("/api/habits/challenges", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challenges = await storage.getSpendingHabitChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get challenges error:", error);
+      res.status(500).json({ error: "Failed to get challenges" });
+    }
+  });
+
+  app.get("/api/habits/challenges/active", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challenges = await storage.getActiveSpendingHabitChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get active challenges error:", error);
+      res.status(500).json({ error: "Failed to get active challenges" });
+    }
+  });
+
+  app.post("/api/habits/recommendations", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { generateHabitChallenges } = await import("./ai-habits");
+      
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const patterns = await storage.getSpendingPatterns(userId);
+      
+      const recommendations = await generateHabitChallenges(transactions, patterns);
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Generate recommendations error:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
+    }
+  });
+
+  app.post("/api/habits/challenges", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challengeData = req.body;
+      
+      const challenge = await storage.createSpendingHabitChallenge({
+        userId,
+        ...challengeData,
+      });
+      
+      res.json(challenge);
+    } catch (error) {
+      console.error("Create challenge error:", error);
+      res.status(500).json({ error: "Failed to create challenge" });
+    }
+  });
+
+  app.get("/api/habits/challenges/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const challenge = await storage.getSpendingHabitChallenge(id);
+      
+      if (!challenge) {
+        return res.status(404).json({ error: "Challenge not found" });
+      }
+      
+      res.json(challenge);
+    } catch (error) {
+      console.error("Get challenge error:", error);
+      res.status(500).json({ error: "Failed to get challenge" });
+    }
+  });
+
+  app.patch("/api/habits/challenges/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const updates = req.body;
+      
+      // If completing a challenge, calculate rewards
+      if (updates.status === "completed") {
+        const challenge = await storage.getSpendingHabitChallenge(id);
+        if (!challenge) {
+          return res.status(404).json({ error: "Challenge not found" });
+        }
+        
+        const { calculateChallengeReward } = await import("./ai-habits");
+        const reward = calculateChallengeReward(
+          challenge.challengeType as any,
+          parseFloat(challenge.targetAmount?.toString() || "0"),
+          parseFloat(challenge.currentAmount.toString()),
+          challenge.durationDays
+        );
+        
+        updates.pointsAwarded = reward.pointsEarned;
+        updates.savingsAchieved = reward.savingsAchieved.toString();
+        updates.completedAt = new Date();
+        
+        // Award points to user
+        const stats = await storage.getUserStats(userId);
+        if (stats) {
+          await storage.updateUserStats(userId, {
+            totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned,
+          });
+        }
+        
+        // Check for habit achievements
+        const userChallenges = await storage.getSpendingHabitChallenges(userId);
+        const completedCount = userChallenges.filter(c => c.status === "completed").length + 1;
+        
+        if (completedCount === 1) {
+          await storage.createAchievement({
+            userId,
+            achievementType: "first_habit_challenge",
+            title: "Habit Hero",
+            description: "Completed your first spending habit challenge",
+            icon: "target",
+            pointsAwarded: 150,
+          });
+          if (stats) {
+            await storage.updateUserStats(userId, {
+              totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned + 150,
+            });
+          }
+        } else if (completedCount === 5) {
+          await storage.createAchievement({
+            userId,
+            achievementType: "habit_master",
+            title: "Habit Master",
+            description: "Completed 5 spending habit challenges",
+            icon: "award",
+            pointsAwarded: 500,
+          });
+          if (stats) {
+            await storage.updateUserStats(userId, {
+              totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned + 500,
+            });
+          }
+        }
+      }
+      
+      const updated = await storage.updateSpendingHabitChallenge(id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update challenge error:", error);
+      res.status(500).json({ error: "Failed to update challenge" });
+    }
+  });
+
+  app.get("/api/habits/challenges/:id/progress", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const progress = await storage.getSpendingHabitProgress(id);
+      res.json(progress);
+    } catch (error) {
+      console.error("Get progress error:", error);
+      res.status(500).json({ error: "Failed to get progress" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

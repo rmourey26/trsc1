@@ -15,6 +15,8 @@ import {
   shortageAlerts,
   spendingPatterns,
   categoryForecasts,
+  spendingHabitChallenges,
+  spendingHabitProgress,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -44,6 +46,10 @@ import {
   type InsertSpendingPattern,
   type CategoryForecast,
   type InsertCategoryForecast,
+  type SpendingHabitChallenge,
+  type InsertSpendingHabitChallenge,
+  type SpendingHabitProgress,
+  type InsertSpendingHabitProgress,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -122,6 +128,15 @@ export interface IStorage {
   upsertSpendingPattern(pattern: InsertSpendingPattern): Promise<SpendingPattern>;
   getCategoryForecasts(userId: string, month?: string): Promise<CategoryForecast[]>;
   upsertCategoryForecast(forecast: InsertCategoryForecast): Promise<CategoryForecast>;
+
+  // Spending Habits™ operations
+  getSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]>;
+  getActiveSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]>;
+  getSpendingHabitChallenge(id: string): Promise<SpendingHabitChallenge | undefined>;
+  createSpendingHabitChallenge(challenge: InsertSpendingHabitChallenge): Promise<SpendingHabitChallenge>;
+  updateSpendingHabitChallenge(id: string, updates: Partial<SpendingHabitChallenge>): Promise<SpendingHabitChallenge | undefined>;
+  getSpendingHabitProgress(challengeId: string): Promise<SpendingHabitProgress[]>;
+  createSpendingHabitProgress(progress: InsertSpendingHabitProgress): Promise<SpendingHabitProgress>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -588,6 +603,67 @@ export class DatabaseStorage implements IStorage {
     }
 
     const [created] = await db.insert(categoryForecasts).values(forecast).returning();
+    return created;
+  }
+
+  // Spending Habits™ operations
+  async getSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]> {
+    return await db
+      .select()
+      .from(spendingHabitChallenges)
+      .where(eq(spendingHabitChallenges.userId, userId))
+      .orderBy(desc(spendingHabitChallenges.createdAt));
+  }
+
+  async getActiveSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]> {
+    return await db
+      .select()
+      .from(spendingHabitChallenges)
+      .where(and(
+        eq(spendingHabitChallenges.userId, userId),
+        eq(spendingHabitChallenges.status, "active")
+      ))
+      .orderBy(desc(spendingHabitChallenges.createdAt));
+  }
+
+  async getSpendingHabitChallenge(id: string): Promise<SpendingHabitChallenge | undefined> {
+    const [challenge] = await db
+      .select()
+      .from(spendingHabitChallenges)
+      .where(eq(spendingHabitChallenges.id, id));
+    return challenge || undefined;
+  }
+
+  async createSpendingHabitChallenge(challenge: InsertSpendingHabitChallenge): Promise<SpendingHabitChallenge> {
+    const [created] = await db
+      .insert(spendingHabitChallenges)
+      .values(challenge)
+      .returning();
+    return created;
+  }
+
+  async updateSpendingHabitChallenge(id: string, updates: Partial<SpendingHabitChallenge>): Promise<SpendingHabitChallenge | undefined> {
+    const [updated] = await db
+      .update(spendingHabitChallenges)
+      .set(updates)
+      .where(eq(spendingHabitChallenges.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getSpendingHabitProgress(challengeId: string): Promise<SpendingHabitProgress[]> {
+    return await db
+      .select()
+      .from(spendingHabitProgress)
+      .where(eq(spendingHabitProgress.challengeId, challengeId))
+      .orderBy(desc(spendingHabitProgress.date));
+  }
+
+  async createSpendingHabitProgress(progress: InsertSpendingHabitProgress): Promise<SpendingHabitProgress> {
+    const [created] = await db
+      .insert(spendingHabitProgress)
+      .values(progress)
+      .returning();
     return created;
   }
 }
