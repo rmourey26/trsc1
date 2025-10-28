@@ -1678,6 +1678,25 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
 
   // Savings Challenges™ routes
+  
+  // Helper function to check and expire old challenges
+  async function checkExpiredChallenges(userId: string) {
+    try {
+      const userChallenges = await storage.getUserSavingsChallenges(userId);
+      const now = new Date();
+      
+      for (const challenge of userChallenges) {
+        if (challenge.status === "active" && challenge.endDate && new Date(challenge.endDate) < now) {
+          await storage.updateUserSavingsChallenge(challenge.id, {
+            status: "failed",
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Check expired challenges error:", error);
+    }
+  }
+
   // Get all available challenges
   app.get("/api/savings-challenges", isAuthenticated, async (req: any, res: Response) => {
     try {
@@ -1693,6 +1712,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   app.get("/api/savings-challenges/mine", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
+      await checkExpiredChallenges(userId);
       const challenges = await storage.getUserSavingsChallenges(userId);
       res.json(challenges);
     } catch (error) {
@@ -1705,6 +1725,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   app.get("/api/savings-challenges/active", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
+      await checkExpiredChallenges(userId);
       const challenges = await storage.getActiveUserSavingsChallenges(userId);
       res.json(challenges);
     } catch (error) {
@@ -1787,12 +1808,43 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const basePoints = challenge?.basePoints || 10;
       const pointsEarned = Math.round(basePoints * hotStreakMultiplier);
 
+      // Calculate progress percentage based on challenge type
+      let progressPercentage = 0;
+      const targetAmount = parseFloat(userChallenge.targetAmount?.toString() || "0");
+      
+      if (challenge?.challengeType === "streak_bonus" || challenge?.challengeType === "consistency") {
+        // Streak-based: progress is streakDays / durationDays
+        if (challenge.durationDays && challenge.durationDays > 0) {
+          progressPercentage = Math.min(Math.round((hotStreakDays / challenge.durationDays) * 100), 100);
+        }
+      } else {
+        // Amount-based: progress is currentAmount / targetAmount
+        if (targetAmount > 0) {
+          progressPercentage = Math.min(Math.round((newAmount / targetAmount) * 100), 100);
+        }
+      }
+
+      // Update progress history
+      const currentHistory = (userChallenge.progressHistory as any[]) || [];
+      const newHistoryEntry = {
+        date: new Date().toISOString(),
+        amount: parseFloat(amount),
+        totalAmount: newAmount,
+        pointsEarned,
+        streakDay: hotStreakDays,
+        hotStreak: hotStreakActive,
+      };
+      const updatedHistory = [...currentHistory, newHistoryEntry];
+
       // Update user challenge
       await storage.updateUserSavingsChallenge(id, {
         currentAmount: newAmount.toString(),
         lastActivityDate: new Date(),
         streakDays: hotStreakDays,
+        hotStreakActive,
         pointsEarned: userChallenge.pointsEarned + pointsEarned,
+        progress: progressPercentage,
+        progressHistory: updatedHistory as any,
       });
 
       // Update user stats
@@ -1810,48 +1862,113 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         await storage.updateUserStats(userId, updates);
       }
 
-      // Create milestone if target reached
-      const targetAmount = parseFloat(userChallenge.targetAmount?.toString() || "0");
-      if (targetAmount > 0 && newAmount >= targetAmount && userChallenge.status === "active") {
-        await storage.updateUserSavingsChallenge(id, {
-          status: "completed",
-          completedAt: new Date(),
-        });
-
-        await storage.createMilestone({
-          userId,
-          milestoneType: "challenges_completed",
-          title: "Challenge Complete",
-          description: `Completed ${challenge?.title || "challenge"} - saved $${targetAmount}`,
-          targetValue: 1,
-          currentValue: 1,
-          isCompleted: true,
-          pointsAwarded: challenge?.basePoints || 50,
-        });
-
-        // Award bonus points
-        if (stats) {
-          await storage.updateUserStats(userId, {
-            totalPointsEarned: stats.totalPointsEarned + pointsEarned + (challenge?.basePoints || 50),
+      // Check for challenge completion based on challenge type
+      let isCompleted = false;
+      
+      if (userChallenge.status === "active") {
+        // First check if challenge has expired
+        if (userChallenge.endDate && new Date(userChallenge.endDate) < new Date()) {
+          await storage.updateUserSavingsChallenge(id, {
+            status: "failed",
           });
+          return res.status(400).json({ error: "Challenge has expired" });
         }
 
-        // Check for first completion achievement
-        const userChallenges = await storage.getUserSavingsChallenges(userId);
-        const completedCount = userChallenges.filter(c => c.status === "completed").length;
+        // Different completion logic based on challenge type
+        if (challenge?.challengeType === "streak_bonus" || challenge?.challengeType === "consistency") {
+          // Streak-based challenges: complete when streak days reaches duration
+          if (!challenge.durationDays || challenge.durationDays <= 0) {
+            console.error(`Streak challenge ${challenge.id} has invalid durationDays, cannot complete`);
+            // Don't mark as completed if misconfigured
+          } else if (hotStreakDays >= challenge.durationDays) {
+            isCompleted = true;
+          }
+        } else {
+          // Amount-based challenges: complete when target amount is reached
+          if (targetAmount > 0 && newAmount >= targetAmount) {
+            isCompleted = true;
+          }
+        }
 
-        if (completedCount === 1) {
-          await storage.createAchievement({
-            userId,
-            achievementType: "first_savings_challenge",
-            title: "Savings Champion",
-            description: "Completed your first savings challenge",
-            icon: "trophy",
-            pointsAwarded: 200,
+        if (isCompleted) {
+          await storage.updateUserSavingsChallenge(id, {
+            status: "completed",
+            completedAt: new Date(),
+            progress: 100,
           });
+
+          const completionBonus = challenge?.basePoints || 50;
+
+          await storage.createMilestone({
+            userId,
+            milestoneType: "challenges_completed",
+            title: "Challenge Complete",
+            description: `Completed ${challenge?.title || "challenge"}${targetAmount > 0 ? ` - saved $${targetAmount.toFixed(2)}` : ""}`,
+            targetValue: 1,
+            currentValue: 1,
+            isCompleted: true,
+            pointsAwarded: completionBonus,
+          });
+
+          // Award bonus points and increment goals completed
           if (stats) {
             await storage.updateUserStats(userId, {
-              totalPointsEarned: stats.totalPointsEarned + pointsEarned + (challenge?.basePoints || 50) + 200,
+              totalPointsEarned: stats.totalPointsEarned + pointsEarned + completionBonus,
+              totalGoalsCompleted: (stats.totalGoalsCompleted || 0) + 1,
+            });
+          }
+
+          // Check for milestone achievements
+          const userChallenges = await storage.getUserSavingsChallenges(userId);
+          const completedCount = userChallenges.filter(c => c.status === "completed").length;
+
+          let achievementPoints = 0;
+
+          if (completedCount === 1) {
+            await storage.createAchievement({
+              userId,
+              achievementType: "first_savings_challenge",
+              title: "Savings Champion",
+              description: "Completed your first savings challenge",
+              icon: "trophy",
+              pointsAwarded: 200,
+            });
+            achievementPoints = 200;
+          } else if (completedCount === 3) {
+            await storage.createAchievement({
+              userId,
+              achievementType: "savings_novice",
+              title: "Savings Novice",
+              description: "Completed 3 savings challenges",
+              icon: "target",
+              pointsAwarded: 300,
+            });
+            achievementPoints = 300;
+          } else if (completedCount === 5) {
+            await storage.createAchievement({
+              userId,
+              achievementType: "savings_expert",
+              title: "Savings Expert",
+              description: "Completed 5 savings challenges",
+              icon: "zap",
+              pointsAwarded: 500,
+            });
+            achievementPoints = 500;
+          } else if (completedCount === 10) {
+            await storage.createAchievement({
+              userId,
+              achievementType: "savings_master",
+              title: "Savings Master",
+              description: "Completed 10 savings challenges",
+              icon: "award",
+              pointsAwarded: 1000,
+            });
+            achievementPoints = 1000;
+          }
+
+          if (achievementPoints > 0 && stats) {
+            await storage.updateUserStats(userId, {
+              totalPointsEarned: stats.totalPointsEarned + pointsEarned + completionBonus + achievementPoints,
             });
           }
         }
