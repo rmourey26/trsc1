@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,20 +7,28 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
+import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw, Building, PenLine, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Account, Transaction } from "@shared/schema";
 import CashPulseSync from "@/components/CashPulseSync";
+import { usePlaidLink, PlaidLinkOnSuccess, PlaidLinkOnExit } from "react-plaid-link";
+
+type LinkMethod = "selection" | "manual" | "plaid";
 
 export default function Accounts() {
   const [open, setOpen] = useState(false);
+  const [linkMethod, setLinkMethod] = useState<LinkMethod>("selection");
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState("");
   const [balance, setBalance] = useState("");
   const [institution, setInstitution] = useState("");
   const [lastFour, setLastFour] = useState("");
   const { toast } = useToast();
+
+  // Plaid state
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [isLoadingLinkToken, setIsLoadingLinkToken] = useState(false);
 
   // Balance update state
   const [balanceDialogOpen, setBalanceDialogOpen] = useState(false);
@@ -45,12 +53,7 @@ export default function Accounts() {
         title: "Account connected!",
         description: "Your account has been successfully added.",
       });
-      setOpen(false);
-      setAccountName("");
-      setAccountType("");
-      setBalance("");
-      setInstitution("");
-      setLastFour("");
+      handleCloseDialog();
     },
     onError: () => {
       toast({
@@ -83,6 +86,104 @@ export default function Accounts() {
         variant: "destructive",
       });
     },
+  });
+
+  const handleCloseDialog = () => {
+    setOpen(false);
+    setLinkMethod("selection");
+    setAccountName("");
+    setAccountType("");
+    setBalance("");
+    setInstitution("");
+    setLastFour("");
+    setLinkToken(null);
+  };
+
+  const handleMethodSelect = async (method: "manual" | "plaid") => {
+    if (method === "manual") {
+      setLinkMethod("manual");
+    } else {
+      setLinkMethod("plaid");
+      await fetchLinkToken();
+    }
+  };
+
+  const fetchLinkToken = async () => {
+    setIsLoadingLinkToken(true);
+    try {
+      const response = await apiRequest("POST", "/api/banking/plaid/link-token", {
+        redirectUri: window.location.origin,
+      }) as unknown as { linkToken: string };
+      setLinkToken(response.linkToken);
+    } catch (error) {
+      console.error("Error fetching link token:", error);
+      toast({
+        title: "Error",
+        description: "Failed to initialize Plaid Link. Please try again.",
+        variant: "destructive",
+      });
+      setLinkMethod("selection");
+    } finally {
+      setIsLoadingLinkToken(false);
+    }
+  };
+
+  const handlePlaidSuccess: PlaidLinkOnSuccess = useCallback(async (publicToken: string, metadata: any) => {
+    try {
+      const linkResponse = await apiRequest("POST", "/api/banking/link", {
+        provider: "plaid",
+        code: publicToken,
+        institutionId: metadata.institution?.institution_id,
+      }) as unknown as { accounts: Account[]; accessToken: string };
+
+      const { accounts: linkedAccounts, accessToken } = linkResponse;
+
+      if (linkedAccounts && linkedAccounts.length > 0) {
+        for (const plaidAccount of linkedAccounts) {
+          await apiRequest("POST", "/api/banking/sync", {
+            provider: "plaid",
+            accessToken,
+            accountId: plaidAccount.id,
+            providerAccountId: plaidAccount.id,
+          });
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+
+      toast({
+        title: "Success!",
+        description: `Connected ${linkedAccounts.length} account${linkedAccounts.length > 1 ? 's' : ''} and synced transactions.`,
+      });
+
+      handleCloseDialog();
+    } catch (error) {
+      console.error("Error linking Plaid account:", error);
+      toast({
+        title: "Error",
+        description: "Failed to link account. Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  const handlePlaidExit: PlaidLinkOnExit = useCallback((error, metadata) => {
+    if (error) {
+      console.error("Plaid Link error:", error);
+      toast({
+        title: "Connection cancelled",
+        description: error.display_message || "Failed to connect account.",
+        variant: "destructive",
+      });
+    }
+    setLinkMethod("selection");
+  }, [toast]);
+
+  const { open: openPlaidLink, ready: plaidReady } = usePlaidLink({
+    token: linkToken,
+    onSuccess: handlePlaidSuccess,
+    onExit: handlePlaidExit,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -129,6 +230,12 @@ export default function Accounts() {
     return transactions?.filter(t => t.accountId === accountId) || [];
   };
 
+  useEffect(() => {
+    if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken) {
+      openPlaidLink();
+    }
+  }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, openPlaidLink]);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -136,7 +243,13 @@ export default function Accounts() {
           <h1 className="text-4xl font-bold tracking-tight">Accounts</h1>
           <p className="text-muted-foreground mt-2">Manage your connected accounts</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            handleCloseDialog();
+          } else {
+            setOpen(isOpen);
+          }
+        }}>
           <DialogTrigger asChild>
             <Button data-testid="button-add-account">
               <Plus className="w-4 h-4 mr-2" />
@@ -144,77 +257,168 @@ export default function Accounts() {
             </Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Connect Bank Account</DialogTitle>
-              <DialogDescription>
-                Add a new account to track your flow (Demo mode - mock data)
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="accountName">Account Nickname</Label>
-                <Input
-                  id="accountName"
-                  placeholder="e.g., Main Checking"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                  required
-                  data-testid="input-account-name"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="accountType">Account Type</Label>
-                <Select value={accountType} onValueChange={setAccountType} required>
-                  <SelectTrigger data-testid="select-account-type">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="checking">Checking</SelectItem>
-                    <SelectItem value="savings">Savings</SelectItem>
-                    <SelectItem value="credit">Credit Card</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="institution">Bank/Institution</Label>
-                <Input
-                  id="institution"
-                  placeholder="e.g., Chase"
-                  value={institution}
-                  onChange={(e) => setInstitution(e.target.value)}
-                  required
-                  data-testid="input-institution"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastFour">Last 4 Digits</Label>
-                <Input
-                  id="lastFour"
-                  placeholder="1234"
-                  value={lastFour}
-                  onChange={(e) => setLastFour(e.target.value.slice(0, 4))}
-                  required
-                  maxLength={4}
-                  data-testid="input-last-four"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="balance">Current Balance</Label>
-                <Input
-                  id="balance"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={balance}
-                  onChange={(e) => setBalance(e.target.value)}
-                  required
-                  data-testid="input-balance"
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={createAccountMutation.isPending} data-testid="button-submit-account">
-                {createAccountMutation.isPending ? "Connecting..." : "Link Bank"}
-              </Button>
-            </form>
+            {linkMethod === "selection" && (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Connect Bank Account</DialogTitle>
+                  <DialogDescription>
+                    Choose how you'd like to connect your account
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <button
+                    onClick={() => handleMethodSelect("plaid")}
+                    className="w-full p-6 rounded-lg border-2 border-border hover-elevate active-elevate-2 transition-all text-left group"
+                    data-testid="button-select-plaid"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Building className="w-6 h-6 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg mb-1">Connect with Plaid</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Securely connect your bank account with real-time transaction sync
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => handleMethodSelect("manual")}
+                    className="w-full p-6 rounded-lg border-2 border-border hover-elevate active-elevate-2 transition-all text-left group"
+                    data-testid="button-select-manual"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <PenLine className="w-6 h-6 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg mb-1">Enter Manually</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add account details manually for demo purposes
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {linkMethod === "manual" && (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Connect Bank Account</DialogTitle>
+                  <DialogDescription>
+                    Add a new account to track your flow (Demo mode - mock data)
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="accountName">Account Nickname</Label>
+                    <Input
+                      id="accountName"
+                      placeholder="e.g., Main Checking"
+                      value={accountName}
+                      onChange={(e) => setAccountName(e.target.value)}
+                      required
+                      data-testid="input-account-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="accountType">Account Type</Label>
+                    <Select value={accountType} onValueChange={setAccountType} required>
+                      <SelectTrigger data-testid="select-account-type">
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="checking">Checking</SelectItem>
+                        <SelectItem value="savings">Savings</SelectItem>
+                        <SelectItem value="credit">Credit Card</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="institution">Bank/Institution</Label>
+                    <Input
+                      id="institution"
+                      placeholder="e.g., Chase"
+                      value={institution}
+                      onChange={(e) => setInstitution(e.target.value)}
+                      required
+                      data-testid="input-institution"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="lastFour">Last 4 Digits</Label>
+                    <Input
+                      id="lastFour"
+                      placeholder="1234"
+                      value={lastFour}
+                      onChange={(e) => setLastFour(e.target.value.slice(0, 4))}
+                      required
+                      maxLength={4}
+                      data-testid="input-last-four"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="balance">Current Balance</Label>
+                    <Input
+                      id="balance"
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={balance}
+                      onChange={(e) => setBalance(e.target.value)}
+                      required
+                      data-testid="input-balance"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setLinkMethod("selection")}
+                      data-testid="button-back-to-selection"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      className="flex-1" 
+                      disabled={createAccountMutation.isPending} 
+                      data-testid="button-submit-account"
+                    >
+                      {createAccountMutation.isPending ? "Connecting..." : "Link Bank"}
+                    </Button>
+                  </div>
+                </form>
+              </>
+            )}
+
+            {linkMethod === "plaid" && (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Connect with Plaid</DialogTitle>
+                  <DialogDescription>
+                    Initializing secure connection...
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                  <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                  <p className="text-sm text-muted-foreground">
+                    {isLoadingLinkToken ? "Setting up secure connection..." : "Opening Plaid Link..."}
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setLinkMethod("selection")}
+                    data-testid="button-cancel-plaid"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            )}
           </DialogContent>
         </Dialog>
       </div>
