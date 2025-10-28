@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   Settings as SettingsIcon,
   Download,
@@ -33,6 +34,7 @@ import {
   Eye,
   Shield,
   Palette,
+  Sparkles,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTheme } from "@/components/theme-provider";
@@ -49,6 +51,13 @@ export default function Settings() {
   const [savingSuggestions, setSavingSuggestions] = useState(true);
   const [accountAlerts, setAccountAlerts] = useState(true);
 
+  // Nudge Preferences
+  const [nudgesEnabled, setNudgesEnabled] = useState(true);
+  const [nudgeFrequency, setNudgeFrequency] = useState("daily");
+  const [savingsNudges, setSavingsNudges] = useState(true);
+  const [spendingNudges, setSpendingNudges] = useState(true);
+  const [goalNudges, setGoalNudges] = useState(true);
+
   // Privacy Preferences
   const [dataSharing, setDataSharing] = useState(false);
   const [analyticsTracking, setAnalyticsTracking] = useState(true);
@@ -58,6 +67,25 @@ export default function Settings() {
   const [currency, setCurrency] = useState("USD");
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
   const [compactView, setCompactView] = useState(false);
+
+  // Fetch user data to hydrate preferences
+  const { data: user, isLoading: isLoadingUser } = useQuery({
+    queryKey: ["/api/auth/user"],
+  });
+
+  // Update state when user data loads
+  useEffect(() => {
+    if (user?.nudgePreferences) {
+      const prefs = user.nudgePreferences;
+      setNudgesEnabled(prefs.enabled ?? true);
+      setNudgeFrequency(prefs.frequency ?? "daily");
+      if (prefs.types) {
+        setSavingsNudges(prefs.types.savings ?? true);
+        setSpendingNudges(prefs.types.spending ?? true);
+        setGoalNudges(prefs.types.goals ?? true);
+      }
+    }
+  }, [user]);
 
   const exportDataMutation = useMutation({
     mutationFn: async () => {
@@ -119,12 +147,83 @@ export default function Settings() {
     },
   });
 
+  const updateNudgePreferencesMutation = useMutation({
+    mutationFn: async (nudgePreferences: any) => {
+      return apiRequest("PATCH", "/api/user/profile", { nudgePreferences });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Nudge preferences saved!",
+        description: "Your nudge settings have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save nudge preferences. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSavePreferences = () => {
     toast({
       title: "Preferences saved!",
       description: "Your settings have been updated successfully.",
     });
   };
+
+  const handleSaveNudgePreferences = () => {
+    updateNudgePreferencesMutation.mutate({
+      enabled: nudgesEnabled,
+      frequency: nudgeFrequency,
+      types: {
+        savings: savingsNudges,
+        spending: spendingNudges,
+        goals: goalNudges,
+      },
+    });
+  };
+
+  // Show loading state while user data is being fetched
+  if (isLoadingUser) {
+    return (
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">Settings</h1>
+            <p className="text-muted-foreground mt-2">Manage your account preferences and settings</p>
+          </div>
+          <SettingsIcon className="w-8 h-8 text-primary" />
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-64 mt-2" />
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-64 mt-2" />
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -288,6 +387,120 @@ export default function Settings() {
                 />
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* AI Nudge Preferences */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              AI Nudge Preferences
+            </CardTitle>
+            <CardDescription>
+              Customize AI-powered financial nudges and reminders
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="nudges-enabled">Enable AI Nudges</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Receive AI-powered financial reminders and suggestions
+                  </p>
+                </div>
+                <Switch
+                  id="nudges-enabled"
+                  checked={nudgesEnabled}
+                  onCheckedChange={setNudgesEnabled}
+                  data-testid="switch-nudges-enabled"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="nudge-frequency">Nudge Frequency</Label>
+                  <p className="text-sm text-muted-foreground">
+                    How often you want to receive nudges
+                  </p>
+                </div>
+                <Select value={nudgeFrequency} onValueChange={setNudgeFrequency}>
+                  <SelectTrigger className="w-[180px]" data-testid="select-nudge-frequency">
+                    <SelectValue placeholder="Select frequency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="savings-nudges">Savings Nudges</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Get reminders to save money based on your patterns
+                  </p>
+                </div>
+                <Switch
+                  id="savings-nudges"
+                  checked={savingsNudges}
+                  onCheckedChange={setSavingsNudges}
+                  disabled={!nudgesEnabled}
+                  data-testid="switch-savings-nudges"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="spending-nudges">Spending Nudges</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Alerts when spending patterns change or exceed thresholds
+                  </p>
+                </div>
+                <Switch
+                  id="spending-nudges"
+                  checked={spendingNudges}
+                  onCheckedChange={setSpendingNudges}
+                  disabled={!nudgesEnabled}
+                  data-testid="switch-spending-nudges"
+                />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="goal-nudges">Goal Progress Nudges</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Updates and encouragement for your savings goals
+                  </p>
+                </div>
+                <Switch
+                  id="goal-nudges"
+                  checked={goalNudges}
+                  onCheckedChange={setGoalNudges}
+                  disabled={!nudgesEnabled}
+                  data-testid="switch-goal-nudges"
+                />
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveNudgePreferences}
+              disabled={updateNudgePreferencesMutation.isPending}
+              data-testid="button-save-nudge-preferences"
+            >
+              {updateNudgePreferencesMutation.isPending ? "Saving..." : "Save Nudge Preferences"}
+            </Button>
           </CardContent>
         </Card>
 

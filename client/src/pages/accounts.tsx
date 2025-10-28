@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown } from "lucide-react";
+import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Account, Transaction } from "@shared/schema";
@@ -21,6 +21,11 @@ export default function Accounts() {
   const [institution, setInstitution] = useState("");
   const [lastFour, setLastFour] = useState("");
   const { toast } = useToast();
+
+  // Balance update state
+  const [balanceDialogOpen, setBalanceDialogOpen] = useState(false);
+  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [newBalance, setNewBalance] = useState("");
 
   const { data: accounts, isLoading: accountsLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -56,6 +61,30 @@ export default function Accounts() {
     },
   });
 
+  // Update balance mutation
+  const updateBalanceMutation = useMutation({
+    mutationFn: async (data: { id: string; balance: string }) => {
+      return apiRequest("PATCH", `/api/accounts/${data.id}`, { balance: data.balance });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      toast({
+        title: "Balance updated!",
+        description: "Your account balance has been updated successfully.",
+      });
+      setBalanceDialogOpen(false);
+      setSelectedAccount(null);
+      setNewBalance("");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not update balance",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createAccountMutation.mutate({
@@ -65,6 +94,21 @@ export default function Accounts() {
       institution,
       lastFour,
       isConnected: true,
+    });
+  };
+
+  const handleUpdateBalance = (account: Account) => {
+    setSelectedAccount(account);
+    setNewBalance(parseFloat(account.balance).toString());
+    setBalanceDialogOpen(true);
+  };
+
+  const handleSubmitBalanceUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAccount) return;
+    updateBalanceMutation.mutate({
+      id: selectedAccount.id,
+      balance: newBalance,
     });
   };
 
@@ -205,13 +249,13 @@ export default function Accounts() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
-          {accounts?.map((account) => {
+          {accounts?.map((account, index) => {
             const Icon = getAccountIcon(account.accountType);
             const accountTransactions = getTransactionsForAccount(account.id);
             const recentTransactions = accountTransactions.slice(0, 5);
 
             return (
-              <Card key={account.id} className="hover-elevate transition-all">
+              <Card key={account.id} className="hover-elevate transition-all" data-testid={`card-account-${index}`}>
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
@@ -219,14 +263,14 @@ export default function Accounts() {
                         <Icon className="w-6 h-6 text-primary" />
                       </div>
                       <div>
-                        <CardTitle className="text-xl">{account.accountName}</CardTitle>
-                        <CardDescription>
+                        <CardTitle className="text-xl" data-testid={`text-account-name-${index}`}>{account.accountName}</CardTitle>
+                        <CardDescription data-testid={`text-account-details-${index}`}>
                           {account.institution} •••• {account.lastFour}
                         </CardDescription>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Badge variant={account.isConnected ? "default" : "secondary"}>
+                      <Badge variant={account.isConnected ? "default" : "secondary"} data-testid={`badge-account-status-${index}`}>
                         {account.isConnected ? "Connected" : "Disconnected"}
                       </Badge>
                       <CashPulseSync account={account} />
@@ -236,10 +280,20 @@ export default function Accounts() {
                 <CardContent className="space-y-4">
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">Current Balance</p>
-                    <p className="text-3xl font-bold">
+                    <p className="text-3xl font-bold" data-testid={`text-account-balance-${index}`}>
                       ${parseFloat(account.balance).toFixed(2)}
                     </p>
                   </div>
+
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => handleUpdateBalance(account)}
+                    data-testid={`button-update-balance-${index}`}
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Update Balance
+                  </Button>
 
                   {recentTransactions.length > 0 && (
                     <div className="pt-4 border-t space-y-3">
@@ -272,6 +326,41 @@ export default function Accounts() {
           })}
         </div>
       )}
+
+      {/* Update Balance Dialog */}
+      <Dialog open={balanceDialogOpen} onOpenChange={setBalanceDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Account Balance</DialogTitle>
+            <DialogDescription>
+              Update the balance for {selectedAccount?.accountName}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitBalanceUpdate} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-balance">New Balance</Label>
+              <Input
+                id="new-balance"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={newBalance}
+                onChange={(e) => setNewBalance(e.target.value)}
+                required
+                data-testid="input-new-balance"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1" disabled={updateBalanceMutation.isPending} data-testid="button-submit-balance">
+                {updateBalanceMutation.isPending ? "Updating..." : "Update Balance"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setBalanceDialogOpen(false)} data-testid="button-cancel-balance">
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

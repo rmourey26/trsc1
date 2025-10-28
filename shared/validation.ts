@@ -19,6 +19,15 @@ export const profileUpdateSchema = z.object({
   email: z.string().email("Invalid email address").optional(),
   currentPassword: z.string().min(1, "Current password is required").optional(),
   newPassword: z.string().min(6, "Password must be at least 6 characters").optional(),
+  nudgePreferences: z.object({
+    enabled: z.boolean(),
+    frequency: z.enum(['daily', 'weekly', 'monthly']),
+    types: z.object({
+      savings: z.boolean(),
+      spending: z.boolean(),
+      goals: z.boolean(),
+    }),
+  }).optional(),
 }).refine(
   (data) => {
     if (data.newPassword && !data.currentPassword) {

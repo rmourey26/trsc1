@@ -1,7 +1,12 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter } from "lucide-react";
 import { Link } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
@@ -24,8 +29,9 @@ import { ShortageAlertsWidget } from "@/components/shortage-alerts-widget";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
-import { LineChart, Line, ResponsiveContainer } from "recharts";
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { daysUntilTrialExpires, isTrialExpired } from "@/lib/subscription";
+import { format } from "date-fns";
 
 interface UserData {
   user: {
@@ -44,6 +50,23 @@ export default function Dashboard() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [dismissBanner, setDismissBanner] = useState(false);
   const { toast } = useToast();
+
+  // Transaction filter state
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [filterType, setFilterType] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  // Transaction edit/delete state
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [editDescription, setEditDescription] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editType, setEditType] = useState<"income" | "expense">("expense");
+  const [editDate, setEditDate] = useState("");
 
   const { data: userData } = useQuery<UserData>({
     queryKey: ["/api/auth/user"],
@@ -72,6 +95,93 @@ export default function Dashboard() {
 
   const { data: suggestions } = useQuery<any[]>({
     queryKey: ["/api/suggestions"],
+  });
+
+  // Edit transaction mutation
+  const editTransactionMutation = useMutation({
+    mutationFn: async (data: { id: string; updates: any }) => {
+      return apiRequest("PATCH", `/api/transactions/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      toast({
+        title: "Transaction updated!",
+        description: "Your transaction has been updated successfully.",
+      });
+      setEditDialogOpen(false);
+      setSelectedTransaction(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not update transaction",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete transaction mutation
+  const deleteTransactionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/transactions/${id}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      toast({
+        title: "Transaction deleted!",
+        description: "Your transaction has been deleted successfully.",
+      });
+      setDeleteDialogOpen(false);
+      setSelectedTransaction(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not delete transaction",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Export transactions mutation
+  const exportTransactionsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/transactions/export", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to export transactions");
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `transactions-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      return { success: true };
+    },
+    onSuccess: () => {
+      toast({
+        title: "Transactions exported!",
+        description: "Your transactions have been downloaded successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Export failed",
+        description: "Failed to export transactions. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const checkInMutation = useMutation({
@@ -116,6 +226,25 @@ export default function Dashboard() {
     return data;
   }, [totalBalance, avgDailySpend]);
 
+  // FlowScore history data
+  const flowScoreHistory = useMemo(() => {
+    const history = stats?.flowScoreHistory as any[] || [];
+    return history.slice(-30).map((item: any, index) => ({
+      day: index + 1,
+      score: item.score || 0,
+      date: item.timestamp,
+    }));
+  }, [stats]);
+
+  const flowScoreTrend = useMemo(() => {
+    if (flowScoreHistory.length < 2) return "stable";
+    const first = flowScoreHistory[0]?.score || 0;
+    const last = flowScoreHistory[flowScoreHistory.length - 1]?.score || 0;
+    if (last > first) return "up";
+    if (last < first) return "down";
+    return "stable";
+  }, [flowScoreHistory]);
+
   // Get upcoming transactions (next 3)
   const upcomingItems = useMemo(() => {
     const now = new Date();
@@ -131,7 +260,42 @@ export default function Dashboard() {
     return upcoming;
   }, [transactions]);
 
-  const recentTransactions = transactions?.slice(0, 5) || [];
+  // Filter transactions
+  const filteredTransactions = useMemo(() => {
+    let filtered = transactions || [];
+    
+    if (searchTerm) {
+      filtered = filtered.filter(t => 
+        t.description.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    
+    if (filterCategory !== "all") {
+      filtered = filtered.filter(t => t.category === filterCategory);
+    }
+    
+    if (filterType !== "all") {
+      filtered = filtered.filter(t => t.type === filterType);
+    }
+    
+    if (startDate) {
+      filtered = filtered.filter(t => new Date(t.date) >= new Date(startDate));
+    }
+    
+    if (endDate) {
+      filtered = filtered.filter(t => new Date(t.date) <= new Date(endDate));
+    }
+    
+    return filtered;
+  }, [transactions, searchTerm, filterCategory, filterType, startDate, endDate]);
+
+  const recentTransactions = filteredTransactions.slice(0, 5) || [];
+
+  // Get unique categories
+  const categories = useMemo(() => {
+    const cats = new Set(transactions?.map(t => t.category) || []);
+    return Array.from(cats);
+  }, [transactions]);
 
   const recentAchievements = achievements?.slice(0, 3) || [];
 
@@ -142,6 +306,45 @@ export default function Dashboard() {
     daysUntilTrialExpires(user.trialEndsAt) <= 3;
 
   const trialExpired = user?.trialEndsAt && isTrialExpired(user.trialEndsAt);
+
+  const handleEditTransaction = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setEditDescription(transaction.description);
+    setEditAmount(Math.abs(parseFloat(transaction.amount)).toString());
+    setEditCategory(transaction.category);
+    setEditType(transaction.type as "income" | "expense");
+    setEditDate(format(new Date(transaction.date), "yyyy-MM-dd"));
+    setEditDialogOpen(true);
+  };
+
+  const handleDeleteTransaction = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSubmitEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTransaction) return;
+    
+    editTransactionMutation.mutate({
+      id: selectedTransaction.id,
+      updates: {
+        description: editDescription,
+        amount: editType === "expense" ? `-${editAmount}` : editAmount,
+        category: editCategory,
+        type: editType,
+        date: new Date(editDate).toISOString(),
+      },
+    });
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setFilterCategory("all");
+    setFilterType("all");
+    setStartDate("");
+    setEndDate("");
+  };
 
   return (
     <div className="space-y-6 overflow-x-hidden">
@@ -305,6 +508,63 @@ export default function Dashboard() {
       {/* FlowScore™ - Proprietary Technology */}
       <FlowScoreCard />
 
+      {/* FlowScore History Chart */}
+      {flowScoreHistory.length > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  FlowScore™ History
+                  {flowScoreTrend === "up" && <TrendingUp className="w-5 h-5 text-chart-4" data-testid="icon-trend-up" />}
+                  {flowScoreTrend === "down" && <TrendingDown className="w-5 h-5 text-destructive" data-testid="icon-trend-down" />}
+                </CardTitle>
+                <CardDescription>Your financial wellness score over the last 30 days</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={flowScoreHistory} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis 
+                    dataKey="day" 
+                    className="text-xs"
+                    label={{ value: "Days", position: "insideBottom", offset: -5 }}
+                  />
+                  <YAxis 
+                    domain={[0, 100]} 
+                    className="text-xs"
+                    label={{ value: "Score", angle: -90, position: "insideLeft" }}
+                  />
+                  <RechartsTooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="bg-background border rounded-lg p-2 shadow-lg">
+                            <p className="text-sm font-medium">Score: {payload[0].value}</p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="score" 
+                    stroke="hsl(var(--primary))" 
+                    strokeWidth={2}
+                    dot={{ fill: "hsl(var(--primary))", r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Smart Insights */}
       <SmartInsights
         totalBalance={totalBalance}
@@ -430,15 +690,89 @@ export default function Dashboard() {
                 <CardTitle>Recent Activity</CardTitle>
                 <CardDescription>Your latest transactions</CardDescription>
               </div>
-              <Link href="/dashboard/accounts">
-                <Button variant="ghost" size="sm" data-testid="button-view-all-transactions">
-                  View All
-                  <ArrowRight className="ml-2 w-4 h-4" />
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => exportTransactionsMutation.mutate()}
+                  disabled={exportTransactionsMutation.isPending}
+                  data-testid="button-export-transactions"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  {exportTransactionsMutation.isPending ? "Exporting..." : "Export CSV"}
                 </Button>
-              </Link>
+                <Link href="/dashboard/accounts">
+                  <Button variant="ghost" size="sm" data-testid="button-view-all-transactions">
+                    View All
+                    <ArrowRight className="ml-2 w-4 h-4" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {/* Search and Filter */}
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search transactions..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-8"
+                    data-testid="input-search-transactions"
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handleClearFilters}
+                  disabled={!searchTerm && filterCategory === "all" && filterType === "all" && !startDate && !endDate}
+                  data-testid="button-clear-filters"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <Select value={filterCategory} onValueChange={setFilterCategory}>
+                  <SelectTrigger data-testid="select-filter-category">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {categories.map(cat => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterType} onValueChange={setFilterType}>
+                  <SelectTrigger data-testid="select-filter-type">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="income">Income</SelectItem>
+                    <SelectItem value="expense">Expense</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="date"
+                  placeholder="Start Date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  data-testid="input-start-date"
+                />
+                <Input
+                  type="date"
+                  placeholder="End Date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  data-testid="input-end-date"
+                />
+              </div>
+            </div>
+
             {transactionsLoading ? (
               <div className="space-y-4">
                 {[...Array(5)].map((_, i) => (
@@ -458,15 +792,25 @@ export default function Dashboard() {
                   <Wallet className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-medium mb-1" data-testid="text-no-transactions">Ready to see where you stand?</p>
-                  <p className="text-sm text-muted-foreground">Connect your bank and we'll show you what's really happening</p>
+                  <p className="font-medium mb-1" data-testid="text-no-transactions">
+                    {searchTerm || filterCategory !== "all" || filterType !== "all" || startDate || endDate 
+                      ? "No transactions match your filters" 
+                      : "Ready to see where you stand?"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {searchTerm || filterCategory !== "all" || filterType !== "all" || startDate || endDate
+                      ? "Try adjusting your search criteria"
+                      : "Connect your bank and we'll show you what's really happening"}
+                  </p>
                 </div>
-                <Link href="/dashboard/accounts">
-                  <Button variant="default" className="mt-2" data-testid="button-add-transaction">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Link Bank
-                  </Button>
-                </Link>
+                {!(searchTerm || filterCategory !== "all" || filterType !== "all" || startDate || endDate) && (
+                  <Link href="/dashboard/accounts">
+                    <Button variant="default" className="mt-2" data-testid="button-add-transaction">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Link Bank
+                    </Button>
+                  </Link>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -489,6 +833,24 @@ export default function Dashboard() {
                       transaction.type === 'income' ? 'text-chart-4' : 'text-destructive'
                     }`} data-testid={`text-transaction-amount-${index}`}>
                       {transaction.type === 'income' ? '+' : '-'}${Math.abs(parseFloat(transaction.amount)).toFixed(2)}
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditTransaction(transaction)}
+                        data-testid={`button-edit-transaction-${index}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteTransaction(transaction)}
+                        data-testid={`button-delete-transaction-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -600,6 +962,105 @@ export default function Dashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Edit Transaction Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Transaction</DialogTitle>
+            <DialogDescription>
+              Update transaction details
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitEdit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Description</Label>
+              <Input
+                id="edit-description"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                required
+                data-testid="input-edit-description"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-amount">Amount</Label>
+              <Input
+                id="edit-amount"
+                type="number"
+                step="0.01"
+                value={editAmount}
+                onChange={(e) => setEditAmount(e.target.value)}
+                required
+                data-testid="input-edit-amount"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-category">Category</Label>
+              <Input
+                id="edit-category"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+                required
+                data-testid="input-edit-category"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-type">Type</Label>
+              <Select value={editType} onValueChange={(value: "income" | "expense") => setEditType(value)}>
+                <SelectTrigger data-testid="select-edit-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="income">Income</SelectItem>
+                  <SelectItem value="expense">Expense</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-date">Date</Label>
+              <Input
+                id="edit-date"
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                required
+                data-testid="input-edit-date"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1" disabled={editTransactionMutation.isPending} data-testid="button-submit-edit">
+                {editTransactionMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)} data-testid="button-cancel-edit">
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Transaction Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Transaction?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this transaction? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => selectedTransaction && deleteTransactionMutation.mutate(selectedTransaction.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete"
+            >
+              {deleteTransactionMutation.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

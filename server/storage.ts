@@ -76,6 +76,7 @@ export interface IStorage {
   getAccountsByUserId(userId: string): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   createAccount(account: InsertAccount): Promise<Account>;
+  updateAccount(id: string, updates: Partial<InsertAccount>): Promise<Account | undefined>;
   updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined>;
   disconnectAccount(id: string): Promise<Account | undefined>;
   deleteAccount(id: string): Promise<void>;
@@ -85,14 +86,19 @@ export interface IStorage {
   getTransactionsByAccountId(accountId: string): Promise<Transaction[]>;
   getUncategorizedTransactions(userId: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  updateTransaction(id: string, updates: Partial<InsertTransaction>): Promise<Transaction | undefined>;
   updateTransactionCategory(id: string, category: string, confidence: number, source: string): Promise<Transaction | undefined>;
   updateTransactionReviewStatus(id: string, reviewStatus: string): Promise<Transaction | undefined>;
+  deleteTransaction(id: string): Promise<void>;
 
   // Savings Goal operations
   getGoalsByUserId(userId: string): Promise<SavingsGoal[]>;
   getGoal(id: string): Promise<SavingsGoal | undefined>;
   createGoal(goal: InsertSavingsGoal): Promise<SavingsGoal>;
   updateGoal(id: string, currentAmount: string): Promise<SavingsGoal | undefined>;
+  updateGoalDetails(id: string, updates: Partial<InsertSavingsGoal>): Promise<SavingsGoal | undefined>;
+  contributeToGoal(id: string, amount: string): Promise<SavingsGoal | undefined>;
+  deleteGoal(id: string): Promise<void>;
 
   // AI Suggestion operations
   getSuggestionsByUserId(userId: string): Promise<AiSuggestion[]>;
@@ -241,6 +247,15 @@ export class DatabaseStorage implements IStorage {
     return account;
   }
 
+  async updateAccount(id: string, updates: Partial<InsertAccount>): Promise<Account | undefined> {
+    const [account] = await db
+      .update(accounts)
+      .set(updates)
+      .where(eq(accounts.id, id))
+      .returning();
+    return account || undefined;
+  }
+
   async updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined> {
     const updates: any = {
       syncStatus: status,
@@ -303,6 +318,15 @@ export class DatabaseStorage implements IStorage {
     return transaction;
   }
 
+  async updateTransaction(id: string, updates: Partial<InsertTransaction>): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .update(transactions)
+      .set(updates)
+      .where(eq(transactions.id, id))
+      .returning();
+    return transaction || undefined;
+  }
+
   async updateTransactionCategory(id: string, category: string, confidence: number, source: string): Promise<Transaction | undefined> {
     const [transaction] = await db
       .update(transactions)
@@ -319,6 +343,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(transactions.id, id))
       .returning();
     return transaction || undefined;
+  }
+
+  async deleteTransaction(id: string): Promise<void> {
+    await db.delete(transactions).where(eq(transactions.id, id));
   }
 
   // Savings Goal operations
@@ -343,6 +371,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(savingsGoals.id, id))
       .returning();
     return goal || undefined;
+  }
+
+  async updateGoalDetails(id: string, updates: Partial<InsertSavingsGoal>): Promise<SavingsGoal | undefined> {
+    const [goal] = await db
+      .update(savingsGoals)
+      .set(updates)
+      .where(eq(savingsGoals.id, id))
+      .returning();
+    return goal || undefined;
+  }
+
+  async contributeToGoal(id: string, amount: string): Promise<SavingsGoal | undefined> {
+    const goal = await this.getGoal(id);
+    if (!goal) return undefined;
+    
+    const currentAmount = parseFloat(goal.currentAmount);
+    const contributionAmount = parseFloat(amount);
+    const newAmount = (currentAmount + contributionAmount).toFixed(2);
+    
+    return this.updateGoal(id, newAmount);
+  }
+
+  async deleteGoal(id: string): Promise<void> {
+    await db.delete(savingsGoals).where(eq(savingsGoals.id, id));
   }
 
   // AI Suggestion operations

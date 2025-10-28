@@ -12,7 +12,8 @@ import {
   BarChart3,
   Sparkles,
   RefreshCw,
-  Minus
+  Minus,
+  X
 } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import type { 
@@ -75,6 +76,16 @@ export default function Insights() {
     mutationFn: () => apiRequest("POST", "/api/analytics/category-forecasts", {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/analytics/category-forecasts"] });
+    },
+  });
+
+  // Dismiss shortage alert mutation
+  const dismissShortageAlertMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("PATCH", `/api/analytics/shortages/${id}`, { status: "dismissed" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/shortages"] });
     },
   });
 
@@ -244,21 +255,33 @@ export default function Insights() {
               <div className="text-center py-8 text-muted-foreground">Loading...</div>
             ) : shortageAlerts.length > 0 ? (
               <div className="space-y-3">
-                {shortageAlerts.slice(0, 3).map((alert) => (
+                {shortageAlerts.slice(0, 3).map((alert, index) => (
                   <div 
                     key={alert.id} 
                     className="p-3 rounded-lg border border-destructive/20 bg-destructive/5"
-                    data-testid={`alert-shortage-${alert.id}`}
+                    data-testid={`alert-shortage-${index}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <div className="font-semibold text-sm">
                           {new Date(alert.alertDate).toLocaleDateString()}
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">{alert.reason}</div>
                       </div>
-                      <div className="text-sm font-semibold text-destructive">
-                        {formatCurrency(parseFloat(alert.projectedShortfall.toString()))}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-sm font-semibold text-destructive">
+                          {formatCurrency(parseFloat(alert.projectedShortfall.toString()))}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => dismissShortageAlertMutation.mutate(alert.id)}
+                          disabled={dismissShortageAlertMutation.isPending}
+                          data-testid={`button-dismiss-shortage-${index}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
                       </div>
                     </div>
                   </div>

@@ -103,6 +103,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.email = validatedData.email;
       }
 
+      if (validatedData.nudgePreferences !== undefined) {
+        updates.nudgePreferences = validatedData.nudgePreferences;
+      }
+
       const updatedUser = await storage.updateUser(userId, updates);
       
       if (!updatedUser) {
@@ -454,6 +458,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/accounts/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify account belongs to user
+      const account = await storage.getAccount(id);
+      if (!account || account.userId !== req.user.claims.sub) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+
+      const updates = req.body;
+      const updated = await storage.updateAccount(id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update account error:", error);
+      res.status(500).json({ error: "Failed to update account" });
+    }
+  });
+
   app.delete("/api/accounts/:id", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { id } = req.params;
@@ -476,7 +499,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/transactions", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const transactions = await storage.getTransactionsByUserId(req.user.claims.sub);
+      let transactions = await storage.getTransactionsByUserId(req.user.claims.sub);
+      
+      // Apply search and filters from query parameters
+      const { search, category, type, startDate, endDate } = req.query;
+      
+      if (search && typeof search === 'string') {
+        const searchLower = search.toLowerCase();
+        transactions = transactions.filter(t => 
+          t.description.toLowerCase().includes(searchLower)
+        );
+      }
+      
+      if (category && typeof category === 'string') {
+        transactions = transactions.filter(t => t.category === category);
+      }
+      
+      if (type && typeof type === 'string') {
+        transactions = transactions.filter(t => t.type === type);
+      }
+      
+      if (startDate && typeof startDate === 'string') {
+        const start = new Date(startDate);
+        transactions = transactions.filter(t => new Date(t.date) >= start);
+      }
+      
+      if (endDate && typeof endDate === 'string') {
+        const end = new Date(endDate);
+        transactions = transactions.filter(t => new Date(t.date) <= end);
+      }
+      
       res.json(transactions);
     } catch (error) {
       console.error("Get transactions error:", error);
@@ -499,6 +551,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Create transaction error:", error);
       res.status(500).json({ error: "Failed to create transaction" });
+    }
+  });
+
+  app.patch("/api/transactions/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+
+      // Verify transaction belongs to user
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const transaction = transactions.find(t => t.id === id);
+      if (!transaction) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+
+      const updates = req.body;
+      const updated = await storage.updateTransaction(id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update transaction error:", error);
+      res.status(500).json({ error: "Failed to update transaction" });
+    }
+  });
+
+  app.delete("/api/transactions/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+
+      // Verify transaction belongs to user
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const transaction = transactions.find(t => t.id === id);
+      if (!transaction) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+
+      await storage.deleteTransaction(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete transaction error:", error);
+      res.status(500).json({ error: "Failed to delete transaction" });
+    }
+  });
+
+  app.get("/api/transactions/export", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getTransactionsByUserId(userId);
+      
+      // Convert to CSV format
+      const headers = ['Date', 'Description', 'Category', 'Type', 'Amount'];
+      const rows = transactions.map(t => [
+        new Date(t.date).toLocaleDateString(),
+        t.description,
+        t.category,
+        t.type,
+        t.amount
+      ]);
+      
+      const csv = [
+        headers.join(','),
+        ...rows.map(row => row.join(','))
+      ].join('\n');
+      
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="transactions-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.send(csv);
+    } catch (error) {
+      console.error("Export transactions error:", error);
+      res.status(500).json({ error: "Failed to export transactions" });
     }
   });
 
@@ -529,6 +651,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Create goal error:", error);
       res.status(500).json({ error: "Failed to create goal" });
+    }
+  });
+
+  app.patch("/api/goals/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+
+      // Verify goal belongs to user
+      const goal = await storage.getGoal(id);
+      if (!goal || goal.userId !== userId) {
+        return res.status(404).json({ error: "Goal not found" });
+      }
+
+      const updates = req.body;
+      const updated = await storage.updateGoalDetails(id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update goal error:", error);
+      res.status(500).json({ error: "Failed to update goal" });
+    }
+  });
+
+  app.post("/api/goals/:id/contribute", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const { amount } = req.body;
+
+      if (!amount || parseFloat(amount) <= 0) {
+        return res.status(400).json({ error: "Valid contribution amount required" });
+      }
+
+      // Verify goal belongs to user
+      const goal = await storage.getGoal(id);
+      if (!goal || goal.userId !== userId) {
+        return res.status(404).json({ error: "Goal not found" });
+      }
+
+      const updated = await storage.contributeToGoal(id, amount);
+      
+      // Award points for contributing to goal
+      const stats = await storage.getUserStats(userId);
+      if (stats) {
+        await storage.updateUserStats(userId, {
+          totalPointsEarned: stats.totalPointsEarned + 10,
+        });
+      }
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Contribute to goal error:", error);
+      res.status(500).json({ error: "Failed to contribute to goal" });
+    }
+  });
+
+  app.delete("/api/goals/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+
+      // Verify goal belongs to user
+      const goal = await storage.getGoal(id);
+      if (!goal || goal.userId !== userId) {
+        return res.status(404).json({ error: "Goal not found" });
+      }
+
+      await storage.deleteGoal(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete goal error:", error);
+      res.status(500).json({ error: "Failed to delete goal" });
     }
   });
 
