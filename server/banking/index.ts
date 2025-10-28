@@ -7,6 +7,7 @@
 import { ProviderRegistry } from './registry';
 import { BankingService } from './service';
 import { MockProvider } from './providers/mock';
+import { PlaidProvider } from './providers/plaid';
 
 // Initialize the provider registry
 export const providerRegistry = new ProviderRegistry();
@@ -21,14 +22,20 @@ providerRegistry.mapInstitution('wells', 'mock');
 providerRegistry.mapInstitution('citi', 'mock');
 providerRegistry.mapInstitution('usbank', 'mock');
 
-// Future: Register real providers when API keys are available
-// if (process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET) {
-//   providerRegistry.register(new PlaidProvider({
-//     clientId: process.env.PLAID_CLIENT_ID,
-//     secret: process.env.PLAID_SECRET,
-//     env: process.env.PLAID_ENV || 'sandbox',
-//   }));
-// }
+// Register Plaid provider if credentials are available
+if (process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET) {
+  const plaidEnv = (process.env.PLAID_ENV || 'sandbox') as 'sandbox' | 'development' | 'production';
+  
+  providerRegistry.register(new PlaidProvider({
+    clientId: process.env.PLAID_CLIENT_ID,
+    secret: process.env.PLAID_SECRET,
+    env: plaidEnv,
+  }));
+  
+  console.log(`[Banking] Plaid provider registered in ${plaidEnv} mode`);
+} else {
+  console.log('[Banking] Plaid credentials not found, using mock provider only');
+}
 
 // Initialize the unified banking service
 export const bankingService = new BankingService(providerRegistry);
