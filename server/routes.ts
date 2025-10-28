@@ -294,7 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               {
                 amount: Math.round(refundAmount * 100) * -1, // Negative for credit
                 currency: 'usd',
-                description: `Prorated refund for subscription cancellation - ${refundDetails?.daysRemaining} unused days`,
+                description: `Prorated credit (rebate) for subscription cancellation - ${refundDetails?.daysRemaining} unused days`,
                 metadata: {
                   userId: userId,
                   refundType: 'prorated_cancellation_rebate',
@@ -305,11 +305,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             );
             
-            // Stripe will automatically refund positive balance to original payment method
-            // This processes as a rebate/disbursement, not a chargeback
+            // Stripe will automatically disburse positive balance to original payment method
+            // This processes as a rebate/disbursement, not a chargeback or direct refund
           }
         } catch (stripeError) {
-          console.error("Stripe cancellation/refund error:", stripeError);
+          console.error("Stripe cancellation/credit error:", stripeError);
           // Continue with local cancellation even if Stripe fails
         }
       } else if (user.stripeSubscriptionId) {

@@ -164,13 +164,17 @@ export async function setupAuth(app: Express) {
       throw new Error("No claims found in token");
     }
     
+    // Check if user already exists
+    const existingUser = await storage.getUser(String(claims["sub"]));
+    
     const actualUser = await storage.upsertUser({
       id: String(claims["sub"]),
       email: String(claims["email"] || ""),
       firstName: String(claims["first_name"] || ""),
       lastName: String(claims["last_name"] || ""),
       profileImageUrl: String(claims["profile_image_url"] || ""),
-      trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      // Only set trial end date for NEW users (not already set)
+      trialEndsAt: existingUser?.trialEndsAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
     
     // Store the actual user ID in the session
