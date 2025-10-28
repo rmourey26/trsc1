@@ -70,8 +70,9 @@ export class PlaidProvider implements BankingProvider {
         itemId: response.data.item_id,
       };
     } catch (error: any) {
-      console.error('[PlaidProvider] Token exchange error:', error.response?.data || error.message);
-      throw new Error(`Failed to exchange Plaid public token: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Token exchange error:', errorDetail);
+      throw new Error(`Failed to exchange Plaid public token: ${errorDetail}`);
     }
   }
   
@@ -98,8 +99,9 @@ export class PlaidProvider implements BankingProvider {
       
       return response.data.link_token;
     } catch (error: any) {
-      console.error('[PlaidProvider] Link token creation error:', error.response?.data || error.message);
-      throw new Error(`Failed to create Plaid link token: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Link token creation error:', errorDetail);
+      throw new Error(`Failed to create Plaid link token: ${errorDetail}`);
     }
   }
   
@@ -110,6 +112,24 @@ export class PlaidProvider implements BankingProvider {
       const response = await this.client.accountsGet({
         access_token: accessToken,
       });
+      
+      // Fetch institution metadata to get friendly name
+      const institutionId = response.data.item.institution_id;
+      let institutionName = 'Unknown';
+      
+      if (institutionId) {
+        try {
+          const instResponse = await this.client.institutionsGetById({
+            institution_id: institutionId,
+            country_codes: [CountryCode.Us, CountryCode.Ca],
+          });
+          institutionName = instResponse.data.institution.name;
+        } catch (instError: any) {
+          console.error('[PlaidProvider] Failed to fetch institution name:', instError.response?.data || instError);
+          // Fallback to institution ID if fetch fails
+          institutionName = institutionId;
+        }
+      }
       
       return response.data.accounts.map(account => {
         // Map Plaid account types to canonical types
@@ -127,13 +147,14 @@ export class PlaidProvider implements BankingProvider {
           balance: account.balances.current?.toString() || '0',
           currency: account.balances.iso_currency_code || 'USD',
           lastFour: account.mask || '0000',
-          institution: response.data.item.institution_id || 'Unknown',
-          institutionId: response.data.item.institution_id || 'unknown',
+          institution: institutionName,
+          institutionId: institutionId || 'unknown',
         };
       });
     } catch (error: any) {
-      console.error('[PlaidProvider] Get accounts error:', error.response?.data || error.message);
-      throw new Error(`Failed to fetch Plaid accounts: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Get accounts error:', errorDetail);
+      throw new Error(`Failed to fetch Plaid accounts: ${errorDetail}`);
     }
   }
   
@@ -165,15 +186,18 @@ export class PlaidProvider implements BankingProvider {
         id: tx.transaction_id,
         date: new Date(tx.date),
         description: tx.name,
-        amount: Math.abs(tx.amount).toString(),
+        // Keep amounts signed: Plaid uses positive for debits (expenses), negative for credits (income)
+        // This preserves the direction for accurate forecasting and balance calculations
+        amount: tx.amount.toString(),
         type: tx.amount > 0 ? 'expense' as const : 'income' as const,
         category: tx.category?.[0] || 'uncategorized',
         merchantName: tx.merchant_name || undefined,
         pending: tx.pending,
       }));
     } catch (error: any) {
-      console.error('[PlaidProvider] Get transactions error:', error.response?.data || error.message);
-      throw new Error(`Failed to fetch Plaid transactions: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Get transactions error:', errorDetail);
+      throw new Error(`Failed to fetch Plaid transactions: ${errorDetail}`);
     }
   }
   
@@ -189,8 +213,9 @@ export class PlaidProvider implements BankingProvider {
       const account = response.data.accounts.find(a => a.account_id === accountId);
       return account?.balances.current?.toString() || '0';
     } catch (error: any) {
-      console.error('[PlaidProvider] Get balance error:', error.response?.data || error.message);
-      throw new Error(`Failed to fetch Plaid balance: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Get balance error:', errorDetail);
+      throw new Error(`Failed to fetch Plaid balance: ${errorDetail}`);
     }
   }
   
@@ -212,8 +237,9 @@ export class PlaidProvider implements BankingProvider {
         logo: inst.logo || undefined,
       }));
     } catch (error: any) {
-      console.error('[PlaidProvider] Get institutions error:', error.response?.data || error.message);
-      throw new Error(`Failed to fetch Plaid institutions: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Get institutions error:', errorDetail);
+      throw new Error(`Failed to fetch Plaid institutions: ${errorDetail}`);
     }
   }
   
@@ -232,8 +258,9 @@ export class PlaidProvider implements BankingProvider {
         logo: inst.logo || undefined,
       }));
     } catch (error: any) {
-      console.error('[PlaidProvider] Search institutions error:', error.response?.data || error.message);
-      throw new Error(`Failed to search Plaid institutions: ${error.message}`);
+      const errorDetail = error.response?.data ? JSON.stringify(error.response.data) : error.message || String(error);
+      console.error('[PlaidProvider] Search institutions error:', errorDetail);
+      throw new Error(`Failed to search Plaid institutions: ${errorDetail}`);
     }
   }
 }
