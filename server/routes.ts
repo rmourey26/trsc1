@@ -1731,8 +1731,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         status: "active",
         currentAmount: "0",
         targetAmount: targetAmount || challenge.targetAmount || "0",
-        startDate: new Date(),
-        endDate: new Date(Date.now() + challenge.durationDays * 24 * 60 * 60 * 1000),
+        endDate: new Date(Date.now() + (challenge.durationDays || 30) * 24 * 60 * 60 * 1000),
       });
 
       res.json(userChallenge);
@@ -1759,7 +1758,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
       const stats = await storage.getUserStats(userId);
       const today = new Date().toISOString().split("T")[0];
-      const lastSave = userChallenge.lastSaveDate ? new Date(userChallenge.lastSaveDate).toISOString().split("T")[0] : null;
+      const lastSave = userChallenge.lastActivityDate ? new Date(userChallenge.lastActivityDate).toISOString().split("T")[0] : null;
       const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
       // Hot streak logic
@@ -1791,8 +1790,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       // Update user challenge
       await storage.updateUserSavingsChallenge(id, {
         currentAmount: newAmount.toString(),
-        lastSaveDate: new Date(),
-        totalSaves: userChallenge.totalSaves + 1,
+        lastActivityDate: new Date(),
+        streakDays: hotStreakDays,
         pointsEarned: userChallenge.pointsEarned + pointsEarned,
       });
 
@@ -1821,10 +1820,12 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
         await storage.createMilestone({
           userId,
-          userChallengeId: id,
-          milestoneType: "challenge_complete",
-          amount: targetAmount.toString(),
-          description: `Completed ${challenge?.title || "challenge"}`,
+          milestoneType: "challenges_completed",
+          title: "Challenge Complete",
+          description: `Completed ${challenge?.title || "challenge"} - saved $${targetAmount}`,
+          targetValue: 1,
+          currentValue: 1,
+          isCompleted: true,
           pointsAwarded: challenge?.basePoints || 50,
         });
 
@@ -1896,6 +1897,105 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("Update preferences error:", error);
       res.status(500).json({ error: "Failed to update preferences" });
+    }
+  });
+
+  // Seed initial challenges (admin/setup route)
+  app.post("/api/savings-challenges/seed", async (req: any, res: Response) => {
+    try {
+      const initialChallenges = [
+        {
+          title: "Daily Saver",
+          description: "Save a little every day to build a consistent habit",
+          challengeType: "daily_saver",
+          difficulty: "easy",
+          durationDays: 7,
+          targetAmount: "35",
+          basePoints: 10,
+          icon: "calendar",
+          requirements: "Save $5 every day for 7 days",
+          isActive: true,
+        },
+        {
+          title: "Weekly Goal",
+          description: "Reach your weekly savings target",
+          challengeType: "weekly_goal",
+          difficulty: "medium",
+          durationDays: 7,
+          targetAmount: "50",
+          basePoints: 25,
+          icon: "target",
+          requirements: "Save $50 by the end of the week",
+          isActive: true,
+        },
+        {
+          title: "Monthly Milestone",
+          description: "Complete a month of consistent saving",
+          challengeType: "monthly_milestone",
+          difficulty: "hard",
+          durationDays: 30,
+          targetAmount: "200",
+          basePoints: 100,
+          icon: "trophy",
+          requirements: "Save $200 over 30 days",
+          isActive: true,
+        },
+        {
+          title: "Hot Streak Starter",
+          description: "Build a 3-day saving streak",
+          challengeType: "streak_bonus",
+          difficulty: "easy",
+          durationDays: 3,
+          targetAmount: null,
+          basePoints: 15,
+          icon: "flame",
+          requirements: "Save any amount for 3 consecutive days",
+          isActive: true,
+        },
+        {
+          title: "Hundred Club",
+          description: "Save your first $100",
+          challengeType: "amount_milestone",
+          difficulty: "medium",
+          durationDays: 14,
+          targetAmount: "100",
+          basePoints: 50,
+          icon: "coins",
+          requirements: "Reach $100 in savings",
+          isActive: true,
+        },
+        {
+          title: "Consistency Master",
+          description: "Save at least once every day for 14 days",
+          challengeType: "consistency",
+          difficulty: "hard",
+          durationDays: 14,
+          targetAmount: null,
+          basePoints: 75,
+          icon: "check-circle",
+          requirements: "Make at least one save every day for 14 days",
+          isActive: true,
+        },
+      ];
+
+      const created = [];
+      for (const challenge of initialChallenges) {
+        try {
+          const existing = await storage.getAllSavingsChallenges();
+          const alreadyExists = existing.some(c => c.title === challenge.title);
+          if (!alreadyExists) {
+            const newChallenge = await storage.createSavingsChallenge(challenge);
+            created.push(newChallenge);
+          }
+        } catch (err) {
+          console.error(`Error creating challenge ${challenge.title}:`, err);
+        }
+      }
+
+      res.json({ message: `Seeded ${created.length} challenges`, challenges: created });
+    } catch (error) {
+      console.error("Seed challenges error:", error);
+      res.status(500).json({ error: "Failed to seed challenges" });
     }
   });
 
