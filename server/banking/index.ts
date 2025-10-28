@@ -1,0 +1,36 @@
+/**
+ * Banking Module Entry Point
+ * 
+ * Initializes the banking system with all providers and exports the service.
+ */
+
+import { ProviderRegistry } from './registry';
+import { BankingService } from './service';
+import { MockProvider } from './providers/mock';
+
+// Initialize the provider registry
+export const providerRegistry = new ProviderRegistry();
+
+// Register the mock provider (always available for development/testing)
+providerRegistry.register(new MockProvider());
+
+// Map mock institutions to mock provider
+providerRegistry.mapInstitution('chase', 'mock');
+providerRegistry.mapInstitution('bofa', 'mock');
+providerRegistry.mapInstitution('wells', 'mock');
+providerRegistry.mapInstitution('citi', 'mock');
+providerRegistry.mapInstitution('usbank', 'mock');
+
+// Future: Register real providers when API keys are available
+// if (process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET) {
+//   providerRegistry.register(new PlaidProvider({
+//     clientId: process.env.PLAID_CLIENT_ID,
+//     secret: process.env.PLAID_SECRET,
+//     env: process.env.PLAID_ENV || 'sandbox',
+//   }));
+// }
+
+// Initialize the unified banking service
+export const bankingService = new BankingService(providerRegistry);
+
+console.log('[Banking] Initialized with providers:', providerRegistry.getProviderNames().join(', '));

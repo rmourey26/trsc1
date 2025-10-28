@@ -2492,6 +2492,227 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
+  // ===== BANKING INTEGRATION ROUTES =====
+  // Agnostic open banking system supporting multiple providers
+  
+  const { bankingService } = await import('./banking/index');
+  
+  // Get available providers
+  app.get("/api/banking/providers", async (req: Request, res: Response) => {
+    try {
+      const providers = bankingService.getAvailableProviders();
+      res.json({ providers });
+    } catch (error) {
+      console.error("Get providers error:", error);
+      res.status(500).json({ error: "Failed to fetch providers" });
+    }
+  });
+  
+  // Get institutions from a provider
+  app.get("/api/banking/institutions", async (req: Request, res: Response) => {
+    try {
+      const provider = (req.query.provider as string) || 'mock';
+      const search = req.query.search as string;
+      
+      const institutions = search
+        ? await bankingService.searchInstitutions(provider, search)
+        : await bankingService.getInstitutions(provider);
+      
+      res.json({ institutions });
+    } catch (error) {
+      console.error("Get institutions error:", error);
+      res.status(500).json({ error: "Failed to fetch institutions" });
+    }
+  });
+  
+  // Get OAuth URL for linking a bank (mock auth flow)
+  app.get("/api/banking/mock/auth", async (req: Request, res: Response) => {
+    try {
+      const redirectUri = req.query.redirect_uri as string;
+      const state = req.query.state as string;
+      
+      // In mock, we'll simulate user selecting an institution
+      const institutionId = req.query.institution_id as string || 'chase';
+      const userId = req.query.user_id as string || 'demo_user';
+      
+      // Simulate OAuth code
+      const code = `${userId}:${institutionId}`;
+      
+      // Redirect back with code
+      const redirectUrl = new URL(redirectUri);
+      redirectUrl.searchParams.set('code', code);
+      if (state) redirectUrl.searchParams.set('state', state);
+      
+      res.redirect(redirectUrl.toString());
+    } catch (error) {
+      console.error("Mock auth error:", error);
+      res.status(500).json({ error: "Mock auth failed" });
+    }
+  });
+  
+  // Exchange auth code for access token
+  app.post("/api/banking/link", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { provider, code, institutionId } = req.body;
+      
+      if (!provider || !code) {
+        return res.status(400).json({ error: "Provider and code are required" });
+      }
+      
+      const userId = req.user.claims.sub;
+      
+      // Exchange code for token
+      const tokenResponse = await bankingService.exchangeToken(provider, code);
+      
+      // Fetch accounts from provider
+      const accounts = await bankingService.getAccounts(provider, tokenResponse.accessToken);
+      
+      // Store accounts in database
+      const createdAccounts = [];
+      for (const account of accounts) {
+        const created = await storage.createAccount({
+          userId,
+          accountName: account.name,
+          accountType: account.type,
+          balance: account.balance,
+          institution: account.institution,
+          lastFour: account.lastFour,
+          isConnected: true,
+        });
+        createdAccounts.push(created);
+      }
+      
+      // Award points for linking account
+      const stats = await storage.getUserStats(userId);
+      if (stats) {
+        await storage.updateUserStats(userId, {
+          totalPointsEarned: stats.totalPointsEarned + 50,
+        });
+      }
+      
+      res.json({ 
+        success: true,
+        accounts: createdAccounts,
+        provider,
+        message: `Successfully linked ${accounts.length} accounts`,
+      });
+    } catch (error) {
+      console.error("Link account error:", error);
+      res.status(500).json({ error: "Failed to link bank account" });
+    }
+  });
+  
+  // Sync transactions from provider
+  app.post("/api/banking/sync", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { provider, accessToken, accountId, providerAccountId } = req.body;
+      
+      if (!provider || !accessToken || !accountId || !providerAccountId) {
+        return res.status(400).json({ 
+          error: "Provider, accessToken, accountId, and providerAccountId are required" 
+        });
+      }
+      
+      const userId = req.user.claims.sub;
+      
+      // Verify account belongs to user
+      const account = await storage.getAccount(accountId);
+      if (!account || account.userId !== userId) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      // Fetch transactions from provider
+      const transactions = await bankingService.getTransactions(
+        provider,
+        accessToken,
+        providerAccountId,
+        { count: 30 }
+      );
+      
+      // Store transactions in database
+      let newCount = 0;
+      for (const tx of transactions) {
+        try {
+          await storage.createTransaction({
+            userId,
+            accountId,
+            date: tx.date,
+            description: tx.description,
+            amount: tx.amount,
+            type: tx.type,
+            category: tx.category || 'uncategorized',
+            isPending: tx.pending,
+          });
+          newCount++;
+        } catch (err) {
+          // Transaction might already exist, skip
+          console.log(`Skipping duplicate transaction: ${tx.id}`);
+        }
+      }
+      
+      // Update sync status
+      await storage.updateAccountSyncStatus(accountId, 'synced');
+      
+      res.json({
+        success: true,
+        synced: newCount,
+        total: transactions.length,
+        message: `Synced ${newCount} new transactions`,
+      });
+    } catch (error) {
+      console.error("Sync transactions error:", error);
+      res.status(500).json({ error: "Failed to sync transactions" });
+    }
+  });
+  
+  // Demo endpoint: Show how provider abstraction works
+  app.get("/api/banking/demo", async (req: Request, res: Response) => {
+    try {
+      const provider = (req.query.provider as string) || 'mock';
+      
+      // This demonstrates the agnostic architecture:
+      // Same code works regardless of provider (mock, plaid, tink, etc.)
+      
+      // Step 1: Exchange code for token (simulated)
+      const mockCode = 'demo_user:chase';
+      const tokenResponse = await bankingService.exchangeToken(provider, mockCode);
+      
+      // Step 2: Fetch accounts
+      const accounts = await bankingService.getAccounts(provider, tokenResponse.accessToken);
+      
+      // Step 3: Fetch transactions for first account
+      const transactions = accounts.length > 0
+        ? await bankingService.getTransactions(
+            provider,
+            tokenResponse.accessToken,
+            accounts[0].id,
+            { count: 5 }
+          )
+        : [];
+      
+      res.json({
+        demo: true,
+        provider,
+        message: `This data came from the '${provider}' provider through our agnostic banking system`,
+        data: {
+          tokenReceived: !!tokenResponse.accessToken,
+          accountsFound: accounts.length,
+          sampleAccount: accounts[0] || null,
+          sampleTransactions: transactions,
+        },
+        howItWorks: {
+          step1: "BankingService routes request to correct provider via ProviderRegistry",
+          step2: "Provider adapter transforms provider-specific data to canonical format",
+          step3: "Your app receives consistent data regardless of which provider is used",
+          benefit: "Add new providers (Plaid, Tink, etc.) without changing your application code",
+        },
+      });
+    } catch (error) {
+      console.error("Demo error:", error);
+      res.status(500).json({ error: "Demo failed" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
