@@ -47,6 +47,7 @@ Core features include:
 - **Spending Habits™**: Challenge-based approach to building healthier spending patterns. AI analyzes spending by category and generates personalized challenges (reduce_category, no_spend_category, daily_limit). Features gamification with points and achievements, progress tracking, and potential savings calculations. Integrates with FlowScore to show habit impact on financial wellness.
 - **Savings Challenges**: Comprehensive opt-in challenge system with 6 challenge types (daily_saver, weekly_goal, monthly_milestone, streak_bonus, amount_milestone, consistency). Features hot streak tracking where 3+ consecutive days of saving earns 2x points multiplier. Includes dedicated page with enrollment flow, progress tracking, milestones, and dashboard widget. Visual indicators (Flame icon) show streak status with color coding: orange for hot streaks (3+ days), muted for regular streaks. Advanced features include: (1) detailed progress history tracking capturing amount, totals, streak day, and hot streak state per save, (2) per-challenge hot streak state stored on individual records, (3) challenge type-specific completion logic (streak challenges complete on streakDays, amount challenges complete on targetAmount), (4) automatic expiration handling that blocks saves to expired challenges, (5) multi-tier achievement milestones at 1, 3, 5, and 10 completions with progressive rewards (200/300/500/1000 points), (6) accurate progress percentage calculation branching on challenge type (streak vs amount), and (7) totalGoalsCompleted tracking integrated with broader gamification metrics. Fully integrated with gamification system for points and achievements.
 - **Predictive Analytics**: AI-powered payday prediction, shortage alerts, spending pattern analysis, category forecasting, and personalized insights dashboard.
+- **Prorated Subscription Refunds**: Automated prorated refund system for subscription cancellations. Based on 30-day rolling billing cycles, users who cancel receive refunds for unused days (days 1-29 of cycle). Stripe integration handles automatic refund processing to original payment method within 5-10 business days. Cancellation preview shows exact refund amount, percentage, and days refunded before confirmation. Note: "Free plan" is a 7-day free trial—no perpetual free tier exists. Payment plans: $4.99/month.
 - **Onboarding**: Streamlined user setup including account creation, sample data, and initial AI suggestions.
 - **Security**: Account management for viewing/disconnecting connections and data deletion.
 - **Legal Compliance**: GDPR/CCPA-compliant privacy, terms of service, consent checkboxes, AI disclosure, and financial disclaimers.
@@ -58,7 +59,8 @@ Code organization separates frontend components, backend routes, shared schemas,
 
 -   **Database**: PostgreSQL (via Neon)
 -   **AI**: OpenAI API (via Replit AI Integrations)
--   **Authentication**: bcrypt
+-   **Payments**: Stripe (for subscriptions and prorated refunds)
+-   **Authentication**: Replit OIDC
 -   **UI Components**: Shadcn UI
 -   **Charting**: Recharts
 -   **Animations**: Framer Motion
