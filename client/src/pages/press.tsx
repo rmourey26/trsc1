@@ -17,7 +17,7 @@ export default function Press() {
               <HamburgerMenu />
               <Link href="/">
                 <div className="cursor-pointer">
-                  <Logo size="sm" />
+                  <Logo size="lg" />
                 </div>
               </Link>
             </div>

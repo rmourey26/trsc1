@@ -35,7 +35,7 @@ export default function HowItWorks() {
               <HamburgerMenu />
               <Link href="/">
                 <div className="cursor-pointer">
-                  <Logo size="sm" />
+                  <Logo size="lg" />
                 </div>
               </Link>
             </div>
