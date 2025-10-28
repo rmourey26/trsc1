@@ -34,6 +34,12 @@ export const users = pgTable("users", {
   billingCycle: text("billing_cycle"), // monthly, yearly
   paymentMethodLast4: text("payment_method_last4"), // last 4 digits of card
   paymentMethodBrand: text("payment_method_brand"), // visa, mastercard, amex
+  // Stripe integration fields for prorated refunds
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  subscriptionPrice: decimal("subscription_price", { precision: 10, scale: 2 }), // Monthly price in dollars
   // AI Nudges System™ fields
   nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
   lastNudgeSent: timestamp("last_nudge_sent"),
