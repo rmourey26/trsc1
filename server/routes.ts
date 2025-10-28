@@ -1677,6 +1677,228 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
+  // Savings Challenges™ routes
+  // Get all available challenges
+  app.get("/api/savings-challenges", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const challenges = await storage.getActiveSavingsChallenges();
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get challenges error:", error);
+      res.status(500).json({ error: "Failed to get challenges" });
+    }
+  });
+
+  // Get user's enrolled challenges
+  app.get("/api/savings-challenges/mine", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challenges = await storage.getUserSavingsChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get user challenges error:", error);
+      res.status(500).json({ error: "Failed to get user challenges" });
+    }
+  });
+
+  // Get user's active challenges
+  app.get("/api/savings-challenges/active", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challenges = await storage.getActiveUserSavingsChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get active challenges error:", error);
+      res.status(500).json({ error: "Failed to get active challenges" });
+    }
+  });
+
+  // Enroll in a challenge
+  app.post("/api/savings-challenges/:challengeId/enroll", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { challengeId } = req.params;
+      const { targetAmount } = req.body;
+
+      const challenge = await storage.getSavingsChallenge(challengeId);
+      if (!challenge) {
+        return res.status(404).json({ error: "Challenge not found" });
+      }
+
+      const userChallenge = await storage.createUserSavingsChallenge({
+        userId,
+        challengeId,
+        status: "active",
+        currentAmount: "0",
+        targetAmount: targetAmount || challenge.targetAmount || "0",
+        startDate: new Date(),
+        endDate: new Date(Date.now() + challenge.durationDays * 24 * 60 * 60 * 1000),
+      });
+
+      res.json(userChallenge);
+    } catch (error) {
+      console.error("Enroll challenge error:", error);
+      res.status(500).json({ error: "Failed to enroll in challenge" });
+    }
+  });
+
+  // Update challenge progress (daily save)
+  app.post("/api/savings-challenges/:id/save", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      const { amount } = req.body;
+
+      const userChallenge = await storage.getUserSavingsChallenge(id);
+      if (!userChallenge || userChallenge.userId !== userId) {
+        return res.status(404).json({ error: "Challenge not found" });
+      }
+
+      const currentAmount = parseFloat(userChallenge.currentAmount.toString());
+      const newAmount = currentAmount + parseFloat(amount);
+
+      const stats = await storage.getUserStats(userId);
+      const today = new Date().toISOString().split("T")[0];
+      const lastSave = userChallenge.lastSaveDate ? new Date(userChallenge.lastSaveDate).toISOString().split("T")[0] : null;
+      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+
+      // Hot streak logic
+      let hotStreakActive = stats?.hotStreakActive || false;
+      let hotStreakDays = stats?.hotStreakDays || 0;
+      let hotStreakMultiplier = 1;
+
+      if (lastSave === yesterday) {
+        // Continuing streak
+        hotStreakDays += 1;
+        if (hotStreakDays >= 3) {
+          hotStreakActive = true;
+          hotStreakMultiplier = 2;
+        }
+      } else if (lastSave === today) {
+        // Already saved today
+        hotStreakMultiplier = hotStreakActive ? 2 : 1;
+      } else {
+        // Streak broken
+        hotStreakDays = 1;
+        hotStreakActive = false;
+        hotStreakMultiplier = 1;
+      }
+
+      const challenge = await storage.getSavingsChallenge(userChallenge.challengeId);
+      const basePoints = challenge?.basePoints || 10;
+      const pointsEarned = Math.round(basePoints * hotStreakMultiplier);
+
+      // Update user challenge
+      await storage.updateUserSavingsChallenge(id, {
+        currentAmount: newAmount.toString(),
+        lastSaveDate: new Date(),
+        totalSaves: userChallenge.totalSaves + 1,
+        pointsEarned: userChallenge.pointsEarned + pointsEarned,
+      });
+
+      // Update user stats
+      if (stats) {
+        const updates: any = {
+          totalPointsEarned: stats.totalPointsEarned + pointsEarned,
+          hotStreakActive,
+          hotStreakDays,
+        };
+
+        if (hotStreakDays > (stats.longestHotStreak || 0)) {
+          updates.longestHotStreak = hotStreakDays;
+        }
+
+        await storage.updateUserStats(userId, updates);
+      }
+
+      // Create milestone if target reached
+      const targetAmount = parseFloat(userChallenge.targetAmount?.toString() || "0");
+      if (targetAmount > 0 && newAmount >= targetAmount && userChallenge.status === "active") {
+        await storage.updateUserSavingsChallenge(id, {
+          status: "completed",
+          completedAt: new Date(),
+        });
+
+        await storage.createMilestone({
+          userId,
+          userChallengeId: id,
+          milestoneType: "challenge_complete",
+          amount: targetAmount.toString(),
+          description: `Completed ${challenge?.title || "challenge"}`,
+          pointsAwarded: challenge?.basePoints || 50,
+        });
+
+        // Award bonus points
+        if (stats) {
+          await storage.updateUserStats(userId, {
+            totalPointsEarned: stats.totalPointsEarned + pointsEarned + (challenge?.basePoints || 50),
+          });
+        }
+
+        // Check for first completion achievement
+        const userChallenges = await storage.getUserSavingsChallenges(userId);
+        const completedCount = userChallenges.filter(c => c.status === "completed").length;
+
+        if (completedCount === 1) {
+          await storage.createAchievement({
+            userId,
+            achievementType: "first_savings_challenge",
+            title: "Savings Champion",
+            description: "Completed your first savings challenge",
+            icon: "trophy",
+            pointsAwarded: 200,
+          });
+          if (stats) {
+            await storage.updateUserStats(userId, {
+              totalPointsEarned: stats.totalPointsEarned + pointsEarned + (challenge?.basePoints || 50) + 200,
+            });
+          }
+        }
+      }
+
+      const updated = await storage.getUserSavingsChallenge(id);
+      res.json({
+        challenge: updated,
+        pointsEarned,
+        hotStreakActive,
+        hotStreakDays,
+        hotStreakMultiplier,
+      });
+    } catch (error) {
+      console.error("Save progress error:", error);
+      res.status(500).json({ error: "Failed to update progress" });
+    }
+  });
+
+  // Get user's milestones
+  app.get("/api/savings-challenges/milestones", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const milestones = await storage.getUserMilestones(userId);
+      res.json(milestones);
+    } catch (error) {
+      console.error("Get milestones error:", error);
+      res.status(500).json({ error: "Failed to get milestones" });
+    }
+  });
+
+  // Enable/disable challenges for user
+  app.patch("/api/user/challenge-preferences", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { challengesEnabled } = req.body;
+
+      const updated = await storage.updateUserStats(userId, {
+        challengesEnabled,
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Update preferences error:", error);
+      res.status(500).json({ error: "Failed to update preferences" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
