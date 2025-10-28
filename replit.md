@@ -55,7 +55,7 @@ Core features include:
 ### System Design Choices
 Code organization separates frontend components, backend routes, shared schemas, and storage interfaces. Styling adheres to Tailwind utility classes. The database schema includes tables for users, accounts, transactions, savings goals, AI suggestions, user stats, achievements, micro goals, scenarios, nudges, payday predictions, shortage alerts, spending patterns, category forecasts, spending habit challenges, spending habit progress, savings challenges, user savings challenges, and savings milestones. Key routes cover all main application pages. The predictive analytics and spending habits systems use dedicated AI services.
 
-The open banking architecture (`server/banking/`) implements a provider-agnostic system using the Adapter Pattern, with canonical data models, a base `BankingProvider` interface, provider adapters, a `ProviderRegistry`, and a unified `BankingService`. API routes at `/api/banking/*` demonstrate the architecture.
+The open banking architecture (`server/banking/`) implements a provider-agnostic system using the Adapter Pattern, with canonical data models, a base `BankingProvider` interface, provider adapters (MockProvider, PlaidProvider), a `ProviderRegistry`, and a unified `BankingService`. **Plaid provider is now active** with sandbox credentials, supporting 15,000+ US/Canada financial institutions with Auth and Transactions products. API routes at `/api/banking/*` demonstrate the architecture: `/providers`, `/institutions`, `/link`, `/sync`, `/plaid/link-token`, and `/demo`. Future integrations: Tink (Europe), Finicity (lending), Yodlee (Asia-Pacific), Link Money (Pay by Bank).
 
 ## External Dependencies
 
@@ -63,7 +63,7 @@ The open banking architecture (`server/banking/`) implements a provider-agnostic
 -   **AI**: OpenAI API (via Replit AI Integrations)
 -   **Payments**: Stripe
 -   **Authentication**: Replit OIDC
--   **Banking Providers**: Multi-provider support via agnostic adapter architecture (Mock provider active, Plaid/Tink/Finicity/Yodlee planned)
+-   **Banking Providers**: Multi-provider support via agnostic adapter architecture (Mock provider active, **Plaid active in sandbox mode**, Tink/Finicity/Yodlee/Link Money planned)
 -   **UI Components**: Shadcn UI
 -   **Charting**: Recharts
 -   **Animations**: Framer Motion

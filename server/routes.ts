@@ -2665,6 +2665,29 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
   
+  // Create Plaid Link token (Plaid-specific endpoint)
+  app.post("/api/banking/plaid/link-token", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { redirectUri } = req.body;
+      
+      // Get Plaid provider
+      const { providerRegistry } = await import('./banking/index');
+      const plaidProvider = providerRegistry.getProvider('plaid') as any;
+      
+      if (!plaidProvider.createLinkToken) {
+        return res.status(400).json({ error: "Plaid provider not available" });
+      }
+      
+      const linkToken = await plaidProvider.createLinkToken(userId, redirectUri);
+      
+      res.json({ linkToken });
+    } catch (error) {
+      console.error("Create link token error:", error);
+      res.status(500).json({ error: "Failed to create link token" });
+    }
+  });
+  
   // Demo endpoint: Show how provider abstraction works
   app.get("/api/banking/demo", async (req: Request, res: Response) => {
     try {

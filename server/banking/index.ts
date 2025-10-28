@@ -24,7 +24,7 @@ providerRegistry.mapInstitution('usbank', 'mock');
 
 // Register Plaid provider if credentials are available
 if (process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET) {
-  const plaidEnv = (process.env.PLAID_ENV || 'sandbox') as 'sandbox' | 'development' | 'production';
+  const plaidEnv = (process.env.PLAID_ENV?.toLowerCase() || 'sandbox') as 'sandbox' | 'development' | 'production';
   
   providerRegistry.register(new PlaidProvider({
     clientId: process.env.PLAID_CLIENT_ID,
