@@ -265,7 +265,12 @@ export default function SavingsChallenges() {
                         <div>
                           <div className="text-muted-foreground">Streak</div>
                           <div className="font-medium flex items-center gap-1">
-                            {userChallenge.hotStreakActive && <Flame className="w-4 h-4 text-orange-500" />}
+                            {userChallenge.streakDays > 0 && (
+                              <Flame 
+                                className={`w-4 h-4 ${userChallenge.hotStreakActive ? 'text-orange-500' : 'text-muted-foreground'}`}
+                                data-testid="icon-streak-flame"
+                              />
+                            )}
                             {userChallenge.streakDays} days
                           </div>
                         </div>
