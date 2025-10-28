@@ -178,7 +178,7 @@ export default function Careers() {
           </p>
           <a href="/api/login">
             <Button size="lg" className="text-base px-8" data-testid="button-get-started-careers">
-              Get Started Free
+              Start Free Trial
             </Button>
           </a>
         </div>

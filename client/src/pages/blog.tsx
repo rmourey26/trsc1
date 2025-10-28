@@ -66,7 +66,7 @@ export default function Blog() {
             <div className="pt-4">
               <a href="/api/login">
                 <Button size="lg" data-testid="button-get-started-blog">
-                  Get Started with SaverFlow
+                  Start Free Trial
                 </Button>
               </a>
             </div>
