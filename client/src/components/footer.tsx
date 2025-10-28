@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Logo } from "@/components/logo";
-import { Twitter, Linkedin, Github, Mail } from "lucide-react";
+import { Twitter, Linkedin, Github, Mail, Shield } from "lucide-react";
 
 export function Footer() {
   return (
@@ -18,6 +18,12 @@ export function Footer() {
             <p className="text-sm text-slate-400 leading-relaxed max-w-md">
               SaverFlow empowers people to see their financial future clearly and move their money with confidence and understanding.
             </p>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-chart-4/10 border border-chart-4/20">
+              <Shield className="w-4 h-4 text-chart-4 shrink-0" />
+              <p className="text-xs text-slate-300 font-medium">
+                Bank-level security. Read-only access. We never move your money.
+              </p>
+            </div>
             <div className="flex items-center gap-4">
               <a
                 href="https://twitter.com/saverflow"
@@ -182,6 +188,13 @@ export function Footer() {
                 <Link href="/compliance">
                   <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-compliance">
                     Compliance
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/data-protection">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-data-protection">
+                    Data Protection
                   </span>
                 </Link>
               </li>

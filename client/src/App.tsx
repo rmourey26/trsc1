@@ -40,6 +40,7 @@ import SpendingHabits from "@/pages/spending-habits";
 import SavingsChallenges from "@/pages/savings-challenges";
 import Cookies from "@/pages/cookies";
 import Compliance from "@/pages/compliance";
+import DataProtection from "@/pages/data-protection";
 import { useEffect} from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -146,6 +147,7 @@ function Router() {
       <Route path="/press" component={Press} />
       <Route path="/cookies" component={Cookies} />
       <Route path="/compliance" component={Compliance} />
+      <Route path="/data-protection" component={DataProtection} />
       <Route path="/dashboard">
         <DashboardLayout>
           <Dashboard />
