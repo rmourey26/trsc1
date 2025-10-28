@@ -91,9 +91,9 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
               {/* Mobile: Show logo */}
               <div className="md:hidden">
                 <Link href="/dashboard">
-                  <a className="cursor-pointer inline-block" data-testid="link-logo-mobile" aria-label="Go to dashboard">
+                  <div className="cursor-pointer inline-block" data-testid="link-logo-mobile">
                     <Logo size="sm" />
-                  </a>
+                  </div>
                 </Link>
               </div>
             </div>
