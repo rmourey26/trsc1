@@ -146,23 +146,23 @@ export default function Billing() {
   const getTierDetails = (tier: string) => {
     const details = {
       free_trial: {
-        name: "Free Trial",
+        name: "7-Day Free Trial",
         price: "$0",
-        features: ["All Plus features unlocked", "90-day forecast with AI", "Limited time access"],
+        features: ["All Plus features unlocked", "90-day forecast with AI", "Limited to 7 days"],
       },
       plus: {
         name: "SaverFlow Plus",
-        price: "$12",
+        price: "$4.99",
         features: ["Unlimited bank connections", "90-day forecast with AI", "SmartSave™ suggestions", "FlowScore™ wellness tracking"],
       },
       pro: {
         name: "SaverFlow Pro",
-        price: "$24",
+        price: "$4.99",
         features: ["All Plus features", "Scenario Builder 2.0™", "Income smoothing", "Priority support"],
       },
       business: {
         name: "SaverFlow Business",
-        price: "$49",
+        price: "$4.99",
         features: ["All Pro features", "Multi-account dashboards", "Tax reserve automation", "Dedicated account manager"],
       },
     };

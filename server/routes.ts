@@ -46,7 +46,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-10-28.acacia",
+  apiVersion: "2025-09-30.clover",
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -286,7 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await stripe.subscriptions.cancel(user.stripeSubscriptionId);
 
           // Create a refund for the prorated amount
-          // First, get the latest invoice to find the charge
+          // First, get the latest invoice to find the payment intent
           const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
           if (subscription.latest_invoice) {
             const invoice = await stripe.invoices.retrieve(
@@ -295,19 +295,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 : subscription.latest_invoice.id
             );
             
-            if (invoice.charge) {
-              // Create prorated refund
-              await stripe.refunds.create({
-                charge: typeof invoice.charge === 'string' ? invoice.charge : invoice.charge.id,
-                amount: Math.round(refundAmount * 100), // Convert to cents
-                reason: 'requested_by_customer',
-                metadata: {
-                  userId: userId,
-                  reason: 'prorated_cancellation',
-                  daysUsed: refundDetails?.daysUsed.toString() || '0',
-                  daysRemaining: refundDetails?.daysRemaining.toString() || '0',
-                },
-              });
+            // Get payment intent from invoice
+            if (invoice.payment_intent) {
+              const paymentIntent = await stripe.paymentIntents.retrieve(
+                typeof invoice.payment_intent === 'string' 
+                  ? invoice.payment_intent 
+                  : invoice.payment_intent.id
+              );
+              
+              // Get the charge from payment intent
+              if (paymentIntent.latest_charge) {
+                // Create prorated refund
+                await stripe.refunds.create({
+                  charge: typeof paymentIntent.latest_charge === 'string' 
+                    ? paymentIntent.latest_charge 
+                    : paymentIntent.latest_charge.id,
+                  amount: Math.round(refundAmount * 100), // Convert to cents
+                  reason: 'requested_by_customer',
+                  metadata: {
+                    userId: userId,
+                    reason: 'prorated_cancellation',
+                    daysUsed: refundDetails?.daysUsed.toString() || '0',
+                    daysRemaining: refundDetails?.daysRemaining.toString() || '0',
+                  },
+                });
+              }
             }
           }
         } catch (stripeError) {
