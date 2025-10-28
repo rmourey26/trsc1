@@ -230,6 +230,38 @@ export const categoryForecasts = pgTable("category_forecasts", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Spending Habits™ challenges table
+export const spendingHabitChallenges = pgTable("spending_habit_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  challengeType: text("challenge_type").notNull(), // reduce_category, no_spend_category, daily_limit
+  targetCategory: text("target_category").notNull(), // Food & Dining, Shopping, etc
+  challengeGoal: jsonb("challenge_goal").notNull(), // {type: 'reduce', percent: 25} or {type: 'no_spend', days: 7}
+  durationDays: integer("duration_days").notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  status: text("status").default("active").notNull(), // active, completed, failed, abandoned
+  baselineAmount: decimal("baseline_amount", { precision: 12, scale: 2 }), // amount before challenge
+  currentAmount: decimal("current_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  targetAmount: decimal("target_amount", { precision: 12, scale: 2 }), // goal amount
+  savingsAchieved: decimal("savings_achieved", { precision: 12, scale: 2 }).default("0").notNull(),
+  pointsAwarded: integer("points_awarded").default(0).notNull(),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Spending Habits™ progress tracking
+export const spendingHabitProgress = pgTable("spending_habit_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  challengeId: varchar("challenge_id").notNull().references(() => spendingHabitChallenges.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: timestamp("date").notNull(),
+  dailySpend: decimal("daily_spend", { precision: 12, scale: 2 }).default("0").notNull(),
+  isSuccess: boolean("is_success").default(true).notNull(), // did they meet daily goal?
+  notes: text("notes"), // AI-generated encouragement or insight
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   accounts: many(accounts),
@@ -245,6 +277,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   shortageAlerts: many(shortageAlerts),
   spendingPatterns: many(spendingPatterns),
   categoryForecasts: many(categoryForecasts),
+  spendingHabitChallenges: many(spendingHabitChallenges),
+  spendingHabitProgress: many(spendingHabitProgress),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -348,6 +382,25 @@ export const categoryForecastsRelations = relations(categoryForecasts, ({ one })
   }),
 }));
 
+export const spendingHabitChallengesRelations = relations(spendingHabitChallenges, ({ one, many }) => ({
+  user: one(users, {
+    fields: [spendingHabitChallenges.userId],
+    references: [users.id],
+  }),
+  progress: many(spendingHabitProgress),
+}));
+
+export const spendingHabitProgressRelations = relations(spendingHabitProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [spendingHabitProgress.userId],
+    references: [users.id],
+  }),
+  challenge: one(spendingHabitChallenges, {
+    fields: [spendingHabitProgress.challengeId],
+    references: [spendingHabitChallenges.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -439,6 +492,18 @@ export const insertCategoryForecastSchema = createInsertSchema(categoryForecasts
   createdAt: true,
 });
 
+export const insertSpendingHabitChallengeSchema = createInsertSchema(spendingHabitChallenges).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+  pointsAwarded: true,
+});
+
+export const insertSpendingHabitProgressSchema = createInsertSchema(spendingHabitProgress).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -482,3 +547,9 @@ export type InsertSpendingPattern = z.infer<typeof insertSpendingPatternSchema>;
 
 export type CategoryForecast = typeof categoryForecasts.$inferSelect;
 export type InsertCategoryForecast = z.infer<typeof insertCategoryForecastSchema>;
+
+export type SpendingHabitChallenge = typeof spendingHabitChallenges.$inferSelect;
+export type InsertSpendingHabitChallenge = z.infer<typeof insertSpendingHabitChallengeSchema>;
+
+export type SpendingHabitProgress = typeof spendingHabitProgress.$inferSelect;
+export type InsertSpendingHabitProgress = z.infer<typeof insertSpendingHabitProgressSchema>;
