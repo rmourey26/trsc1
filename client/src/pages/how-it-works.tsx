@@ -66,12 +66,12 @@ export default function HowItWorks() {
             SaverFlow uses advanced AI and behavioral intelligence to show you exactly where your money is going—and where it will be.
           </p>
           <div className="flex flex-wrap gap-4 justify-center pt-4">
-            <Link href="/api/login">
+            <a href="/api/login">
               <Button size="lg" className="gap-2" data-testid="button-get-started-hero">
                 Start Free Trial
                 <ArrowRight className="w-4 h-4" />
               </Button>
-            </Link>
+            </a>
             <Link href="/about">
               <Button variant="outline" size="lg" data-testid="link-learn-more">
                 Our Story
@@ -413,12 +413,12 @@ export default function HowItWorks() {
           </div>
 
           <div className="text-center pt-12">
-            <Link href="/api/login">
+            <a href="/api/login">
               <Button size="lg" className="gap-2" data-testid="button-get-started-bottom">
                 Start Free Trial
                 <ArrowRight className="w-4 h-4" />
               </Button>
-            </Link>
+            </a>
             <p className="text-sm text-muted-foreground mt-4">
               <strong className="font-bold text-foreground">Join 500+ people in early access</strong>
             </p>
