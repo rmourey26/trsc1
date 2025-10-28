@@ -1,15 +1,16 @@
 // Reference: blueprint:javascript_stripe
-// Prorated refund calculation service for subscription cancellations
+// Prorated credit (rebate/disbursement) calculation service for subscription cancellations
 
 /**
- * Calculate prorated refund for subscription cancellation
+ * Calculate prorated credit for subscription cancellation
  * Based on 30-day rolling billing cycle
+ * Credits are processed as rebates/disbursements, not chargebacks
  * 
  * @param subscriptionPrice - Monthly subscription price in dollars
  * @param periodStartDate - Start of current billing period
  * @param periodEndDate - End of current billing period
  * @param cancellationDate - Date of cancellation (defaults to now)
- * @returns Object with refund details
+ * @returns Object with credit/refund details (note: 'refund' in variable names for backward compatibility)
  */
 export function calculateProratedRefund(
   subscriptionPrice: number,
@@ -69,12 +70,12 @@ export function calculateProratedRefund(
 }
 
 /**
- * Format refund details for user display
+ * Format credit/rebate details for user display
  */
 export function formatRefundMessage(refundDetails: ReturnType<typeof calculateProratedRefund>): string {
   if (!refundDetails.isEligibleForRefund) {
-    return "No refund available for cancellations on the last day of the billing period.";
+    return "No credit available for cancellations on the last day of the billing period.";
   }
 
-  return `You will receive a prorated refund of $${refundDetails.refundAmount.toFixed(2)} (${refundDetails.refundPercentage}% of your subscription) for the ${refundDetails.daysRemaining} unused days in your current billing period.`;
+  return `You will receive a prorated credit of $${refundDetails.refundAmount.toFixed(2)} (${refundDetails.refundPercentage}% of your subscription) for the ${refundDetails.daysRemaining} unused days in your current billing period. This will be disbursed to your original payment method.`;
 }
