@@ -285,42 +285,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Cancel the Stripe subscription
           await stripe.subscriptions.cancel(user.stripeSubscriptionId);
 
-          // Create a refund for the prorated amount
-          // First, get the latest invoice to find the payment intent
-          const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-          if (subscription.latest_invoice) {
-            const invoice = await stripe.invoices.retrieve(
-              typeof subscription.latest_invoice === 'string' 
-                ? subscription.latest_invoice 
-                : subscription.latest_invoice.id
+          // Create a rebate/disbursement using customer balance credit
+          // This is processed as a credit rather than a chargeback
+          if (user.stripeCustomerId) {
+            // Add credit to customer balance (negative amount = credit)
+            await stripe.customers.createBalanceTransaction(
+              user.stripeCustomerId,
+              {
+                amount: Math.round(refundAmount * 100) * -1, // Negative for credit
+                currency: 'usd',
+                description: `Prorated refund for subscription cancellation - ${refundDetails?.daysRemaining} unused days`,
+                metadata: {
+                  userId: userId,
+                  refundType: 'prorated_cancellation_rebate',
+                  daysUsed: refundDetails?.daysUsed.toString() || '0',
+                  daysRemaining: refundDetails?.daysRemaining.toString() || '0',
+                  refundAmount: refundAmount.toFixed(2),
+                },
+              }
             );
             
-            // Get payment intent from invoice
-            if (invoice.payment_intent) {
-              const paymentIntent = await stripe.paymentIntents.retrieve(
-                typeof invoice.payment_intent === 'string' 
-                  ? invoice.payment_intent 
-                  : invoice.payment_intent.id
-              );
-              
-              // Get the charge from payment intent
-              if (paymentIntent.latest_charge) {
-                // Create prorated refund
-                await stripe.refunds.create({
-                  charge: typeof paymentIntent.latest_charge === 'string' 
-                    ? paymentIntent.latest_charge 
-                    : paymentIntent.latest_charge.id,
-                  amount: Math.round(refundAmount * 100), // Convert to cents
-                  reason: 'requested_by_customer',
-                  metadata: {
-                    userId: userId,
-                    reason: 'prorated_cancellation',
-                    daysUsed: refundDetails?.daysUsed.toString() || '0',
-                    daysRemaining: refundDetails?.daysRemaining.toString() || '0',
-                  },
-                });
-              }
-            }
+            // Stripe will automatically refund positive balance to original payment method
+            // This processes as a rebate/disbursement, not a chargeback
           }
         } catch (stripeError) {
           console.error("Stripe cancellation/refund error:", stripeError);

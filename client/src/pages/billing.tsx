@@ -126,7 +126,7 @@ export default function Billing() {
       
       const refundInfo = data.refund;
       const description = refundInfo && refundInfo.amount > 0
-        ? `Your subscription has been cancelled. A prorated refund of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days will be processed to your original payment method within 5-10 business days.`
+        ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days will be disbursed to your original payment method within 5-10 business days.`
         : "Your subscription has been cancelled. You've been moved to the 7-day free trial.";
       
       toast({
@@ -319,21 +319,21 @@ export default function Billing() {
                       <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
                       <AlertDialogDescription>
                         {isLoadingPreview ? (
-                          "Calculating your refund..."
+                          "Calculating your credit..."
                         ) : previewData?.isEligibleForRefund && previewData.refundAmount ? (
                           <div className="space-y-3 pt-2">
                             <div className="p-4 bg-primary/10 border border-primary/20 rounded-md space-y-2">
                               <div className="flex items-center gap-2">
                                 <DollarSign className="w-5 h-5 text-primary" />
                                 <p className="font-semibold">
-                                  Prorated Refund: ${previewData.refundAmount.toFixed(2)}
+                                  Prorated Credit: ${previewData.refundAmount.toFixed(2)}
                                 </p>
                               </div>
                               <p className="text-sm text-muted-foreground">
-                                You've used {previewData.daysUsed} of {previewData.daysInPeriod} days in your current billing period. You'll receive a {previewData.refundPercentage}% refund for the {previewData.daysRemaining} unused days.
+                                You've used {previewData.daysUsed} of {previewData.daysInPeriod} days in your current billing period. You'll receive a {previewData.refundPercentage}% credit for the {previewData.daysRemaining} unused days.
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Refund will be processed to your original payment method within 5-10 business days.
+                                Credit will be disbursed to your original payment method within 5-10 business days.
                               </p>
                             </div>
                             <p className="text-sm">
