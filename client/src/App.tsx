@@ -92,7 +92,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="md:hidden">
                 <Link href="/dashboard">
                   <div className="cursor-pointer inline-block" data-testid="link-logo-mobile">
-                    <Logo size="sm" />
+                    <Logo size="lg" />
                   </div>
                 </Link>
               </div>
