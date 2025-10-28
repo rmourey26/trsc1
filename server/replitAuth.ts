@@ -170,6 +170,7 @@ export async function setupAuth(app: Express) {
       firstName: String(claims["first_name"] || ""),
       lastName: String(claims["last_name"] || ""),
       profileImageUrl: String(claims["profile_image_url"] || ""),
+      trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
     });
     
     // Store the actual user ID in the session

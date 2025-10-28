@@ -506,6 +506,7 @@ export const upsertUserSchema = createInsertSchema(users).pick({
   firstName: true,
   lastName: true,
   profileImageUrl: true,
+  trialEndsAt: true,
 });
 
 export const insertAccountSchema = createInsertSchema(accounts).omit({
