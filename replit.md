@@ -26,11 +26,11 @@ SaverFlow employs a modern full-stack architecture built for scalability and an 
 ### UI/UX Decisions
 The design philosophy prioritizes calmness, minimalism, and a clean interface with ample whitespace, using a water-flow inspired color palette. Typography uses Inter for body and Plus Jakarta Sans for headlines. Consistent spacing (8px grid), subtle border radii, and minimal shadows are used. The application supports full dark mode, utilizes Framer Motion for smooth animations, and maintains consistent branding with a clickable logo. UX components include real-time password strength feedback, an onboarding progress tracker, guided empty states, consistent section headers, AI content disclosure badges, a comprehensive footer, and specialized dashboard cards for SmartInsights, Spending Breakdown, Gamification Stats, and FlowScore.
 
-All page headers follow a consistent design pattern:
-- **Logo Size**: "sm" across all pre-login and post-login pages for visual uniformity
+All page headers and footer follow a consistent design pattern:
+- **Logo Size**: "lg" across all pre-login pages, post-login pages, and footer for visual uniformity and brand presence
 - **Header Styling**: Sidebar color scheme (bg-sidebar/95, backdrop-blur-sm, border-sidebar-border) applied consistently to pre-login pages (landing, about, privacy, terms, careers, how-it-works, pricing, security, blog, cookies, compliance, press) and post-login dashboard header
 - **Fixed Positioning**: Pre-login headers use fixed positioning with z-50 for persistent navigation
-- **Mobile Optimization**: Dashboard header shows logo on mobile and sidebar trigger on desktop
+- **Mobile Optimization**: Dashboard header shows large logo on mobile and sidebar trigger on desktop
 
 ### Technical Implementations
 The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn UI for styling, Recharts for data visualization, Framer Motion for animations, TanStack Query for state management, and React Hook Form with Zod for form validation. The backend is built with Node.js and Express.js, using PostgreSQL via Neon, Drizzle ORM, bcrypt for password hashing, and OpenAI API for AI functionalities. Authentication uses Replit OIDC with session-based protected routes. The authentication flow automatically routes new users (no `user_stats`) to `/onboarding` and returning users (has `user_stats`) directly to `/dashboard`. User stats are automatically initialized when creating the first account, ensuring proper onboarding completion. Deep-linking is supported via `req.session.returnTo`. Data flow is managed by TanStack Query, and forms are validated using Zod. A gamification system provides positive reinforcement through points, levels, streaks, and achievements.
