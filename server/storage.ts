@@ -17,6 +17,9 @@ import {
   categoryForecasts,
   spendingHabitChallenges,
   spendingHabitProgress,
+  savingsChallenges,
+  userSavingsChallenges,
+  savingsMilestones,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -50,6 +53,12 @@ import {
   type InsertSpendingHabitChallenge,
   type SpendingHabitProgress,
   type InsertSpendingHabitProgress,
+  type SavingsChallenge,
+  type InsertSavingsChallenge,
+  type UserSavingsChallenge,
+  type InsertUserSavingsChallenge,
+  type SavingsMilestone,
+  type InsertSavingsMilestone,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -137,6 +146,21 @@ export interface IStorage {
   updateSpendingHabitChallenge(id: string, updates: Partial<SpendingHabitChallenge>): Promise<SpendingHabitChallenge | undefined>;
   getSpendingHabitProgress(challengeId: string): Promise<SpendingHabitProgress[]>;
   createSpendingHabitProgress(progress: InsertSpendingHabitProgress): Promise<SpendingHabitProgress>;
+
+  // Savings Challenges™ operations
+  getAllSavingsChallenges(): Promise<SavingsChallenge[]>;
+  getActiveSavingsChallenges(): Promise<SavingsChallenge[]>;
+  getSavingsChallenge(id: string): Promise<SavingsChallenge | undefined>;
+  createSavingsChallenge(challenge: InsertSavingsChallenge): Promise<SavingsChallenge>;
+  updateSavingsChallenge(id: string, updates: Partial<SavingsChallenge>): Promise<SavingsChallenge | undefined>;
+  getUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]>;
+  getActiveUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]>;
+  getUserSavingsChallenge(id: string): Promise<UserSavingsChallenge | undefined>;
+  createUserSavingsChallenge(userChallenge: InsertUserSavingsChallenge): Promise<UserSavingsChallenge>;
+  updateUserSavingsChallenge(id: string, updates: Partial<UserSavingsChallenge>): Promise<UserSavingsChallenge | undefined>;
+  getUserMilestones(userId: string): Promise<SavingsMilestone[]>;
+  createMilestone(milestone: InsertSavingsMilestone): Promise<SavingsMilestone>;
+  updateMilestone(id: string, updates: Partial<SavingsMilestone>): Promise<SavingsMilestone | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -665,6 +689,118 @@ export class DatabaseStorage implements IStorage {
       .values(progress)
       .returning();
     return created;
+  }
+
+  // Savings Challenges™ operations
+  async getAllSavingsChallenges(): Promise<SavingsChallenge[]> {
+    return await db
+      .select()
+      .from(savingsChallenges)
+      .orderBy(desc(savingsChallenges.createdAt));
+  }
+
+  async getActiveSavingsChallenges(): Promise<SavingsChallenge[]> {
+    return await db
+      .select()
+      .from(savingsChallenges)
+      .where(eq(savingsChallenges.isActive, true))
+      .orderBy(savingsChallenges.difficulty, desc(savingsChallenges.basePoints));
+  }
+
+  async getSavingsChallenge(id: string): Promise<SavingsChallenge | undefined> {
+    const [challenge] = await db
+      .select()
+      .from(savingsChallenges)
+      .where(eq(savingsChallenges.id, id));
+    return challenge || undefined;
+  }
+
+  async createSavingsChallenge(challenge: InsertSavingsChallenge): Promise<SavingsChallenge> {
+    const [created] = await db
+      .insert(savingsChallenges)
+      .values(challenge)
+      .returning();
+    return created;
+  }
+
+  async updateSavingsChallenge(id: string, updates: Partial<SavingsChallenge>): Promise<SavingsChallenge | undefined> {
+    const [updated] = await db
+      .update(savingsChallenges)
+      .set(updates)
+      .where(eq(savingsChallenges.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]> {
+    return await db
+      .select()
+      .from(userSavingsChallenges)
+      .where(eq(userSavingsChallenges.userId, userId))
+      .orderBy(desc(userSavingsChallenges.createdAt));
+  }
+
+  async getActiveUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]> {
+    return await db
+      .select()
+      .from(userSavingsChallenges)
+      .where(
+        and(
+          eq(userSavingsChallenges.userId, userId),
+          eq(userSavingsChallenges.status, "active")
+        )
+      )
+      .orderBy(desc(userSavingsChallenges.startDate));
+  }
+
+  async getUserSavingsChallenge(id: string): Promise<UserSavingsChallenge | undefined> {
+    const [challenge] = await db
+      .select()
+      .from(userSavingsChallenges)
+      .where(eq(userSavingsChallenges.id, id));
+    return challenge || undefined;
+  }
+
+  async createUserSavingsChallenge(userChallenge: InsertUserSavingsChallenge): Promise<UserSavingsChallenge> {
+    const [created] = await db
+      .insert(userSavingsChallenges)
+      .values(userChallenge)
+      .returning();
+    return created;
+  }
+
+  async updateUserSavingsChallenge(id: string, updates: Partial<UserSavingsChallenge>): Promise<UserSavingsChallenge | undefined> {
+    const [updated] = await db
+      .update(userSavingsChallenges)
+      .set(updates)
+      .where(eq(userSavingsChallenges.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getUserMilestones(userId: string): Promise<SavingsMilestone[]> {
+    return await db
+      .select()
+      .from(savingsMilestones)
+      .where(eq(savingsMilestones.userId, userId))
+      .orderBy(desc(savingsMilestones.createdAt));
+  }
+
+  async createMilestone(milestone: InsertSavingsMilestone): Promise<SavingsMilestone> {
+    const [created] = await db
+      .insert(savingsMilestones)
+      .values(milestone)
+      .returning();
+    return created;
+  }
+
+  async updateMilestone(id: string, updates: Partial<SavingsMilestone>): Promise<SavingsMilestone | undefined> {
+    const [updated] = await db
+      .update(savingsMilestones)
+      .set(updates)
+      .where(eq(savingsMilestones.id, id))
+      .returning();
+    return updated || undefined;
   }
 }
 
