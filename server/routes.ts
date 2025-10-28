@@ -1,4 +1,5 @@
 // Reference: blueprint:javascript_log_in_with_replit
+// Reference: blueprint:javascript_stripe
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -6,6 +7,8 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
 import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { z } from "zod";
+import Stripe from "stripe";
+import { calculateProratedRefund } from "./refund-calculator";
 
 // Validation schemas for new features
 const scenarioCreateSchema = z.object({
@@ -36,6 +39,14 @@ import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-10-28.acacia",
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -186,15 +197,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get cancellation preview with prorated refund calculation
+  app.get("/api/user/subscription/cancel-preview", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if user has an active paid subscription
+      if (user.subscriptionTier === "free_trial" || user.subscriptionStatus !== "active") {
+        return res.json({
+          isEligibleForRefund: false,
+          message: "No active paid subscription to cancel",
+        });
+      }
+
+      // Get subscription details
+      const subscriptionPrice = user.subscriptionPrice ? parseFloat(user.subscriptionPrice) : 4.99;
+      const periodStart = user.currentPeriodStart;
+      const periodEnd = user.currentPeriodEnd;
+
+      // If no billing period data, cannot calculate refund
+      if (!periodStart || !periodEnd) {
+        return res.json({
+          isEligibleForRefund: false,
+          subscriptionPrice,
+          tier: user.subscriptionTier,
+          message: "Unable to calculate refund - billing period information not available",
+        });
+      }
+
+      // Calculate prorated refund
+      const refundDetails = calculateProratedRefund(
+        subscriptionPrice,
+        new Date(periodStart),
+        new Date(periodEnd)
+      );
+
+      res.json({
+        ...refundDetails,
+        subscriptionPrice,
+        tier: user.subscriptionTier,
+        periodStart,
+        periodEnd,
+        currentDate: new Date(),
+      });
+    } catch (error) {
+      console.error("Cancel preview error:", error);
+      res.status(500).json({ error: "Failed to calculate cancellation preview" });
+    }
+  });
+
   app.post("/api/user/subscription/cancel", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if user has an active paid subscription
+      if (user.subscriptionTier === "free_trial" || user.subscriptionStatus !== "active") {
+        return res.status(400).json({ error: "No active paid subscription to cancel" });
+      }
+
+      let refundAmount = 0;
+      let refundDetails = null;
+
+      // Calculate prorated refund if billing period exists
+      if (user.currentPeriodStart && user.currentPeriodEnd && user.subscriptionPrice) {
+        const subscriptionPrice = parseFloat(user.subscriptionPrice);
+        refundDetails = calculateProratedRefund(
+          subscriptionPrice,
+          new Date(user.currentPeriodStart),
+          new Date(user.currentPeriodEnd)
+        );
+        refundAmount = refundDetails.refundAmount;
+      }
+
+      // Process Stripe refund if eligible
+      if (refundAmount > 0 && user.stripeSubscriptionId) {
+        try {
+          // Cancel the Stripe subscription
+          await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+
+          // Create a refund for the prorated amount
+          // First, get the latest invoice to find the charge
+          const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+          if (subscription.latest_invoice) {
+            const invoice = await stripe.invoices.retrieve(
+              typeof subscription.latest_invoice === 'string' 
+                ? subscription.latest_invoice 
+                : subscription.latest_invoice.id
+            );
+            
+            if (invoice.charge) {
+              // Create prorated refund
+              await stripe.refunds.create({
+                charge: typeof invoice.charge === 'string' ? invoice.charge : invoice.charge.id,
+                amount: Math.round(refundAmount * 100), // Convert to cents
+                reason: 'requested_by_customer',
+                metadata: {
+                  userId: userId,
+                  reason: 'prorated_cancellation',
+                  daysUsed: refundDetails?.daysUsed.toString() || '0',
+                  daysRemaining: refundDetails?.daysRemaining.toString() || '0',
+                },
+              });
+            }
+          }
+        } catch (stripeError) {
+          console.error("Stripe cancellation/refund error:", stripeError);
+          // Continue with local cancellation even if Stripe fails
+        }
+      } else if (user.stripeSubscriptionId) {
+        // No refund, but still cancel the Stripe subscription
+        try {
+          await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+        } catch (stripeError) {
+          console.error("Stripe cancellation error:", stripeError);
+        }
+      }
+
+      // Update user record
       const updatedUser = await storage.updateUser(userId, {
         subscriptionStatus: "cancelled",
         subscriptionCancelledAt: new Date(),
-        subscriptionTier: "free_trial", // Downgrade to free
+        subscriptionTier: "free_trial", // Downgrade to free trial (7 days)
+        stripeSubscriptionId: null,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
       });
-      res.json({ user: updatedUser });
+
+      res.json({ 
+        user: updatedUser,
+        refund: refundDetails ? {
+          amount: refundAmount,
+          percentage: refundDetails.refundPercentage,
+          daysRefunded: refundDetails.daysRemaining,
+        } : null,
+      });
     } catch (error) {
       console.error("Cancel subscription error:", error);
       res.status(500).json({ error: "Failed to cancel subscription" });
