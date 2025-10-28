@@ -469,6 +469,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updates = req.body;
+      
+      // Validate and format balance if present
+      if (updates.balance !== undefined) {
+        const balanceNum = parseFloat(updates.balance);
+        if (isNaN(balanceNum) || balanceNum < 0) {
+          return res.status(400).json({ error: "Invalid balance value" });
+        }
+        updates.balance = balanceNum.toFixed(2);
+      }
+      
       const updated = await storage.updateAccount(id, updates);
       res.json(updated);
     } catch (error) {
@@ -567,6 +577,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updates = req.body;
+      
+      // Convert date string to Date object if present
+      if (updates.date && typeof updates.date === 'string') {
+        updates.date = new Date(updates.date);
+      }
+      
       const updated = await storage.updateTransaction(id, updates);
       res.json(updated);
     } catch (error) {
@@ -638,10 +654,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/goals", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const validatedData = insertSavingsGoalSchema.parse({
-        ...req.body,
-        userId: req.user.claims.sub,
-      });
+      const bodyData = { ...req.body, userId: req.user.claims.sub };
+      
+      // Convert deadline string to Date object if present
+      if (bodyData.deadline && typeof bodyData.deadline === 'string') {
+        bodyData.deadline = new Date(bodyData.deadline);
+      }
+      
+      const validatedData = insertSavingsGoalSchema.parse(bodyData);
 
       const goal = await storage.createGoal(validatedData);
       res.json(goal);
@@ -666,6 +686,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updates = req.body;
+      
+      // Convert deadline string to Date object if present
+      if (updates.deadline && typeof updates.deadline === 'string') {
+        updates.deadline = new Date(updates.deadline);
+      }
+      
       const updated = await storage.updateGoalDetails(id, updates);
       res.json(updated);
     } catch (error) {
