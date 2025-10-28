@@ -114,6 +114,13 @@ export const userStats = pgTable("user_stats", {
   flowScore: integer("flow_score").default(0).notNull(), // 0-100 wellness score
   flowScoreHistory: jsonb("flow_score_history").default([]).notNull(), // [{timestamp, score}]
   lastFlowScoreUpdate: timestamp("last_flow_score_update"),
+  // Savings Challenges™ hot streak tracking
+  hotStreakActive: boolean("hot_streak_active").default(false).notNull(), // 3+ consecutive days of savings
+  hotStreakDays: integer("hot_streak_days").default(0).notNull(), // current consecutive savings days
+  longestHotStreak: integer("longest_hot_streak").default(0).notNull(), // record hot streak
+  lastSavingsAction: timestamp("last_savings_action"), // last time user saved money
+  challengesEnabled: boolean("challenges_enabled").default(true).notNull(), // opt-in for challenges
+  totalChallengesCompleted: integer("total_challenges_completed").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -264,6 +271,57 @@ export const spendingHabitProgress = pgTable("spending_habit_progress", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Savings Challenges™ - Master challenge templates
+export const savingsChallenges = pgTable("savings_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  challengeType: text("challenge_type").notNull(), // daily_saver, weekly_goal, monthly_milestone, streak_bonus, amount_milestone
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  difficulty: text("difficulty").notNull(), // easy, medium, hard
+  targetAmount: decimal("target_amount", { precision: 12, scale: 2 }), // target amount (if applicable)
+  durationDays: integer("duration_days"), // duration in days (if applicable)
+  basePoints: integer("base_points").default(0).notNull(), // points awarded on completion
+  requiresOptIn: boolean("requires_opt_in").default(true).notNull(), // must user opt-in?
+  isActive: boolean("is_active").default(true).notNull(),
+  requirements: jsonb("requirements").notNull(), // {minAmount: 10, frequency: 'daily', etc}
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// User Savings Challenges - User participation in challenges
+export const userSavingsChallenges = pgTable("user_savings_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  challengeId: varchar("challenge_id").notNull().references(() => savingsChallenges.id, { onDelete: "cascade" }),
+  status: text("status").default("active").notNull(), // active, completed, failed, paused
+  startDate: timestamp("start_date").defaultNow().notNull(),
+  endDate: timestamp("end_date"),
+  progress: integer("progress").default(0).notNull(), // completion percentage
+  currentAmount: decimal("current_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  targetAmount: decimal("target_amount", { precision: 12, scale: 2 }), // personalized target
+  streakDays: integer("streak_days").default(0).notNull(), // consecutive days of meeting goal
+  pointsEarned: integer("points_earned").default(0).notNull(),
+  hotStreakActive: boolean("hot_streak_active").default(false).notNull(), // 3+ consecutive days
+  lastActivityDate: timestamp("last_activity_date"),
+  completedAt: timestamp("completed_at"),
+  progressHistory: jsonb("progress_history").default([]).notNull(), // [{date, amount, success}]
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Savings Milestones - Achievement milestones for savings
+export const savingsMilestones = pgTable("savings_milestones", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  milestoneType: text("milestone_type").notNull(), // total_saved, streak_achieved, challenges_completed, hot_streak_record
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  targetValue: integer("target_value").notNull(), // e.g., 1000 for $1000 saved, 30 for 30-day streak
+  currentValue: integer("current_value").default(0).notNull(),
+  isCompleted: boolean("is_completed").default(false).notNull(),
+  pointsAwarded: integer("points_awarded").default(0).notNull(),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   accounts: many(accounts),
@@ -281,6 +339,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   categoryForecasts: many(categoryForecasts),
   spendingHabitChallenges: many(spendingHabitChallenges),
   spendingHabitProgress: many(spendingHabitProgress),
+  userSavingsChallenges: many(userSavingsChallenges),
+  savingsMilestones: many(savingsMilestones),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -403,6 +463,28 @@ export const spendingHabitProgressRelations = relations(spendingHabitProgress, (
   }),
 }));
 
+export const savingsChallengesRelations = relations(savingsChallenges, ({ many }) => ({
+  userChallenges: many(userSavingsChallenges),
+}));
+
+export const userSavingsChallengesRelations = relations(userSavingsChallenges, ({ one }) => ({
+  user: one(users, {
+    fields: [userSavingsChallenges.userId],
+    references: [users.id],
+  }),
+  challenge: one(savingsChallenges, {
+    fields: [userSavingsChallenges.challengeId],
+    references: [savingsChallenges.id],
+  }),
+}));
+
+export const savingsMilestonesRelations = relations(savingsMilestones, ({ one }) => ({
+  user: one(users, {
+    fields: [savingsMilestones.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -506,6 +588,24 @@ export const insertSpendingHabitProgressSchema = createInsertSchema(spendingHabi
   createdAt: true,
 });
 
+export const insertSavingsChallengeSchema = createInsertSchema(savingsChallenges).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserSavingsChallengeSchema = createInsertSchema(userSavingsChallenges).omit({
+  id: true,
+  createdAt: true,
+  startDate: true,
+  completedAt: true,
+});
+
+export const insertSavingsMilestoneSchema = createInsertSchema(savingsMilestones).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -555,3 +655,12 @@ export type InsertSpendingHabitChallenge = z.infer<typeof insertSpendingHabitCha
 
 export type SpendingHabitProgress = typeof spendingHabitProgress.$inferSelect;
 export type InsertSpendingHabitProgress = z.infer<typeof insertSpendingHabitProgressSchema>;
+
+export type SavingsChallenge = typeof savingsChallenges.$inferSelect;
+export type InsertSavingsChallenge = z.infer<typeof insertSavingsChallengeSchema>;
+
+export type UserSavingsChallenge = typeof userSavingsChallenges.$inferSelect;
+export type InsertUserSavingsChallenge = z.infer<typeof insertUserSavingsChallengeSchema>;
+
+export type SavingsMilestone = typeof savingsMilestones.$inferSelect;
+export type InsertSavingsMilestone = z.infer<typeof insertSavingsMilestoneSchema>;
