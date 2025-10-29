@@ -2685,23 +2685,42 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // Create Plaid Link token (Plaid-specific endpoint)
   app.post("/api/banking/plaid/link-token", isAuthenticated, async (req: any, res: Response) => {
     try {
+      console.log("[Plaid] Creating link token for user:", req.user.claims.sub);
       const userId = req.user.claims.sub;
       const { redirectUri } = req.body;
       
       // Get Plaid provider
       const { providerRegistry } = await import('./banking/index');
+      console.log("[Plaid] Available providers:", providerRegistry.getProviderNames());
+      
       const plaidProvider = providerRegistry.getProvider('plaid') as any;
       
-      if (!plaidProvider.createLinkToken) {
-        return res.status(400).json({ error: "Plaid provider not available" });
+      if (!plaidProvider) {
+        console.error("[Plaid] Plaid provider not found in registry");
+        return res.status(400).json({ error: "Plaid provider not available - please check PLAID_CLIENT_ID and PLAID_SECRET environment variables" });
       }
       
+      if (!plaidProvider.createLinkToken) {
+        console.error("[Plaid] Plaid provider exists but createLinkToken method not found");
+        return res.status(400).json({ error: "Plaid provider not properly configured" });
+      }
+      
+      console.log("[Plaid] Calling createLinkToken...");
       const linkToken = await plaidProvider.createLinkToken(userId, redirectUri);
+      console.log("[Plaid] Link token created successfully");
       
       res.json({ linkToken });
     } catch (error) {
-      console.error("Create link token error:", error);
-      res.status(500).json({ error: "Failed to create link token" });
+      console.error("[Plaid] Create link token error:", error);
+      console.error("[Plaid] Error details:", {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : undefined,
+      });
+      res.status(500).json({ 
+        error: "Failed to create link token",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
   

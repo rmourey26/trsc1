@@ -115,14 +115,24 @@ export default function Accounts() {
     setIsLoadingLinkToken(true);
     setHasAttemptedPlaidOpen(false);
     try {
-      const response = await apiRequest("POST", "/api/banking/plaid/link-token", {}) as unknown as { linkToken: string };
+      const res = await apiRequest("POST", "/api/banking/plaid/link-token", {});
+      const response = await res.json() as { linkToken: string };
       console.log("[Plaid] Link token received:", response.linkToken.substring(0, 20) + "...");
       setLinkToken(response.linkToken);
     } catch (error) {
       console.error("[Plaid] Error fetching link token:", error);
+      console.error("[Plaid] Error details:", {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        type: typeof error,
+        errorObject: error,
+      });
+      
+      const errorMessage = error instanceof Error ? error.message : 'Please try again.';
+      
       toast({
         title: "Error",
-        description: "Failed to initialize Plaid Link. Please try again.",
+        description: `Failed to initialize Plaid Link: ${errorMessage}`,
         variant: "destructive",
       });
       setLinkMethod("selection");
@@ -137,11 +147,12 @@ export default function Accounts() {
     
     try {
       console.log("[Plaid] Linking accounts...");
-      const linkResponse = await apiRequest("POST", "/api/banking/link", {
+      const res = await apiRequest("POST", "/api/banking/link", {
         provider: "plaid",
         code: publicToken,
         institutionId: metadata.institution?.institution_id,
-      }) as unknown as { accounts: Array<{ id: string; accountName: string }> };
+      });
+      const linkResponse = await res.json() as { accounts: Array<{ id: string; accountName: string }> };
 
       console.log("[Plaid] Link response received:", { 
         accountCount: linkResponse.accounts?.length
