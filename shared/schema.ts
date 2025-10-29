@@ -63,6 +63,10 @@ export const accounts = pgTable("accounts", {
   syncStatus: text("sync_status").default("synced").notNull().$type<"synced" | "syncing" | "error" | "never">(), // synced, syncing, error, never
   syncLatencyMs: integer("sync_latency_ms"), // time taken for last sync
   syncErrorReason: text("sync_error_reason"), // error message if sync failed
+  // Open Banking provider fields
+  providerName: text("provider_name"), // plaid, mock, tink, finicity, etc.
+  providerAccountId: text("provider_account_id"), // Account ID from the provider
+  providerAccessToken: text("provider_access_token"), // Access token for syncing (TODO: should be encrypted in production)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

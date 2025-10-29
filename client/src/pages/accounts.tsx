@@ -136,33 +136,26 @@ export default function Accounts() {
     console.log("[Plaid] Success callback triggered", { publicToken: publicToken.substring(0, 10) + "...", metadata });
     
     try {
-      console.log("[Plaid] Exchanging public token for access token...");
+      console.log("[Plaid] Linking accounts...");
       const linkResponse = await apiRequest("POST", "/api/banking/link", {
         provider: "plaid",
         code: publicToken,
         institutionId: metadata.institution?.institution_id,
-      }) as unknown as { accounts: Account[]; accessToken: string };
+      }) as unknown as { accounts: Array<{ id: string; accountName: string }> };
 
       console.log("[Plaid] Link response received:", { 
-        accountCount: linkResponse.accounts?.length,
-        hasAccessToken: !!linkResponse.accessToken 
+        accountCount: linkResponse.accounts?.length
       });
 
-      const { accounts: linkedAccounts, accessToken } = linkResponse;
-
-      if (!accessToken) {
-        throw new Error("No access token returned from link endpoint");
-      }
+      const { accounts: linkedAccounts } = linkResponse;
 
       if (linkedAccounts && linkedAccounts.length > 0) {
         console.log(`[Plaid] Syncing ${linkedAccounts.length} accounts...`);
-        for (const plaidAccount of linkedAccounts) {
-          console.log(`[Plaid] Syncing account: ${plaidAccount.accountName}`);
+        // Sync each account using stored credentials (backend handles tokens)
+        for (const account of linkedAccounts) {
+          console.log(`[Plaid] Syncing account: ${account.accountName}`);
           await apiRequest("POST", "/api/banking/sync", {
-            provider: "plaid",
-            accessToken,
-            accountId: plaidAccount.id,
-            providerAccountId: plaidAccount.id,
+            accountId: account.id,
           });
         }
         console.log("[Plaid] All accounts synced successfully");

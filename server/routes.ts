@@ -2567,7 +2567,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       // Fetch accounts from provider
       const accounts = await bankingService.getAccounts(provider, tokenResponse.accessToken);
       
-      // Store accounts in database
+      // Store accounts in database with provider credentials
       const createdAccounts = [];
       for (const account of accounts) {
         const created = await storage.createAccount({
@@ -2578,6 +2578,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           institution: account.institution,
           lastFour: account.lastFour,
           isConnected: true,
+          // Store provider credentials for future syncing
+          providerName: provider,
+          providerAccountId: account.id,
+          providerAccessToken: tokenResponse.accessToken,
         });
         createdAccounts.push(created);
       }
@@ -2590,11 +2594,16 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         });
       }
       
+      // Return simplified response without exposing access token to client
       res.json({ 
         success: true,
-        accounts: createdAccounts,
-        accessToken: tokenResponse.accessToken,
-        provider,
+        accounts: createdAccounts.map(acc => ({
+          id: acc.id,
+          accountName: acc.accountName,
+          accountType: acc.accountType,
+          balance: acc.balance,
+          institution: acc.institution,
+        })),
         message: `Successfully linked ${accounts.length} accounts`,
       });
     } catch (error) {
@@ -2606,27 +2615,35 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // Sync transactions from provider
   app.post("/api/banking/sync", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const { provider, accessToken, accountId, providerAccountId } = req.body;
+      const { accountId } = req.body;
       
-      if (!provider || !accessToken || !accountId || !providerAccountId) {
-        return res.status(400).json({ 
-          error: "Provider, accessToken, accountId, and providerAccountId are required" 
-        });
+      if (!accountId) {
+        return res.status(400).json({ error: "accountId is required" });
       }
       
       const userId = req.user.claims.sub;
       
-      // Verify account belongs to user
+      // Get account with provider credentials
       const account = await storage.getAccount(accountId);
       if (!account || account.userId !== userId) {
         return res.status(404).json({ error: "Account not found" });
       }
       
-      // Fetch transactions from provider
+      // Verify account has provider credentials
+      if (!account.providerName || !account.providerAccessToken || !account.providerAccountId) {
+        return res.status(400).json({ 
+          error: "Account not linked to provider. Please reconnect your account." 
+        });
+      }
+      
+      // Debug logging to verify stored credentials are being used
+      console.log(`[Sync] Account: ${account.id}, Provider: ${account.providerName}, ProviderAccountId: ${account.providerAccountId}`);
+      
+      // Fetch transactions from provider using stored credentials
       const transactions = await bankingService.getTransactions(
-        provider,
-        accessToken,
-        providerAccountId,
+        account.providerName,
+        account.providerAccessToken,
+        account.providerAccountId,
         { count: 30 }
       );
       
