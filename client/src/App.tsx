@@ -11,6 +11,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
 import NotFound from "@/pages/not-found";
@@ -97,7 +98,14 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
             
-            <ThemeToggle />
+            <div className="flex items-center gap-3">
+              <a href="/api/logout">
+                <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout">
+                  Sign Out
+                </Button>
+              </a>
+              <ThemeToggle />
+            </div>
           </header>
           
           {/* Main Content with bottom padding for mobile nav */}

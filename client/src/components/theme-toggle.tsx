@@ -11,12 +11,12 @@ export function ThemeToggle() {
       size="icon"
       onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       data-testid="button-theme-toggle"
-      className="h-9 w-9"
+      className="h-9 w-9 border-2"
     >
       {theme === "light" ? (
-        <Moon className="h-4 w-4" />
+        <Moon className="h-[1.1rem] w-[1.1rem]" />
       ) : (
-        <Sun className="h-4 w-4" />
+        <Sun className="h-[1.1rem] w-[1.1rem]" />
       )}
       <span className="sr-only">Toggle theme</span>
     </Button>
