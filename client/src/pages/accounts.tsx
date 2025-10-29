@@ -111,9 +111,7 @@ export default function Accounts() {
   const fetchLinkToken = async () => {
     setIsLoadingLinkToken(true);
     try {
-      const response = await apiRequest("POST", "/api/banking/plaid/link-token", {
-        redirectUri: window.location.origin,
-      }) as unknown as { linkToken: string };
+      const response = await apiRequest("POST", "/api/banking/plaid/link-token", {}) as unknown as { linkToken: string };
       setLinkToken(response.linkToken);
     } catch (error) {
       console.error("Error fetching link token:", error);
