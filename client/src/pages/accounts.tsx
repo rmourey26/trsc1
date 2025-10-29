@@ -29,6 +29,7 @@ export default function Accounts() {
   // Plaid state
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [isLoadingLinkToken, setIsLoadingLinkToken] = useState(false);
+  const [hasAttemptedPlaidOpen, setHasAttemptedPlaidOpen] = useState(false);
 
   // Balance update state
   const [balanceDialogOpen, setBalanceDialogOpen] = useState(false);
@@ -97,6 +98,7 @@ export default function Accounts() {
     setInstitution("");
     setLastFour("");
     setLinkToken(null);
+    setHasAttemptedPlaidOpen(false);
   };
 
   const handleMethodSelect = async (method: "manual" | "plaid") => {
@@ -110,6 +112,7 @@ export default function Accounts() {
 
   const fetchLinkToken = async () => {
     setIsLoadingLinkToken(true);
+    setHasAttemptedPlaidOpen(false);
     try {
       const response = await apiRequest("POST", "/api/banking/plaid/link-token", {}) as unknown as { linkToken: string };
       setLinkToken(response.linkToken);
@@ -121,6 +124,7 @@ export default function Accounts() {
         variant: "destructive",
       });
       setLinkMethod("selection");
+      setLinkToken(null);
     } finally {
       setIsLoadingLinkToken(false);
     }
@@ -229,10 +233,11 @@ export default function Accounts() {
   };
 
   useEffect(() => {
-    if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken) {
+    if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken && !hasAttemptedPlaidOpen) {
+      setHasAttemptedPlaidOpen(true);
       openPlaidLink();
     }
-  }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, openPlaidLink]);
+  }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, hasAttemptedPlaidOpen]);
 
   return (
     <div className="space-y-8">

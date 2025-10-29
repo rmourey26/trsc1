@@ -89,14 +89,12 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <SidebarTrigger data-testid="button-sidebar-toggle" />
               </div>
               
-              {/* Mobile: Show logo */}
-              <div className="md:hidden">
-                <Link href="/dashboard">
-                  <div className="cursor-pointer inline-block" data-testid="link-logo-mobile">
-                    <Logo size="lg" />
-                  </div>
-                </Link>
-              </div>
+              {/* Logo - Show on all screens */}
+              <Link href="/dashboard">
+                <div className="cursor-pointer inline-block" data-testid="link-logo">
+                  <Logo size="lg" />
+                </div>
+              </Link>
             </div>
             
             <ThemeToggle />
