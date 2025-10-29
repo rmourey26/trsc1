@@ -4,14 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { RefreshCw, Check, AlertCircle, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-interface Account {
-  id: string;
-  syncStatus?: "synced" | "syncing" | "error" | "never";
-  lastSyncedAt?: string;
-  syncLatencyMs?: number;
-  syncErrorReason?: string;
-}
+import type { Account } from "@shared/schema";
 
 interface CashPulseSyncProps {
   account: Account;

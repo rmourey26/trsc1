@@ -60,7 +60,7 @@ export const accounts = pgTable("accounts", {
   isConnected: boolean("is_connected").default(true).notNull(),
   // CashPulse™ Sync fields
   lastSyncedAt: timestamp("last_synced_at").defaultNow().notNull(),
-  syncStatus: text("sync_status").default("synced").notNull(), // synced, syncing, error
+  syncStatus: text("sync_status").default("synced").notNull().$type<"synced" | "syncing" | "error" | "never">(), // synced, syncing, error, never
   syncLatencyMs: integer("sync_latency_ms"), // time taken for last sync
   syncErrorReason: text("sync_error_reason"), // error message if sync failed
   createdAt: timestamp("created_at").defaultNow().notNull(),

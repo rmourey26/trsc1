@@ -111,13 +111,15 @@ export default function Accounts() {
   };
 
   const fetchLinkToken = async () => {
+    console.log("[Plaid] Fetching link token...");
     setIsLoadingLinkToken(true);
     setHasAttemptedPlaidOpen(false);
     try {
       const response = await apiRequest("POST", "/api/banking/plaid/link-token", {}) as unknown as { linkToken: string };
+      console.log("[Plaid] Link token received:", response.linkToken.substring(0, 20) + "...");
       setLinkToken(response.linkToken);
     } catch (error) {
-      console.error("Error fetching link token:", error);
+      console.error("[Plaid] Error fetching link token:", error);
       toast({
         title: "Error",
         description: "Failed to initialize Plaid Link. Please try again.",
@@ -131,17 +133,31 @@ export default function Accounts() {
   };
 
   const handlePlaidSuccess: PlaidLinkOnSuccess = useCallback(async (publicToken: string, metadata: any) => {
+    console.log("[Plaid] Success callback triggered", { publicToken: publicToken.substring(0, 10) + "...", metadata });
+    
     try {
+      console.log("[Plaid] Exchanging public token for access token...");
       const linkResponse = await apiRequest("POST", "/api/banking/link", {
         provider: "plaid",
         code: publicToken,
         institutionId: metadata.institution?.institution_id,
       }) as unknown as { accounts: Account[]; accessToken: string };
 
+      console.log("[Plaid] Link response received:", { 
+        accountCount: linkResponse.accounts?.length,
+        hasAccessToken: !!linkResponse.accessToken 
+      });
+
       const { accounts: linkedAccounts, accessToken } = linkResponse;
 
+      if (!accessToken) {
+        throw new Error("No access token returned from link endpoint");
+      }
+
       if (linkedAccounts && linkedAccounts.length > 0) {
+        console.log(`[Plaid] Syncing ${linkedAccounts.length} accounts...`);
         for (const plaidAccount of linkedAccounts) {
+          console.log(`[Plaid] Syncing account: ${plaidAccount.accountName}`);
           await apiRequest("POST", "/api/banking/sync", {
             provider: "plaid",
             accessToken,
@@ -149,6 +165,7 @@ export default function Accounts() {
             providerAccountId: plaidAccount.id,
           });
         }
+        console.log("[Plaid] All accounts synced successfully");
       }
 
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
@@ -161,7 +178,7 @@ export default function Accounts() {
 
       handleCloseDialog();
     } catch (error) {
-      console.error("Error linking Plaid account:", error);
+      console.error("[Plaid] Error linking account:", error);
       toast({
         title: "Error",
         description: "Failed to link account. Please try again.",
@@ -234,10 +251,11 @@ export default function Accounts() {
 
   useEffect(() => {
     if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken && !hasAttemptedPlaidOpen) {
+      console.log("[Plaid] Opening Plaid Link...");
       setHasAttemptedPlaidOpen(true);
       openPlaidLink();
     }
-  }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, hasAttemptedPlaidOpen]);
+  }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, hasAttemptedPlaidOpen, openPlaidLink]);
 
   return (
     <div className="space-y-8">

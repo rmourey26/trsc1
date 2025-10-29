@@ -10,10 +10,18 @@ import { Footer } from "@/components/footer";
 import { HamburgerMenu } from "@/components/hamburger-menu";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
   const { toast } = useToast();
+  
+  // Check authentication status
+  const { data: user } = useQuery({
+    queryKey: ["/api/auth/user"],
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
   const handleWaitlist = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,9 +47,15 @@ export default function Landing() {
               </Link>
             </div>
             <div className="flex items-center gap-4">
-              <a href="/api/login">
-                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">Sign In</Button>
-              </a>
+              {user ? (
+                <a href="/api/logout">
+                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-logout">Sign Out</Button>
+                </a>
+              ) : (
+                <a href="/api/login">
+                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">Sign In</Button>
+                </a>
+              )}
               <ThemeToggle />
             </div>
           </div>

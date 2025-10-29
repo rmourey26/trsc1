@@ -1469,7 +1469,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   app.post("/api/micro-goals", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const validatedData = insertMicroGoalSchema.omit({ id: true, userId: true }).parse(req.body);
+      const validatedData = insertMicroGoalSchema.parse({ ...req.body, userId });
       const { name, triggerType, triggerCondition, saveAmount } = validatedData;
       
       const microGoal = await storage.createMicroGoal({
@@ -2593,6 +2593,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       res.json({ 
         success: true,
         accounts: createdAccounts,
+        accessToken: tokenResponse.accessToken,
         provider,
         message: `Successfully linked ${accounts.length} accounts`,
       });
@@ -2641,7 +2642,6 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
             amount: tx.amount,
             type: tx.type,
             category: tx.category || 'uncategorized',
-            isPending: tx.pending,
           });
           newCount++;
         } catch (err) {

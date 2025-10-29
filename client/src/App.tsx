@@ -82,7 +82,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
         
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* Simplified Header */}
-          <header className="flex items-center justify-between p-4 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border sticky top-0 z-30">
+          <header className="flex items-center justify-between p-4 h-16 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border sticky top-0 z-30">
             <div className="flex items-center gap-3">
               {/* Desktop: Show sidebar trigger */}
               <div className="hidden md:block">
