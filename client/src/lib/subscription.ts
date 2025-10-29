@@ -100,3 +100,96 @@ export function getRequiredPlanForFeature(feature: keyof SubscriptionLimits): Su
   }
   return "plus";
 }
+
+export interface SubscriptionError {
+  error: string;
+  message: string;
+  subscriptionStatus?: string;
+  subscriptionTier?: string;
+  requiresUpgrade?: boolean;
+}
+
+/**
+ * Check if an error response is a subscription/access error
+ */
+export function isSubscriptionError(error: any): error is SubscriptionError {
+  return (
+    error &&
+    typeof error === 'object' &&
+    'requiresUpgrade' in error &&
+    error.requiresUpgrade === true
+  );
+}
+
+/**
+ * Check if user has active premium access
+ * Returns false if subscription is cancelled or paused (immediate shutoff)
+ */
+export function hasActivePremiumAccess(user: {
+  subscriptionStatus: string;
+  subscriptionTier: string;
+  trialEndsAt: string | null;
+}): boolean {
+  // Cancelled subscriptions have no access (immediate shutoff for prorated refunds)
+  if (user.subscriptionStatus === "cancelled") {
+    return false;
+  }
+
+  // Paused subscriptions have no access
+  if (user.subscriptionStatus === "paused") {
+    return false;
+  }
+
+  // Active subscriptions - check tier
+  if (user.subscriptionStatus === "active") {
+    // Paid tiers always have access when active
+    if (user.subscriptionTier !== "free_trial") {
+      return true;
+    }
+
+    // Free trial - check if still valid
+    if (user.trialEndsAt) {
+      const now = new Date();
+      const trialEnd = new Date(user.trialEndsAt);
+      return now < trialEnd;
+    }
+
+    return false;
+  }
+
+  return false;
+}
+
+/**
+ * Get friendly message for subscription status
+ */
+export function getSubscriptionMessage(user: {
+  subscriptionStatus: string;
+  subscriptionTier: string;
+  trialEndsAt: string | null;
+}): string | null {
+  if (user.subscriptionStatus === "cancelled") {
+    return "Your subscription has been cancelled. Subscribe to continue using SaverFlow.";
+  }
+
+  if (user.subscriptionStatus === "paused") {
+    return "Your subscription is paused. Resume to continue using SaverFlow.";
+  }
+
+  if (user.subscriptionTier === "free_trial" && user.trialEndsAt) {
+    const now = new Date();
+    const trialEnd = new Date(user.trialEndsAt);
+    
+    if (now >= trialEnd) {
+      return "Your free trial has ended. Subscribe to continue using SaverFlow.";
+    }
+    
+    // Trial is still active
+    const daysRemaining = Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (daysRemaining <= 2) {
+      return `Your free trial ends in ${daysRemaining} day${daysRemaining !== 1 ? 's' : ''}. Subscribe to keep your access.`;
+    }
+  }
+
+  return null;
+}

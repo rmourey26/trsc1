@@ -4,6 +4,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { requirePremiumAccess } from "./subscription-middleware";
 import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
 import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { z } from "zod";
@@ -363,10 +364,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update user record
+      // IMPORTANT: Set trialEndsAt to now to immediately shut off access
+      // This is required because user received prorated refund for unused time
       const updatedUser = await storage.updateUser(userId, {
         subscriptionStatus: "cancelled",
         subscriptionCancelledAt: new Date(),
-        subscriptionTier: "free_trial", // Downgrade to free trial (7 days)
+        subscriptionTier: "free_trial",
+        trialEndsAt: new Date(), // Immediate access shutoff (trial already expired)
         stripeSubscriptionId: null,
         currentPeriodStart: null,
         currentPeriodEnd: null,
@@ -791,7 +795,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== AI SUGGESTION ROUTES =====
 
-  app.get("/api/suggestions", isAuthenticated, async (req: any, res: Response) => {
+  app.get("/api/suggestions", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const suggestions = await storage.getSuggestionsByUserId(req.user.claims.sub);
       res.json(suggestions);
@@ -801,7 +805,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/suggestions/generate", isAuthenticated, async (req: any, res: Response) => {
+  app.post("/api/suggestions/generate", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       
@@ -886,7 +890,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
-  app.patch("/api/suggestions/:id", isAuthenticated, async (req: any, res: Response) => {
+  app.patch("/api/suggestions/:id", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       const { status } = suggestionUpdateSchema.parse(req.body);
@@ -1083,7 +1087,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
   // ===== FLOWSCORE™ ROUTE =====
 
-  app.get("/api/flowscore", isAuthenticated, async (req: any, res: Response) => {
+  app.get("/api/flowscore", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
 
@@ -1313,7 +1317,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // ===== SCENARIO BUILDER 2.0™ ROUTES =====
 
   // Get user scenarios
-  app.get("/api/scenarios", isAuthenticated, async (req: any, res: Response) => {
+  app.get("/api/scenarios", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       const scenarios = await storage.getScenariosByUserId(userId);
@@ -1325,7 +1329,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
 
   // Create a new scenario
-  app.post("/api/scenarios", isAuthenticated, async (req: any, res: Response) => {
+  app.post("/api/scenarios", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       const validatedData = scenarioCreateSchema.parse(req.body);
@@ -1404,7 +1408,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
 
   // Delete a scenario
-  app.delete("/api/scenarios/:id", isAuthenticated, async (req: any, res: Response) => {
+  app.delete("/api/scenarios/:id", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       const { id } = req.params;
@@ -2657,7 +2661,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   });
   
   // Sync transactions from provider
-  app.post("/api/banking/sync", isAuthenticated, async (req: any, res: Response) => {
+  app.post("/api/banking/sync", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
       const { accountId } = req.body;
       
