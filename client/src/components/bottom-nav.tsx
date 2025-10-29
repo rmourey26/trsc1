@@ -102,20 +102,20 @@ export function BottomNav() {
             const Icon = item.icon;
             
             return (
-              <Link key={item.url} href={item.url}>
-                <a
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-colors min-w-[4rem]",
-                    isActive
-                      ? "text-primary"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  data-testid={item.testId}
-                  aria-label={item.title}
-                >
-                  <Icon className={cn("w-5 h-5", isActive && "scale-110")} />
-                  <span className="text-xs font-medium">{item.title}</span>
-                </a>
+              <Link
+                key={item.url}
+                href={item.url}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-colors min-w-[4rem]",
+                  isActive
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+                data-testid={item.testId}
+                aria-label={item.title}
+              >
+                <Icon className={cn("w-5 h-5", isActive && "scale-110")} />
+                <span className="text-xs font-medium">{item.title}</span>
               </Link>
             );
           })}
