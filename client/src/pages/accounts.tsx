@@ -476,11 +476,28 @@ export default function Accounts() {
                     Initializing secure connection...
                   </DialogDescription>
                 </DialogHeader>
-                <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                <div className="flex flex-col items-center justify-center py-8 space-y-4">
                   <Loader2 className="w-12 h-12 animate-spin text-primary" />
                   <p className="text-sm text-muted-foreground">
                     {isLoadingLinkToken ? "Setting up secure connection..." : "Opening Plaid Link..."}
                   </p>
+                  
+                  <div className="w-full max-w-md p-4 rounded-lg bg-muted/50 border border-border space-y-2">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Building className="w-4 h-4 text-primary" />
+                      Sandbox Test Credentials
+                    </h4>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p><strong>Username:</strong> user_good</p>
+                      <p><strong>Password:</strong> pass_good</p>
+                      <p><strong>Phone:</strong> 415-555-0011 or +14155550011</p>
+                      <p><strong>SMS Code:</strong> 123456</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-2 border-t border-border">
+                      Plaid sandbox uses specific test phone numbers. In production, you'll use your real credentials.
+                    </p>
+                  </div>
+                  
                   <Button 
                     variant="outline" 
                     onClick={() => setLinkMethod("selection")}
