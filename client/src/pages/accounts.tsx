@@ -203,11 +203,33 @@ export default function Accounts() {
     setLinkMethod("selection");
   }, [toast]);
 
-  const { open: openPlaidLink, ready: plaidReady } = usePlaidLink({
-    token: linkToken,
+  const { open: openPlaidLink, ready: plaidReady, error: plaidError } = usePlaidLink({
+    token: linkToken || null,
     onSuccess: handlePlaidSuccess,
     onExit: handlePlaidExit,
+    onLoad: () => {
+      console.log("[Plaid] Link loaded successfully!");
+    },
   });
+  
+  // Log when plaidReady or error changes
+  useEffect(() => {
+    console.log("[Plaid] State changed:", {
+      ready: plaidReady,
+      hasToken: !!linkToken,
+      tokenPreview: linkToken?.substring(0, 20) + "...",
+      error: plaidError
+    });
+    
+    if (plaidError) {
+      console.error("[Plaid] Initialization error:", plaidError);
+      toast({
+        title: "Plaid Link Error",
+        description: plaidError.message || "Failed to load Plaid Link. Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [plaidReady, linkToken, plaidError, toast]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -254,8 +276,16 @@ export default function Accounts() {
   };
 
   useEffect(() => {
+    console.log("[Plaid] useEffect state:", {
+      linkMethod,
+      hasLinkToken: !!linkToken,
+      plaidReady,
+      isLoadingLinkToken,
+      hasAttemptedPlaidOpen
+    });
+    
     if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken && !hasAttemptedPlaidOpen) {
-      console.log("[Plaid] Opening Plaid Link...");
+      console.log("[Plaid] All conditions met, opening Plaid Link...");
       setHasAttemptedPlaidOpen(true);
       openPlaidLink();
     }
