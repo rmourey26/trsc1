@@ -66,7 +66,7 @@ export const accounts = pgTable("accounts", {
   // Open Banking provider fields
   providerName: text("provider_name"), // plaid, mock, tink, finicity, etc.
   providerAccountId: text("provider_account_id"), // Account ID from the provider
-  providerAccessToken: text("provider_access_token"), // Access token for syncing (TODO: should be encrypted in production)
+  providerAccessToken: text("provider_access_token"), // Access token (AES-256-GCM encrypted at rest)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

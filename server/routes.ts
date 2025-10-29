@@ -35,23 +35,58 @@ import { simulateAccountSync, getSyncHealthStatus } from "./utils/cashpulse";
 import { analyzeSavingsOpportunities } from "./utils/microgoals";
 import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 
-// Initialize OpenAI with Replit AI Integrations
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+// Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
+const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
+  ? new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
 
-// Initialize Stripe
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
-}
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-09-30.clover",
-});
+// Initialize Stripe (optional - will be null if not configured)
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-09-30.clover",
+    })
+  : null;
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Replit Auth
   await setupAuth(app);
+
+  // ===== HEALTH CHECK =====
+  app.get('/api/health', async (_req, res) => {
+    try {
+      const { checkIntegrations } = await import('./config');
+      const integrations = checkIntegrations();
+      
+      // Always return 200 - health check passes even if optional integrations are missing
+      // This allows the app to start and gracefully degrade functionality
+      const health = {
+        status: 'ok',
+        environment: process.env.NODE_ENV || 'development',
+        timestamp: new Date().toISOString(),
+        integrations: {
+          all_ready: integrations.ready,
+          missing: integrations.missing,
+          message: integrations.missing.length === 0 
+            ? 'All integrations configured' 
+            : `Optional integrations missing: ${integrations.missing.join(', ')}. App will run with reduced functionality.`,
+        },
+      };
+      
+      res.status(200).json(health);
+    } catch (error) {
+      // Even on error, return 200 with error details - don't fail health check
+      res.status(200).json({
+        status: 'degraded',
+        environment: process.env.NODE_ENV || 'development',
+        timestamp: new Date().toISOString(),
+        message: 'Health check encountered an error but app is running',
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  });
 
   // ===== AUTH ROUTES =====
   // Login, logout, callback routes are handled by setupAuth
@@ -284,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Process Stripe refund if eligible
-      if (refundAmount > 0 && user.stripeSubscriptionId) {
+      if (refundAmount > 0 && user.stripeSubscriptionId && stripe) {
         try {
           // Cancel the Stripe subscription
           await stripe.subscriptions.cancel(user.stripeSubscriptionId);
@@ -316,13 +351,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error("Stripe cancellation/credit error:", stripeError);
           // Continue with local cancellation even if Stripe fails
         }
-      } else if (user.stripeSubscriptionId) {
+      } else if (user.stripeSubscriptionId && stripe) {
         // No refund, but still cancel the Stripe subscription
         try {
           await stripe.subscriptions.cancel(user.stripeSubscriptionId);
         } catch (stripeError) {
           console.error("Stripe cancellation error:", stripeError);
         }
+      } else if (user.stripeSubscriptionId && !stripe) {
+        console.warn("Cannot process Stripe cancellation - Stripe not configured");
       }
 
       // Update user record
@@ -767,6 +804,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/suggestions/generate", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
+      
+      // Check if OpenAI is configured
+      if (!openai) {
+        return res.status(503).json({ 
+          error: "AI suggestion generation not available - OpenAI integration not configured" 
+        });
+      }
       
       // Get user data for context
       const transactions = await storage.getTransactionsByUserId(userId);

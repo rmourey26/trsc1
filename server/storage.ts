@@ -62,6 +62,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
+import { encrypt, decrypt, isEncrypted } from "./encryption";
 
 export interface IStorage {
   // User operations - Replit Auth
@@ -234,26 +235,79 @@ export class DatabaseStorage implements IStorage {
 
   // Account operations
   async getAccountsByUserId(userId: string): Promise<Account[]> {
-    return await db.select().from(accounts).where(eq(accounts.userId, userId));
+    const rawAccounts = await db.select().from(accounts).where(eq(accounts.userId, userId));
+    
+    // Decrypt access tokens before returning
+    return rawAccounts.map(account => ({
+      ...account,
+      providerAccessToken: account.providerAccessToken 
+        ? decrypt(account.providerAccessToken) 
+        : account.providerAccessToken,
+    }));
   }
 
   async getAccount(id: string): Promise<Account | undefined> {
     const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
-    return account || undefined;
+    
+    if (!account) {
+      return undefined;
+    }
+    
+    // Decrypt access token before returning
+    return {
+      ...account,
+      providerAccessToken: account.providerAccessToken 
+        ? decrypt(account.providerAccessToken) 
+        : account.providerAccessToken,
+    };
   }
 
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
-    const [account] = await db.insert(accounts).values(insertAccount).returning();
-    return account;
+    // Encrypt access token before storing if it exists
+    const accountData = {
+      ...insertAccount,
+      providerAccessToken: insertAccount.providerAccessToken 
+        ? encrypt(insertAccount.providerAccessToken) 
+        : insertAccount.providerAccessToken,
+    } as typeof accounts.$inferInsert;
+    
+    const [account] = await db.insert(accounts).values(accountData).returning();
+    
+    // Decrypt access token before returning
+    return {
+      ...account,
+      providerAccessToken: account.providerAccessToken 
+        ? decrypt(account.providerAccessToken) 
+        : account.providerAccessToken,
+    };
   }
 
   async updateAccount(id: string, updates: Partial<InsertAccount>): Promise<Account | undefined> {
+    // Encrypt access token if being updated
+    const updateData = {
+      ...updates,
+      ...(updates.providerAccessToken && {
+        providerAccessToken: encrypt(updates.providerAccessToken),
+      }),
+    } as Partial<typeof accounts.$inferInsert>;
+    
     const [account] = await db
       .update(accounts)
-      .set(updates)
+      .set(updateData)
       .where(eq(accounts.id, id))
       .returning();
-    return account || undefined;
+    
+    if (!account) {
+      return undefined;
+    }
+    
+    // Decrypt access token before returning
+    return {
+      ...account,
+      providerAccessToken: account.providerAccessToken 
+        ? decrypt(account.providerAccessToken) 
+        : account.providerAccessToken,
+    };
   }
 
   async updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined> {

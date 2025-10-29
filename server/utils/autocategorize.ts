@@ -1,10 +1,12 @@
 import OpenAI from "openai";
 import type { Transaction } from "@shared/schema";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
 
 // Category rules for rule-based matching
 const categoryRules: Record<string, string[]> = {
@@ -33,6 +35,12 @@ export function categorizeByRules(description: string): { category: string; conf
 }
 
 export async function categorizeByAI(description: string, amount: number): Promise<{ category: string; confidence: number }> {
+  // If OpenAI is not configured, return fallback categorization
+  if (!openai) {
+    console.warn("AI categorization not available - OpenAI not configured");
+    return { category: "Other", confidence: 50 };
+  }
+
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
