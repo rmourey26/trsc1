@@ -34,6 +34,14 @@ All page headers and footer follow a consistent design pattern: Logo Size "lg", 
 ### Technical Implementations
 The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn UI, Recharts for data visualization, Framer Motion for animations, TanStack Query for state management, and React Hook Form with Zod for form validation. The backend is built with Node.js and Express.js, using PostgreSQL via Neon, Drizzle ORM, bcrypt for password hashing, and OpenAI API for AI functionalities. Authentication uses Replit OIDC with session-based protected routes. The authentication flow automatically routes new users to `/onboarding` and returning users to `/dashboard`. Deep-linking is supported via `req.session.returnTo`.
 
+**Production Security (October 2025):**
+- **Encryption**: Banking access tokens encrypted at rest using AES-256-GCM (server/encryption.ts)
+- **Log Redaction**: Sensitive data (tokens, PII) automatically redacted from logs (server/log-redaction.ts)
+- **Rate Limiting**: API abuse prevention with stricter limits on auth endpoints (express-rate-limit)
+- **Error Boundaries**: React error boundaries prevent full app crashes (client/src/components/ErrorBoundary.tsx)
+- **Health Monitoring**: `/api/health` endpoint for production monitoring (server/routes.ts)
+- **Environment Configuration**: Production-ready config system with graceful degradation (server/config.ts)
+
 Core features include:
 - **Cash Flow Forecasting (FlowIQ™)**: Behavioral AI-powered 30/60/90-day forecasts with tiered confidence scoring.
 - **FlowScore™**: Financial wellness scoring (0-100) based on cash stability, savings rate, transaction consistency, and engagement.
