@@ -106,6 +106,8 @@ export default function Accounts() {
       setLinkMethod("manual");
     } else {
       setLinkMethod("plaid");
+      // Close dialog first to avoid portal conflicts with Plaid iframe
+      setOpen(false);
       await fetchLinkToken();
     }
   };
@@ -143,19 +145,25 @@ export default function Accounts() {
   };
 
   const handlePlaidSuccess: PlaidLinkOnSuccess = useCallback(async (publicToken: string, metadata: any) => {
-    console.log("[Plaid] Success callback triggered", { publicToken: publicToken.substring(0, 10) + "...", metadata });
+    console.log("[Plaid] SUCCESS CALLBACK TRIGGERED!");
+    console.log("[Plaid] Public token:", publicToken?.substring(0, 15) + "...");
+    console.log("[Plaid] Metadata:", JSON.stringify(metadata, null, 2));
     
     try {
-      console.log("[Plaid] Linking accounts...");
+      console.log("[Plaid] Making API request to /api/banking/link...");
       const res = await apiRequest("POST", "/api/banking/link", {
         provider: "plaid",
         code: publicToken,
         institutionId: metadata.institution?.institution_id,
       });
+      
+      console.log("[Plaid] API response status:", res.status);
+      
       const linkResponse = await res.json() as { accounts: Array<{ id: string; accountName: string }> };
 
       console.log("[Plaid] Link response received:", { 
-        accountCount: linkResponse.accounts?.length
+        accountCount: linkResponse.accounts?.length,
+        accounts: linkResponse.accounts
       });
 
       const { accounts: linkedAccounts } = linkResponse;
@@ -192,13 +200,19 @@ export default function Accounts() {
   }, [toast]);
 
   const handlePlaidExit: PlaidLinkOnExit = useCallback((error, metadata) => {
+    console.log("[Plaid] EXIT CALLBACK TRIGGERED");
+    console.log("[Plaid] Exit error:", error);
+    console.log("[Plaid] Exit metadata:", metadata);
+    
     if (error) {
-      console.error("Plaid Link error:", error);
+      console.error("[Plaid] Link error details:", JSON.stringify(error, null, 2));
       toast({
         title: "Connection cancelled",
         description: error.display_message || "Failed to connect account.",
         variant: "destructive",
       });
+    } else {
+      console.log("[Plaid] User closed Plaid Link without error");
     }
     setLinkMethod("selection");
   }, [toast]);
@@ -209,6 +223,9 @@ export default function Accounts() {
     onExit: handlePlaidExit,
     onLoad: () => {
       console.log("[Plaid] Link loaded successfully!");
+    },
+    onEvent: (eventName, metadata) => {
+      console.log("[Plaid] Event:", eventName, metadata);
     },
   });
   
