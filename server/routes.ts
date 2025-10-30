@@ -1,5 +1,6 @@
 // Reference: blueprint:javascript_log_in_with_replit
 // Reference: blueprint:javascript_stripe
+import express from 'express';
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -144,6 +145,165 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: 'Health check encountered an error but app is running',
         error: error instanceof Error ? error.message : 'Unknown error',
       });
+    }
+  });
+
+  // ===== STRIPE WEBHOOK =====
+  // Reference: blueprint:javascript_stripe
+  app.post('/api/webhooks/stripe',
+    express.raw({ type: 'application/json' }),
+    async (req: Request, res: Response) => {
+    if (!stripe) {
+      console.error('[Stripe Webhook] Stripe not configured');
+      return res.status(503).json({ error: 'Stripe not configured' });
+    }
+
+    const sig = req.headers['stripe-signature'];
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    let event: Stripe.Event;
+
+    try {
+      // Verify webhook signature if secret is configured
+      if (webhookSecret && sig) {
+        event = stripe.webhooks.constructEvent(
+          req.body,
+          sig,
+          webhookSecret
+        );
+      } else {
+        // Development fallback: skip signature verification and parse raw buffer
+        event = JSON.parse(req.body.toString('utf8')) as Stripe.Event;
+      }
+    } catch (err) {
+      console.error('[Stripe Webhook] Signature verification failed:', err);
+      return res.status(400).json({ error: 'Webhook signature verification failed' });
+    }
+
+    console.log(`[Stripe Webhook] Received event: ${event.type}`);
+
+    try {
+      switch (event.type) {
+        case 'customer.subscription.deleted': {
+          const subscription = event.data.object as Stripe.Subscription;
+          
+          // Find user by Stripe customer ID
+          const customerId = typeof subscription.customer === 'string' 
+            ? subscription.customer 
+            : subscription.customer.id;
+          
+          const user = await storage.getUserByStripeId(customerId);
+          
+          if (!user) {
+            console.log(`[Stripe Webhook] User not found for customer ${customerId}`);
+            break;
+          }
+
+          console.log(`[Stripe Webhook] Processing subscription deletion for user ${user.id}, tier: ${user.subscriptionTier}`);
+
+          // Check if this was a Business Plan subscription
+          const priceId = subscription.items.data[0]?.price.id;
+          const isBusinessPlan = priceId === 'price_business_monthly' || priceId === 'price_business_yearly';
+
+          if (isBusinessPlan && user.organizationId) {
+            console.log(`[Stripe Webhook] Business Plan cancellation detected for organization ${user.organizationId}`);
+            
+            // IMMEDIATE TERMINATION for all org members
+            const org = await storage.getOrganization(user.organizationId);
+            
+            if (org) {
+              const members = await storage.getOrganizationMembers(org.id);
+              console.log(`[Stripe Webhook] Terminating ${members.length} organization members`);
+
+              // Terminate each member (handle errors gracefully - don't let one failure block others)
+              const terminationResults = [];
+              for (const member of members) {
+                try {
+                  const memberUser = await storage.getUser(member.userId);
+                  if (memberUser) {
+                    await storage.updateUser(memberUser.id, {
+                      subscriptionTier: 'free',
+                      organizationId: null,
+                      subscriptionEndsAt: new Date(),
+                      subscriptionStatus: 'cancelled',
+                      subscriptionCancelledAt: new Date(),
+                      stripeSubscriptionId: null,
+                      currentPeriodStart: null,
+                      currentPeriodEnd: null,
+                    });
+                    console.log(`[Stripe Webhook] Terminated member ${memberUser.id} (${memberUser.email})`);
+                    terminationResults.push({ userId: memberUser.id, success: true });
+                  }
+                } catch (error) {
+                  console.error(`[Stripe Webhook] Failed to terminate member ${member.userId}:`, error);
+                  terminationResults.push({ userId: member.userId, success: false, error });
+                }
+              }
+
+              // Clean up all member records (handle errors gracefully)
+              for (const member of members) {
+                try {
+                  await storage.removeOrganizationMember(member.id);
+                  console.log(`[Stripe Webhook] Removed organization member record ${member.id}`);
+                } catch (error) {
+                  console.error(`[Stripe Webhook] Failed to remove member record ${member.id}:`, error);
+                }
+              }
+
+              // Delete the organization
+              try {
+                await storage.deleteOrganization(org.id);
+                console.log(`[Stripe Webhook] Deleted organization ${org.id}`);
+              } catch (error) {
+                console.error(`[Stripe Webhook] Failed to delete organization ${org.id}:`, error);
+              }
+
+              console.log(`[Stripe Webhook] Business Plan termination complete. Results:`, terminationResults);
+            } else {
+              console.warn(`[Stripe Webhook] Organization ${user.organizationId} not found`);
+            }
+          } else {
+            // Non-business plan cancellation (existing behavior)
+            console.log(`[Stripe Webhook] Processing individual subscription cancellation for user ${user.id}`);
+            
+            await storage.updateUser(user.id, {
+              subscriptionTier: 'free',
+              subscriptionEndsAt: new Date(),
+              subscriptionStatus: 'cancelled',
+              subscriptionCancelledAt: new Date(),
+              stripeSubscriptionId: null,
+              currentPeriodStart: null,
+              currentPeriodEnd: null,
+            });
+            
+            console.log(`[Stripe Webhook] Individual subscription cancelled for user ${user.id}`);
+          }
+          break;
+        }
+
+        case 'customer.subscription.updated': {
+          // Handle subscription updates (e.g., plan changes, renewals)
+          const subscription = event.data.object as Stripe.Subscription;
+          const customerId = typeof subscription.customer === 'string'
+            ? subscription.customer
+            : subscription.customer.id;
+          
+          const user = await storage.getUserByStripeId(customerId);
+          if (user) {
+            console.log(`[Stripe Webhook] Subscription updated for user ${user.id}`);
+            // You can add logic here to update subscription details if needed
+          }
+          break;
+        }
+
+        default:
+          console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('[Stripe Webhook] Error processing webhook:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
     }
   });
 
