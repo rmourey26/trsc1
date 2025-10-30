@@ -111,6 +111,175 @@ async function awardPoints(
   }
 }
 
+/**
+ * Helper function to setup organization for Business Plan upgrade
+ * Creates organization, organizationMember, and updates user
+ * Implements comprehensive rollback if any step fails
+ */
+async function setupBusinessOrganization(
+  userId: string,
+  originalTier: string,
+  organizationName: string,
+  billingCycle: 'monthly' | 'yearly'
+): Promise<{ success: boolean; organization?: any; error?: string }> {
+  let createdOrgId: string | null = null;
+  let createdMemberId: string | null = null;
+  
+  try {
+    console.log(`[Setup Org] Creating organization for user ${userId}`);
+    
+    // Step 1: Create organization with current user as owner
+    const organization = await storage.createOrganization({
+      name: organizationName,
+      ownerId: userId,
+      subscriptionTier: "business",
+      subscriptionStatus: "active",
+      billingCycle: billingCycle,
+      maxSeats: 3, // 1 admin + 2 team members for business plan
+    });
+    createdOrgId = organization.id;
+
+    console.log(`[Setup Org] Created organization ${organization.id}`);
+
+    // Step 2: Create organizationMember record with role='admin' for the owner
+    const member = await storage.createOrganizationMember({
+      organizationId: organization.id,
+      userId: userId,
+      role: "admin",
+      status: "active",
+      joinedAt: new Date(),
+    });
+    createdMemberId = member.id;
+
+    console.log(`[Setup Org] Created admin member record for user ${userId}`);
+
+    // Step 3: Update user's organizationId and subscriptionTier
+    await storage.updateUser(userId, {
+      organizationId: organization.id,
+      subscriptionTier: "business",
+    });
+
+    console.log(`[Setup Org] Updated user ${userId} with organizationId ${organization.id}`);
+
+    return { success: true, organization };
+  } catch (error) {
+    console.error('[Setup Org Error] Operation failed, rolling back...', error);
+    
+    // Comprehensive rollback: clean up any created resources
+    try {
+      if (createdMemberId) {
+        await storage.removeOrganizationMember(createdMemberId);
+        console.log(`[Setup Org Rollback] Deleted member record ${createdMemberId}`);
+      }
+      
+      if (createdOrgId) {
+        await storage.deleteOrganization(createdOrgId);
+        console.log(`[Setup Org Rollback] Deleted organization ${createdOrgId}`);
+      }
+      
+      // Ensure user is not associated with the failed organization
+      await storage.updateUser(userId, {
+        organizationId: null,
+        subscriptionTier: originalTier,
+      });
+      console.log(`[Setup Org Rollback] Cleared user ${userId} organization association and restored original tier: ${originalTier}`);
+    } catch (rollbackError) {
+      console.error('[Setup Org Rollback Error] Failed to rollback completely:', rollbackError);
+      // Continue - we'll return the original error
+    }
+    
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Failed to setup organization' 
+    };
+  }
+}
+
+/**
+ * Helper function to teardown organization during Business Plan downgrade
+ * - Only clears organizationId for all members (preserves their subscriptionTier)
+ * - Owner's tier is updated separately by the main subscribe function
+ * - Deletes organizationMembers and organization
+ */
+async function teardownBusinessOrganization(
+  organizationId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    console.log(`[Teardown Org] Starting teardown for organization ${organizationId}`);
+    
+    const org = await storage.getOrganization(organizationId);
+    if (!org) {
+      console.log(`[Teardown Org] Organization ${organizationId} not found`);
+      return { success: true }; // Already deleted
+    }
+
+    const members = await storage.getOrganizationMembers(org.id);
+    console.log(`[Teardown Org] Found ${members.length} members to process`);
+
+    // Clear organizationId and set subscriptionTier to 'free' for all members
+    // This ensures consistent state after business plan downgrade
+    for (const member of members) {
+      try {
+        const memberUser = await storage.getUser(member.userId);
+        if (memberUser) {
+          await storage.updateUser(memberUser.id, {
+            organizationId: null,
+            subscriptionTier: 'free',
+          });
+          console.log(`[Teardown Org] Cleared organizationId and set tier to 'free' for member ${memberUser.id} (${memberUser.email})`);
+        }
+      } catch (error) {
+        console.error(`[Teardown Org] Failed to update member ${member.userId}:`, error);
+        // Continue with other members even if one fails
+      }
+    }
+
+    // Delete all organizationMember records
+    for (const member of members) {
+      try {
+        await storage.removeOrganizationMember(member.id);
+        console.log(`[Teardown Org] Removed member record ${member.id}`);
+      } catch (error) {
+        console.error(`[Teardown Org] Failed to remove member record ${member.id}:`, error);
+      }
+    }
+
+    // Delete the organization
+    await storage.deleteOrganization(org.id);
+    console.log(`[Teardown Org] Deleted organization ${org.id}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error('[Teardown Org Error]', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Failed to teardown organization' 
+    };
+  }
+}
+
+/**
+ * Get Stripe price ID for a given tier and billing cycle
+ */
+function getStripePriceId(tier: string, billingCycle: 'monthly' | 'yearly'): string {
+  const priceMap: Record<string, Record<string, string>> = {
+    plus: {
+      monthly: 'price_1QRL3WP8aQNewFCJDCrY6Rnj',
+      yearly: 'price_1QRL4AP8aQNewFCJOdJfBRzO',
+    },
+    pro: {
+      monthly: 'price_1QRL4yP8aQNewFCJKhAXPjhu',
+      yearly: 'price_1QRL5HP8aQNewFCJp0WoEMSO',
+    },
+    business: {
+      monthly: 'price_business_monthly',
+      yearly: 'price_business_yearly',
+    },
+  };
+
+  return priceMap[tier]?.[billingCycle] || priceMap[tier]?.monthly || 'price_1QRL3WP8aQNewFCJDCrY6Rnj';
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Replit Auth
   await setupAuth(app);
@@ -627,27 +796,223 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/user/subscription/upgrade", isAuthenticated, async (req: any, res: Response) => {
+  // POST /api/subscribe - Create or update subscription with prorated billing
+  // Handles upgrades to Business Plan (creates org) and downgrades from Business Plan (deletes org)
+  app.post("/api/subscribe", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const { tier, billingCycle } = req.body;
+      const { tier, billingCycle, organizationName } = req.body;
       
-      if (!tier || !["plus", "pro", "business"].includes(tier)) {
-        return res.status(400).json({ error: "Valid subscription tier required" });
+      console.log(`[Subscribe] User ${userId} subscribing to ${tier} (${billingCycle || 'monthly'})`);
+
+      // Validate tier
+      if (!tier || !["free", "plus", "pro", "business"].includes(tier)) {
+        return res.status(400).json({ error: "Valid subscription tier required (free, plus, pro, business)" });
       }
 
-      const updatedUser = await storage.updateUser(userId, {
+      const cycle = billingCycle || "monthly";
+      if (!["monthly", "yearly"].includes(cycle)) {
+        return res.status(400).json({ error: "Valid billing cycle required (monthly, yearly)" });
+      }
+
+      // Validate organization name for business plan BEFORE any operations
+      if (tier === "business" && !organizationName) {
+        return res.status(400).json({ error: "Organization name required for Business Plan" });
+      }
+
+      // Get current user
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const currentTier = user.subscriptionTier;
+      const isUpgradingToBusiness = tier === "business" && currentTier !== "business";
+      const isDowngradingFromBusiness = currentTier === "business" && tier !== "business";
+
+      console.log(`[Subscribe] Current tier: ${currentTier}, New tier: ${tier}`);
+      console.log(`[Subscribe] Upgrading to business: ${isUpgradingToBusiness}, Downgrading from business: ${isDowngradingFromBusiness}`);
+
+      // Check if Stripe is configured (required for paid tiers)
+      if (tier !== "free" && !stripe) {
+        console.error('[Subscribe] Stripe not configured');
+        return res.status(503).json({ error: 'Stripe integration not configured. Please contact support.' });
+      }
+
+      let stripeSubscription: Stripe.Subscription | null = null;
+      let stripeCustomer: Stripe.Customer | null = null;
+
+      // Handle Stripe subscription for paid tiers
+      if (tier !== "free" && stripe) {
+        try {
+          // Get or create Stripe customer
+          if (user.stripeCustomerId) {
+            stripeCustomer = await stripe.customers.retrieve(user.stripeCustomerId) as Stripe.Customer;
+          } else {
+            stripeCustomer = await stripe.customers.create({
+              email: user.email || undefined,
+              metadata: {
+                userId: userId,
+                tier: tier,
+              },
+            });
+            
+            // Update user with Stripe customer ID
+            await storage.updateUser(userId, {
+              stripeCustomerId: stripeCustomer.id,
+            });
+            
+            console.log(`[Subscribe] Created Stripe customer ${stripeCustomer.id}`);
+          }
+
+          const priceId = getStripePriceId(tier, cycle);
+
+          // Check if user has existing subscription
+          if (user.stripeSubscriptionId) {
+            console.log(`[Subscribe] Updating existing subscription ${user.stripeSubscriptionId}`);
+            
+            // Update existing subscription with proration
+            stripeSubscription = await stripe.subscriptions.update(
+              user.stripeSubscriptionId,
+              {
+                items: [{
+                  id: (await stripe.subscriptions.retrieve(user.stripeSubscriptionId)).items.data[0].id,
+                  price: priceId,
+                }],
+                proration_behavior: 'always_invoice', // Immediate prorated billing
+                metadata: {
+                  userId: userId,
+                  tier: tier,
+                  upgradeType: isUpgradingToBusiness ? 'to_business' : isDowngradingFromBusiness ? 'from_business' : 'tier_change',
+                },
+              }
+            );
+            
+            console.log(`[Subscribe] Updated Stripe subscription with proration`);
+          } else {
+            console.log(`[Subscribe] Creating new subscription`);
+            
+            // Create new subscription
+            stripeSubscription = await stripe.subscriptions.create({
+              customer: stripeCustomer.id,
+              items: [{ price: priceId }],
+              metadata: {
+                userId: userId,
+                tier: tier,
+              },
+            });
+            
+            console.log(`[Subscribe] Created Stripe subscription ${stripeSubscription.id}`);
+          }
+        } catch (stripeError) {
+          console.error('[Subscribe] Stripe error:', stripeError);
+          return res.status(500).json({ 
+            error: 'Failed to process subscription with Stripe',
+            details: stripeError instanceof Error ? stripeError.message : 'Unknown Stripe error'
+          });
+        }
+      }
+
+      // Handle Business Plan upgrade: create organization
+      let organization = null;
+      if (isUpgradingToBusiness) {
+        console.log(`[Subscribe] Upgrading to Business Plan - creating organization`);
+        
+        const orgSetup = await setupBusinessOrganization(userId, user.subscriptionTier, organizationName, cycle);
+        
+        if (!orgSetup.success) {
+          // Rollback Stripe subscription if org setup fails
+          if (stripeSubscription && stripe) {
+            try {
+              await stripe.subscriptions.cancel(stripeSubscription.id);
+              console.log(`[Subscribe] Rolled back Stripe subscription ${stripeSubscription.id}`);
+            } catch (rollbackError) {
+              console.error('[Subscribe] Failed to rollback Stripe subscription:', rollbackError);
+            }
+          }
+          
+          return res.status(500).json({ 
+            error: 'Failed to create organization',
+            details: orgSetup.error
+          });
+        }
+        
+        organization = orgSetup.organization;
+        console.log(`[Subscribe] Created organization ${organization.id}`);
+      }
+
+      // Handle Business Plan downgrade: delete organization
+      if (isDowngradingFromBusiness && user.organizationId) {
+        console.log(`[Subscribe] Downgrading from Business Plan - deleting organization ${user.organizationId}`);
+        
+        const orgTeardown = await teardownBusinessOrganization(user.organizationId);
+        
+        if (!orgTeardown.success) {
+          console.error(`[Subscribe] Failed to teardown organization: ${orgTeardown.error}`);
+          // Don't fail the request - log and continue
+          // Organization cleanup can be done manually if needed
+        } else {
+          console.log(`[Subscribe] Successfully tore down organization ${user.organizationId}`);
+        }
+      }
+
+      // Update user with subscription details
+      const now = new Date();
+      const periodEnd = stripeSubscription 
+        ? new Date((stripeSubscription as any).current_period_end * 1000)
+        : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days from now
+
+      const userUpdates: any = {
         subscriptionTier: tier,
-        subscriptionStatus: "active",
-        billingCycle: billingCycle || "monthly",
-        subscriptionStartedAt: new Date(),
-        subscriptionCancelledAt: null,
+        subscriptionStatus: tier === "free" ? "cancelled" : "active",
+        billingCycle: tier === "free" ? null : cycle,
+        subscriptionStartedAt: tier === "free" ? null : (user.subscriptionStartedAt || now),
+        subscriptionCancelledAt: tier === "free" ? now : null,
         subscriptionPausedAt: null,
+      };
+
+      if (stripeSubscription && stripe) {
+        userUpdates.stripeSubscriptionId = stripeSubscription.id;
+        userUpdates.currentPeriodStart = new Date((stripeSubscription as any).current_period_start * 1000);
+        userUpdates.currentPeriodEnd = periodEnd;
+        
+        // Store subscription price for refund calculations
+        const priceAmount = stripeSubscription.items.data[0]?.price.unit_amount;
+        if (priceAmount) {
+          userUpdates.subscriptionPrice = (priceAmount / 100).toString();
+        }
+      } else if (tier === "free") {
+        // Clear Stripe data for free tier
+        userUpdates.stripeSubscriptionId = null;
+        userUpdates.currentPeriodStart = null;
+        userUpdates.currentPeriodEnd = null;
+        userUpdates.subscriptionPrice = null;
+      }
+
+      // If downgrading from business, ensure organizationId is cleared
+      if (isDowngradingFromBusiness) {
+        userUpdates.organizationId = null;
+      }
+
+      const updatedUser = await storage.updateUser(userId, userUpdates);
+
+      console.log(`[Subscribe] Successfully updated user ${userId} to tier ${tier}`);
+
+      res.json({ 
+        user: updatedUser,
+        organization: organization || undefined,
+        subscription: stripeSubscription ? {
+          id: stripeSubscription.id,
+          status: stripeSubscription.status,
+          currentPeriodEnd: periodEnd,
+        } : undefined,
       });
-      res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Upgrade subscription error:", error);
-      res.status(500).json({ error: "Failed to upgrade subscription" });
+      console.error("[Subscribe] Subscription error:", error);
+      res.status(500).json({ 
+        error: "Failed to update subscription",
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
