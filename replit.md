@@ -42,6 +42,15 @@ The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn 
 - **Health Monitoring**: `/api/health` endpoint for production monitoring (server/routes.ts)
 - **Environment Configuration**: Production-ready config system with graceful degradation (server/config.ts)
 
+**Background Analytics System (October 2025):**
+- **Automatic Generation**: Analytics are automatically generated after transaction imports through banking sync
+- **Fire-and-Forget**: Analytics run asynchronously in background without blocking the sync response
+- **Graceful Degradation**: OpenAI client is only instantiated when API key is present; analytics work without AI features
+- **Components**: Payday predictions, spending patterns, category forecasts, AI insights (optional)
+- **Storage**: Uses upsert operations to prevent duplicates when re-running analytics
+- **Minimum Data**: Requires at least 3 transactions for analytics, 2+ income transactions for payday prediction
+- **Implementation**: `server/background-analytics.ts` with integration in `/api/banking/sync` endpoint
+
 Core features include:
 - **Cash Flow Forecasting (FlowIQ™)**: Behavioral AI-powered 30/60/90-day forecasts with tiered confidence scoring.
 - **FlowScore™**: Financial wellness scoring (0-100) based on cash stability, savings rate, transaction consistency, and engagement.
