@@ -6,6 +6,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { requirePremiumAccess } from "./subscription-middleware";
+import { requireOrganizationMember, type OrganizationRequest } from "./middleware/organization-auth";
 import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
 import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
 import { z } from "zod";
@@ -973,6 +974,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get members error:", error);
       res.status(500).json({ error: "Failed to fetch organization members" });
+    }
+  });
+
+  // 7. GET /api/organizations/:id/analytics - Aggregate financial data across organization members
+  app.get("/api/organizations/:id/analytics", isAuthenticated, requireOrganizationMember, async (req: OrganizationRequest, res: Response) => {
+    try {
+      const { id: organizationId } = req.params;
+      const organization = req.organization!;
+
+      // SECURITY: Validate that the requested organization matches the user's organization
+      if (organizationId !== organization.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get all active members of the organization
+      const allMembers = await storage.getOrganizationMembers(organizationId);
+      const activeMembers = allMembers.filter(member => member.status === "active");
+
+      // Initialize aggregated data
+      let totalAccounts = 0;
+      let totalTransactions = 0;
+      let totalSpending = 0;
+      let totalIncome = 0;
+      let totalSavings = 0;
+      let totalFlowScore = 0;
+      let membersWithFlowScore = 0;
+
+      // Aggregate data for each active member
+      for (const member of activeMembers) {
+        // Get member's accounts
+        const accounts = await storage.getAccountsByUserId(member.userId);
+        totalAccounts += accounts.length;
+
+        // Get member's transactions
+        const transactions = await storage.getTransactionsByUserId(member.userId);
+        totalTransactions += transactions.length;
+
+        // Aggregate income and spending
+        for (const transaction of transactions) {
+          const amount = parseFloat(transaction.amount);
+          if (amount > 0) {
+            totalIncome += amount;
+          } else {
+            totalSpending += Math.abs(amount);
+          }
+        }
+
+        // Get member's savings goals
+        const goals = await storage.getGoalsByUserId(member.userId);
+        for (const goal of goals) {
+          totalSavings += parseFloat(goal.currentAmount);
+        }
+
+        // Get member's stats for FlowScore
+        const stats = await storage.getUserStats(member.userId);
+        if (stats && stats.flowScore) {
+          totalFlowScore += stats.flowScore;
+          membersWithFlowScore++;
+        }
+      }
+
+      // Calculate averages
+      const averageFlowScore = membersWithFlowScore > 0 
+        ? Math.round(totalFlowScore / membersWithFlowScore) 
+        : 0;
+
+      const netCashFlow = totalIncome - totalSpending;
+
+      // Return aggregated analytics
+      const analytics = {
+        organizationId,
+        organizationName: organization.name,
+        memberCount: activeMembers.length,
+        totalAccounts,
+        totalTransactions,
+        totalSpending: Math.round(totalSpending * 100) / 100,
+        totalIncome: Math.round(totalIncome * 100) / 100,
+        netCashFlow: Math.round(netCashFlow * 100) / 100,
+        totalSavings: Math.round(totalSavings * 100) / 100,
+        averageFlowScore,
+        aggregatedAt: new Date(),
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error("Get organization analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch organization analytics" });
     }
   });
 
