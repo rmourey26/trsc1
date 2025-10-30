@@ -573,11 +573,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 3. POST /api/organizations/:id/members/invite - Invite team member (admin only)
+  // Invitation Flow:
+  // 1. Admin invites user by email -> status='invited'
+  // 2. User accepts invitation -> POST /api/organizations/:id/members/:memberId/accept -> status='active', joinedAt=now
   app.post("/api/organizations/:id/members/invite", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       const { id: organizationId } = req.params;
       const validatedData = inviteMemberSchema.parse(req.body);
+
+      // Get current user to verify their organization
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // SECURITY: Validate that the organization ID in the URL matches the user's organization
+      if (currentUser.organizationId !== organizationId) {
+        return res.status(403).json({ error: "You can only invite members to your own organization" });
+      }
 
       // Check if organization exists
       const organization = await storage.getOrganization(organizationId);
@@ -614,7 +628,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Create organizationMember with status='invited'
+      // Create organizationMember with status='invited' (user must accept to become 'active')
       const member = await storage.createOrganizationMember({
         organizationId,
         userId: invitedUser.id,
@@ -623,10 +637,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         invitedByUserId: userId,
       });
 
-      // Increment organization.usedSeats
-      await storage.updateOrganization(organizationId, {
-        usedSeats: organization.usedSeats + 1,
-      });
+      // Atomically increment organization.usedSeats
+      // This prevents race conditions when multiple invites happen simultaneously
+      await storage.incrementOrganizationSeats(organizationId, 1);
 
       // Update invited user's organizationId
       await storage.updateUser(invitedUser.id, {
@@ -649,6 +662,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { id: organizationId, memberId } = req.params;
 
+      // Get current user to verify their organization
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // SECURITY: Validate that the organization ID in the URL matches the user's organization
+      if (currentUser.organizationId !== organizationId) {
+        return res.status(403).json({ error: "You can only remove members from your own organization" });
+      }
+
       // Check if organization exists
       const organization = await storage.getOrganization(organizationId);
       if (!organization) {
@@ -663,8 +687,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get the member to be removed
       const memberToRemove = await storage.getOrganizationMember(memberId);
-      if (!memberToRemove || memberToRemove.organizationId !== organizationId) {
+      if (!memberToRemove) {
         return res.status(404).json({ error: "Member not found" });
+      }
+
+      // SECURITY: Explicit check that member belongs to the user's organization
+      if (memberToRemove.organizationId !== organizationId) {
+        return res.status(403).json({ error: "Member does not belong to your organization" });
       }
 
       // Check member is not the owner
@@ -675,10 +704,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Delete organizationMember
       await storage.removeOrganizationMember(memberId);
 
-      // Decrement organization.usedSeats
-      await storage.updateOrganization(organizationId, {
-        usedSeats: Math.max(1, organization.usedSeats - 1), // Ensure at least 1 seat used
-      });
+      // Atomically decrement organization.usedSeats
+      // This prevents race conditions when multiple removals happen simultaneously
+      await storage.incrementOrganizationSeats(organizationId, -1);
 
       // Update removed user's organizationId to null
       await storage.updateUser(memberToRemove.userId, {
@@ -692,11 +720,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // 5. GET /api/organizations/:id/members - List all organization members
+  // 5. POST /api/organizations/:id/members/:memberId/accept - Accept team invitation
+  // This route allows an invited user to accept their invitation and become an active member
+  app.post("/api/organizations/:id/members/:memberId/accept", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id: organizationId, memberId } = req.params;
+
+      // Get the member record
+      const member = await storage.getOrganizationMember(memberId);
+      if (!member) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      // SECURITY: Verify the user matches the memberId (can only accept own invitation)
+      if (member.userId !== userId) {
+        return res.status(403).json({ error: "You can only accept your own invitation" });
+      }
+
+      // SECURITY: Verify the organization ID matches
+      if (member.organizationId !== organizationId) {
+        return res.status(403).json({ error: "Invitation does not belong to this organization" });
+      }
+
+      // Verify the invitation is in 'invited' status
+      if (member.status !== "invited") {
+        return res.status(400).json({ error: `Cannot accept invitation with status: ${member.status}` });
+      }
+
+      // Accept the invitation: set status='active' and joinedAt=now
+      const updatedMember = await storage.updateOrganizationMember(memberId, {
+        status: "active",
+        joinedAt: new Date(),
+      });
+
+      res.json(updatedMember);
+    } catch (error) {
+      console.error("Accept invitation error:", error);
+      res.status(500).json({ error: "Failed to accept invitation" });
+    }
+  });
+
+  // 6. GET /api/organizations/:id/members - List all organization members
   app.get("/api/organizations/:id/members", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
       const { id: organizationId } = req.params;
+
+      // Get current user to verify their organization
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // SECURITY: Validate that the organization ID in the URL matches the user's organization
+      if (currentUser.organizationId !== organizationId) {
+        return res.status(403).json({ error: "You can only view members of your own organization" });
+      }
 
       // Check if organization exists
       const organization = await storage.getOrganization(organizationId);

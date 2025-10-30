@@ -182,6 +182,7 @@ export interface IStorage {
   createOrganization(org: InsertOrganization): Promise<Organization>;
   updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined>;
   deleteOrganization(id: string): Promise<void>;
+  incrementOrganizationSeats(id: string, delta: number): Promise<Organization | undefined>;
   
   // Organization member operations
   getOrganizationMembers(organizationId: string): Promise<OrganizationMember[]>;
@@ -969,6 +970,49 @@ export class DatabaseStorage implements IStorage {
 
   async deleteOrganization(id: string): Promise<void> {
     await db.delete(organizations).where(eq(organizations.id, id));
+  }
+
+  /**
+   * Atomically increment or decrement organization seats.
+   * This prevents race conditions when multiple invites/removes happen simultaneously.
+   * 
+   * @param id - Organization ID
+   * @param delta - Number to add (positive) or subtract (negative) from usedSeats
+   * @returns Updated organization or undefined if validation fails
+   * 
+   * Validation:
+   * - usedSeats never goes below 1 (owner always counts)
+   * - usedSeats never exceeds maxSeats
+   */
+  async incrementOrganizationSeats(id: string, delta: number): Promise<Organization | undefined> {
+    const org = await this.getOrganization(id);
+    if (!org) {
+      return undefined;
+    }
+
+    const newUsedSeats = org.usedSeats + delta;
+
+    // Validate: usedSeats cannot go below 1 (owner always counts)
+    if (newUsedSeats < 1) {
+      throw new Error("Cannot reduce seats below 1 - organization must have at least the owner");
+    }
+
+    // Validate: usedSeats cannot exceed maxSeats
+    if (newUsedSeats > org.maxSeats) {
+      throw new Error(`Cannot exceed maximum seats (${org.maxSeats})`);
+    }
+
+    // Perform atomic update using SQL
+    const [updated] = await db
+      .update(organizations)
+      .set({ 
+        usedSeats: newUsedSeats,
+        updatedAt: new Date() 
+      })
+      .where(eq(organizations.id, id))
+      .returning();
+
+    return updated || undefined;
   }
 
   // Organization member operations

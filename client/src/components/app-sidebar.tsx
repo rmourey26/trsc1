@@ -11,9 +11,10 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
+import { useAuth } from "@/hooks/useAuth";
 
 const mainMenuItems = [
   {
@@ -80,19 +81,40 @@ const accountMenuItems = [
     icon: CreditCard,
   },
   {
+    title: "Team",
+    url: "/dashboard/team",
+    icon: Users,
+    requiresOrganization: true, // Only show for business plan users
+  },
+  {
     title: "Settings",
     url: "/dashboard/settings",
     icon: Settings,
   },
 ];
 
+interface UserData {
+  id: string;
+  email: string;
+  organizationId: string | null;
+}
+
 export function AppSidebar() {
   const [location] = useLocation();
+  const { user } = useAuth() as { user: UserData | undefined; isLoading: boolean; isAuthenticated: boolean };
 
   const handleLogout = () => {
     // The logout endpoint is a GET request that handles session destruction and redirect
     window.location.href = "/api/logout";
   };
+
+  // Filter account menu items based on user's organization
+  const filteredAccountMenuItems = accountMenuItems.filter(item => {
+    if (item.requiresOrganization) {
+      return user?.organizationId !== null && user?.organizationId !== undefined;
+    }
+    return true;
+  });
 
   return (
     <Sidebar>
@@ -125,7 +147,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Account</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {accountMenuItems.map((item) => (
+              {filteredAccountMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>

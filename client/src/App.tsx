@@ -44,6 +44,7 @@ import SavingsChallenges from "@/pages/savings-challenges";
 import Cookies from "@/pages/cookies";
 import Compliance from "@/pages/compliance";
 import DataProtection from "@/pages/data-protection";
+import Team from "@/pages/team";
 import { useEffect} from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -220,6 +221,11 @@ function Router() {
       <Route path="/dashboard/settings">
         <DashboardLayout>
           <Settings />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/team">
+        <DashboardLayout>
+          <Team />
         </DashboardLayout>
       </Route>
       <Route component={NotFound} />
