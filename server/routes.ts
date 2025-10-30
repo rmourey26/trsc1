@@ -280,6 +280,23 @@ function getStripePriceId(tier: string, billingCycle: 'monthly' | 'yearly'): str
   return priceMap[tier]?.[billingCycle] || priceMap[tier]?.monthly || 'price_1QRL3WP8aQNewFCJDCrY6Rnj';
 }
 
+/**
+ * Get tier information from Stripe price ID
+ * Returns tier display name and billing cycle for prorated rebate descriptions
+ */
+function getTierInfoFromPriceId(priceId: string): { tier: string; displayName: string; billingCycle: 'monthly' | 'yearly' } {
+  const tierMap: Record<string, { tier: string; displayName: string; billingCycle: 'monthly' | 'yearly' }> = {
+    'price_1QRL3WP8aQNewFCJDCrY6Rnj': { tier: 'plus', displayName: 'Personal', billingCycle: 'monthly' },
+    'price_1QRL4AP8aQNewFCJOdJfBRzO': { tier: 'plus', displayName: 'Personal', billingCycle: 'yearly' },
+    'price_1QRL4yP8aQNewFCJKhAXPjhu': { tier: 'pro', displayName: 'Premium', billingCycle: 'monthly' },
+    'price_1QRL5HP8aQNewFCJp0WoEMSO': { tier: 'pro', displayName: 'Premium', billingCycle: 'yearly' },
+    'price_business_monthly': { tier: 'business', displayName: 'Business', billingCycle: 'monthly' },
+    'price_business_yearly': { tier: 'business', displayName: 'Business', billingCycle: 'yearly' },
+  };
+  
+  return tierMap[priceId] || { tier: 'unknown', displayName: 'Subscription', billingCycle: 'monthly' };
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Replit Auth
   await setupAuth(app);
@@ -371,93 +388,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           console.log(`[Stripe Webhook] Processing subscription deletion for user ${user.id}, tier: ${user.subscriptionTier}`);
 
-          // Check if this was a Business Plan subscription
+          // Get tier information for dynamic descriptions
           const priceId = subscription.items.data[0]?.price.id;
-          const isBusinessPlan = priceId === 'price_business_monthly' || priceId === 'price_business_yearly';
+          const tierInfo = getTierInfoFromPriceId(priceId || '');
+          const isBusinessPlan = tierInfo.tier === 'business';
 
+          // ===== PRORATED REBATE FOR ALL TIERS (Personal, Premium, Business) =====
+          try {
+            const subscriptionStart = (subscription as any).current_period_start;
+            const subscriptionEnd = (subscription as any).current_period_end;
+            const cancelTime = Math.floor(Date.now() / 1000);
+            
+            // Calculate unused time in seconds
+            const totalPeriod = subscriptionEnd - subscriptionStart;
+            const usedTime = cancelTime - subscriptionStart;
+            const unusedTime = subscriptionEnd - cancelTime;
+            
+            // Get subscription price (in cents)
+            const priceAmount = subscription.items.data[0]?.price.unit_amount || 0;
+            
+            // Calculate prorated refund amount (in cents)
+            const proratedAmount = Math.floor((unusedTime / totalPeriod) * priceAmount);
+            
+            // Calculate days for logging
+            const daysRemaining = Math.ceil(unusedTime / (24 * 60 * 60));
+            const daysUsed = Math.ceil(usedTime / (24 * 60 * 60));
+            
+            console.log(`[Stripe Webhook] Prorated calculation for ${tierInfo.displayName} (${tierInfo.billingCycle}):`, {
+              totalPeriod,
+              usedTime,
+              unusedTime,
+              daysUsed,
+              daysRemaining,
+              priceAmount,
+              proratedAmount,
+              proratedAmountUSD: (proratedAmount / 100).toFixed(2),
+            });
+            
+            // Only issue credit if there's unused time and valid amount
+            if (proratedAmount > 0 && stripe) {
+              const currency = subscription.currency || 'usd';
+              
+              // Create customer balance transaction (credit)
+              // Negative amount = credit to customer balance
+              const balanceTransaction = await stripe.customers.createBalanceTransaction(
+                customerId,
+                {
+                  amount: -proratedAmount, // Negative = credit to customer
+                  currency: currency,
+                  description: `Prorated credit for unused ${tierInfo.displayName} subscription time (${daysRemaining} days remaining)`,
+                  metadata: {
+                    userId: user.id,
+                    subscriptionTier: tierInfo.tier,
+                    billingCycle: tierInfo.billingCycle,
+                    ...(user.organizationId && { organizationId: user.organizationId }),
+                    daysUsed: daysUsed.toString(),
+                    daysRemaining: daysRemaining.toString(),
+                    originalAmount: (priceAmount / 100).toFixed(2),
+                    refundAmount: (proratedAmount / 100).toFixed(2),
+                  },
+                }
+              );
+              
+              console.log(`[Stripe Webhook] Issued prorated credit of $${(proratedAmount / 100).toFixed(2)} to customer ${customerId} for ${tierInfo.displayName} plan`);
+              console.log(`[Stripe Webhook] Customer balance transaction ID: ${balanceTransaction.id}`);
+              
+              // Get updated customer balance for logging
+              try {
+                const customer = await stripe.customers.retrieve(customerId);
+                if ('balance' in customer) {
+                  const balanceUSD = (customer.balance / 100).toFixed(2);
+                  console.log(`[Stripe Webhook] Customer balance after credit: $${balanceUSD}`);
+                }
+              } catch (balanceError) {
+                console.error(`[Stripe Webhook] Failed to retrieve customer balance:`, balanceError);
+                // Continue - this is just for logging
+              }
+            } else if (proratedAmount <= 0) {
+              console.log(`[Stripe Webhook] No prorated credit issued - amount is zero or negative (${proratedAmount})`);
+            } else if (!stripe) {
+              console.warn(`[Stripe Webhook] Cannot issue prorated credit - Stripe not configured`);
+            }
+          } catch (creditError) {
+            console.error(`[Stripe Webhook] Failed to issue prorated credit for ${tierInfo.displayName} plan, continuing with cancellation:`, creditError);
+            // Continue with cancellation even if credit fails - don't block the cancellation
+          }
+
+          // ===== BUSINESS PLAN SPECIFIC: ORG CLEANUP =====
           if (isBusinessPlan && user.organizationId) {
             console.log(`[Stripe Webhook] Business Plan cancellation detected for organization ${user.organizationId}`);
             
-            // PRORATED REBATE CALCULATION
-            try {
-              const subscriptionStart = (subscription as any).current_period_start;
-              const subscriptionEnd = (subscription as any).current_period_end;
-              const cancelTime = Math.floor(Date.now() / 1000);
-              
-              // Calculate unused time in seconds
-              const totalPeriod = subscriptionEnd - subscriptionStart;
-              const usedTime = cancelTime - subscriptionStart;
-              const unusedTime = subscriptionEnd - cancelTime;
-              
-              // Get subscription price (in cents)
-              const priceAmount = subscription.items.data[0]?.price.unit_amount || 0;
-              
-              // Calculate prorated refund amount (in cents)
-              const proratedAmount = Math.floor((unusedTime / totalPeriod) * priceAmount);
-              
-              // Calculate days for logging
-              const daysRemaining = Math.ceil(unusedTime / (24 * 60 * 60));
-              const daysUsed = Math.ceil(usedTime / (24 * 60 * 60));
-              
-              console.log(`[Stripe Webhook] Prorated calculation:`, {
-                totalPeriod,
-                usedTime,
-                unusedTime,
-                daysUsed,
-                daysRemaining,
-                priceAmount,
-                proratedAmount,
-                proratedAmountUSD: (proratedAmount / 100).toFixed(2),
-              });
-              
-              // Only issue credit if there's unused time and valid amount
-              if (proratedAmount > 0 && stripe) {
-                const currency = subscription.currency || 'usd';
-                
-                // Create customer balance transaction (credit)
-                // Negative amount = credit to customer balance
-                const balanceTransaction = await stripe.customers.createBalanceTransaction(
-                  customerId,
-                  {
-                    amount: -proratedAmount, // Negative = credit to customer
-                    currency: currency,
-                    description: `Prorated credit for unused Business Plan subscription time (${daysRemaining} days remaining)`,
-                    metadata: {
-                      userId: user.id,
-                      organizationId: user.organizationId,
-                      daysUsed: daysUsed.toString(),
-                      daysRemaining: daysRemaining.toString(),
-                      originalAmount: (priceAmount / 100).toFixed(2),
-                      refundAmount: (proratedAmount / 100).toFixed(2),
-                    },
-                  }
-                );
-                
-                console.log(`[Stripe Webhook] Issued prorated credit of $${(proratedAmount / 100).toFixed(2)} to customer ${customerId}`);
-                console.log(`[Stripe Webhook] Customer balance transaction ID: ${balanceTransaction.id}`);
-                
-                // Get updated customer balance for logging
-                try {
-                  const customer = await stripe.customers.retrieve(customerId);
-                  if ('balance' in customer) {
-                    const balanceUSD = (customer.balance / 100).toFixed(2);
-                    console.log(`[Stripe Webhook] Customer balance after credit: $${balanceUSD}`);
-                  }
-                } catch (balanceError) {
-                  console.error(`[Stripe Webhook] Failed to retrieve customer balance:`, balanceError);
-                  // Continue - this is just for logging
-                }
-              } else if (proratedAmount <= 0) {
-                console.log(`[Stripe Webhook] No prorated credit issued - amount is zero or negative (${proratedAmount})`);
-              } else if (!stripe) {
-                console.warn(`[Stripe Webhook] Cannot issue prorated credit - Stripe not configured`);
-              }
-            } catch (creditError) {
-              console.error(`[Stripe Webhook] Failed to issue prorated credit, continuing with termination:`, creditError);
-              // Continue with termination even if credit fails - don't block the cancellation
-            }
-            
-            // IMMEDIATE TERMINATION for all org members
             const org = await storage.getOrganization(user.organizationId);
             
             if (org) {
@@ -510,21 +530,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             } else {
               console.warn(`[Stripe Webhook] Organization ${user.organizationId} not found`);
             }
-          } else {
-            // Non-business plan cancellation (existing behavior)
-            console.log(`[Stripe Webhook] Processing individual subscription cancellation for user ${user.id}`);
-            
-            await storage.updateUser(user.id, {
-              subscriptionTier: 'free',
-              subscriptionStatus: 'cancelled',
-              subscriptionCancelledAt: new Date(),
-              stripeSubscriptionId: null,
-              currentPeriodStart: null,
-              currentPeriodEnd: null,
-            });
-            
-            console.log(`[Stripe Webhook] Individual subscription cancelled for user ${user.id}`);
           }
+
+          // ===== STANDARD CANCELLATION FOR ALL TIERS =====
+          console.log(`[Stripe Webhook] Processing standard cancellation for user ${user.id} (${tierInfo.displayName} plan)`);
+          
+          await storage.updateUser(user.id, {
+            subscriptionTier: 'free',
+            subscriptionStatus: 'cancelled',
+            subscriptionCancelledAt: new Date(),
+            stripeSubscriptionId: null,
+            currentPeriodStart: null,
+            currentPeriodEnd: null,
+          });
+          
+          console.log(`[Stripe Webhook] Subscription cancelled for user ${user.id}`);
           break;
         }
 

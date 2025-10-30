@@ -119,13 +119,14 @@ export default function Terms() {
                 <Scale className="w-6 h-6 text-primary" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold">3.5. Subscriptions and Billing</h3>
+                <h3 className="text-xl font-semibold">4. Subscriptions and Billing</h3>
                 <div className="space-y-3 text-muted-foreground leading-relaxed">
                   <p><strong className="text-foreground">Free Trial:</strong> New users receive a 7-day free trial of all Plus features. You can cancel anytime before the trial ends to avoid charges.</p>
                   <p><strong className="text-foreground">Auto-Renewal:</strong> Paid subscriptions automatically renew at the end of each billing period (monthly or annual) unless canceled. You will be charged using your saved payment method.</p>
                   <p><strong className="text-foreground">Pricing:</strong> Subscription fees are stated on our Pricing page. We reserve the right to change prices with 30 days notice to existing subscribers.</p>
-                  <p><strong className="text-foreground">Refund Policy:</strong> Subscriptions are non-refundable except where required by law. If you cancel, you retain access until the end of your current billing period.</p>
-                  <p><strong className="text-foreground">Cancellation:</strong> You can cancel your subscription anytime from Settings. Cancellation takes effect at the end of your current billing period.</p>
+                  <p><strong className="text-foreground">Prorated Rebate Disbursement:</strong> When you cancel your subscription, you will receive prorated credit to your Stripe customer balance for any unused subscription time. The credit amount is calculated as (unused days / total days) × subscription price. Credits can be applied to future purchases or disbursed upon request.</p>
+                  <p><strong className="text-foreground">Immediate Cancellation:</strong> Cancellations take effect immediately upon request. You will lose access to paid features instantly, and any prorated credit for unused time will be automatically issued to your account balance.</p>
+                  <p><strong className="text-foreground">Business Plan Cancellations:</strong> For Business Plan subscriptions, cancellation immediately terminates access for all organization members (admin and team members). The subscription owner receives prorated credit for the entire organization's unused subscription time.</p>
                   <p><strong className="text-foreground">Payment Processing:</strong> All payments are processed securely through Stripe. SaverFlow does not store your credit card information.</p>
                 </div>
               </div>
@@ -138,7 +139,7 @@ export default function Terms() {
                 <AlertTriangle className="w-6 h-6 text-primary" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold">4. Prohibited Activities</h3>
+                <h3 className="text-xl font-semibold">5. Prohibited Activities</h3>
                 <p className="text-muted-foreground leading-relaxed">You agree not to:</p>
                 <ul className="space-y-2 text-muted-foreground leading-relaxed list-disc list-inside">
                   <li>Use SaverFlow for any illegal purpose or in violation of any laws</li>
@@ -157,7 +158,7 @@ export default function Terms() {
                 <Copyright className="w-6 h-6 text-chart-2" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold">5. Intellectual Property</h3>
+                <h3 className="text-xl font-semibold">6. Intellectual Property</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   SaverFlow and its original content, features, and functionality are owned by SaverFlow and are protected by international copyright, trademark, and other intellectual property laws.
                 </p>
@@ -171,7 +172,7 @@ export default function Terms() {
                 <Scale className="w-6 h-6 text-chart-4" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold">6. Limitation of Liability</h3>
+                <h3 className="text-xl font-semibold">7. Limitation of Liability</h3>
                 <div className="space-y-3 text-muted-foreground leading-relaxed">
                   <p><strong className="text-foreground">No Warranties:</strong> SaverFlow is provided "as is" without warranties of any kind, express or implied, including merchantability or fitness for a particular purpose.</p>
                   <p><strong className="text-foreground">Financial Losses:</strong> We are not liable for any financial losses arising from your use of SaverFlow, including losses based on forecasts, AI suggestions, or savings goals.</p>
@@ -188,7 +189,7 @@ export default function Terms() {
                 <AlertTriangle className="w-6 h-6 text-chart-5" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold">7. Termination</h3>
+                <h3 className="text-xl font-semibold">8. Termination</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   We reserve the right to suspend or terminate your account at any time for violation of these terms. You may also delete your account at any time from your settings page.
                 </p>

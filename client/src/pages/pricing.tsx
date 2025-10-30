@@ -43,6 +43,7 @@ const plans = [
       "Weekly insights and balance trends",
       "SmartSave recommendations",
       "Priority support",
+      "Prorated credit on cancellation",
     ],
     cta: "Start Free Trial →",
     highlighted: true,
@@ -61,6 +62,7 @@ const plans = [
       "SmartSave recommendations",
       "Advanced insights",
       "Early access to new features",
+      "Prorated credit on cancellation",
     ],
     cta: "Start Free Trial →",
     highlighted: false,
@@ -81,6 +83,7 @@ const plans = [
       "Payout and invoice tracking",
       "Tax reserve automation",
       "Priority support",
+      "Prorated credit on cancellation",
     ],
     cta: "Start Free Trial →",
     highlighted: false,
@@ -263,6 +266,33 @@ export default function Pricing() {
             <ChevronRight className={`w-4 h-4 transition-transform ${showComparison ? "rotate-90" : ""}`} />
           </button>
         </div>
+      </section>
+
+      {/* Money-Back Guarantee Badge */}
+      <section className="pb-12 px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="max-w-3xl mx-auto"
+        >
+          <Card className="bg-gradient-to-r from-chart-2/10 to-primary/10 border-primary/30" data-testid="card-money-back-guarantee">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                  <Shield className="w-6 h-6 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-lg mb-1">100% Money-Back Guarantee</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Cancel anytime and receive prorated credit to your account for any unused subscription time. 
+                    No questions asked.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
       </section>
 
       {/* Pricing Cards */}
