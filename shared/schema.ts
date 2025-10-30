@@ -40,12 +40,50 @@ export const users = pgTable("users", {
   currentPeriodStart: timestamp("current_period_start"),
   currentPeriodEnd: timestamp("current_period_end"),
   subscriptionPrice: decimal("subscription_price", { precision: 10, scale: 2 }), // Monthly price in dollars
+  // Business plan fields
+  organizationId: varchar("organization_id"), // Links to organization for business plan users
   // AI Nudges System™ fields
   nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
   lastNudgeSent: timestamp("last_nudge_sent"),
   nudgeEngagementScore: integer("nudge_engagement_score").default(50).notNull(), // 0-100
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Organizations table for Business Plan
+export const organizations = pgTable("organizations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  // Owner is the admin who created and pays for the organization
+  ownerId: varchar("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  // Subscription details (billing happens at org level for business plan)
+  subscriptionTier: text("subscription_tier").notNull().default("business"), // business
+  subscriptionStatus: text("subscription_status").notNull().default("active"), // active, paused, cancelled
+  billingCycle: text("billing_cycle").notNull(), // monthly, yearly
+  // Stripe integration
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  subscriptionPrice: decimal("subscription_price", { precision: 10, scale: 2 }), // Monthly price
+  // Team limits
+  maxSeats: integer("max_seats").notNull().default(3), // 1 admin + 2 team members for business plan
+  usedSeats: integer("used_seats").notNull().default(1), // Start with 1 (the admin)
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Organization members table for Business Plan
+export const organizationMembers = pgTable("organization_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // admin, member
+  invitedByUserId: varchar("invited_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  invitedAt: timestamp("invited_at").defaultNow().notNull(),
+  joinedAt: timestamp("joined_at"),
+  status: text("status").notNull().default("active"), // active, invited, removed
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // Bank accounts table (mocked for MVP)
@@ -675,3 +713,21 @@ export type InsertUserSavingsChallenge = z.infer<typeof insertUserSavingsChallen
 
 export type SavingsMilestone = typeof savingsMilestones.$inferSelect;
 export type InsertSavingsMilestone = z.infer<typeof insertSavingsMilestoneSchema>;
+
+// Organization schemas
+export const insertOrganizationSchema = createInsertSchema(organizations).omit({
+  id: true,
+  usedSeats: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type Organization = typeof organizations.$inferSelect;
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+
+// Organization member schemas
+export const insertOrganizationMemberSchema = createInsertSchema(organizationMembers).omit({
+  id: true,
+  createdAt: true,
+});
+export type OrganizationMember = typeof organizationMembers.$inferSelect;
+export type InsertOrganizationMember = z.infer<typeof insertOrganizationMemberSchema>;

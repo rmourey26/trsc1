@@ -20,6 +20,8 @@ import {
   savingsChallenges,
   userSavingsChallenges,
   savingsMilestones,
+  organizations,
+  organizationMembers,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -59,6 +61,10 @@ import {
   type InsertUserSavingsChallenge,
   type SavingsMilestone,
   type InsertSavingsMilestone,
+  type Organization,
+  type InsertOrganization,
+  type OrganizationMember,
+  type InsertOrganizationMember,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -169,6 +175,21 @@ export interface IStorage {
   getUserMilestones(userId: string): Promise<SavingsMilestone[]>;
   createMilestone(milestone: InsertSavingsMilestone): Promise<SavingsMilestone>;
   updateMilestone(id: string, updates: Partial<SavingsMilestone>): Promise<SavingsMilestone | undefined>;
+
+  // Organization operations (Business Plan)
+  getOrganization(id: string): Promise<Organization | undefined>;
+  getOrganizationByOwnerId(ownerId: string): Promise<Organization | undefined>;
+  createOrganization(org: InsertOrganization): Promise<Organization>;
+  updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined>;
+  deleteOrganization(id: string): Promise<void>;
+  
+  // Organization member operations
+  getOrganizationMembers(organizationId: string): Promise<OrganizationMember[]>;
+  getOrganizationMember(id: string): Promise<OrganizationMember | undefined>;
+  getOrganizationMemberByUserId(organizationId: string, userId: string): Promise<OrganizationMember | undefined>;
+  createOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember>;
+  updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined>;
+  removeOrganizationMember(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -913,6 +934,89 @@ export class DatabaseStorage implements IStorage {
       .where(eq(savingsMilestones.id, id))
       .returning();
     return updated || undefined;
+  }
+
+  // Organization operations (Business Plan)
+  async getOrganization(id: string): Promise<Organization | undefined> {
+    const [org] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, id));
+    return org || undefined;
+  }
+
+  async getOrganizationByOwnerId(ownerId: string): Promise<Organization | undefined> {
+    const [org] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.ownerId, ownerId));
+    return org || undefined;
+  }
+
+  async createOrganization(insertOrg: InsertOrganization): Promise<Organization> {
+    const [org] = await db.insert(organizations).values(insertOrg).returning();
+    return org;
+  }
+
+  async updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined> {
+    const [org] = await db
+      .update(organizations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(organizations.id, id))
+      .returning();
+    return org || undefined;
+  }
+
+  async deleteOrganization(id: string): Promise<void> {
+    await db.delete(organizations).where(eq(organizations.id, id));
+  }
+
+  // Organization member operations
+  async getOrganizationMembers(organizationId: string): Promise<OrganizationMember[]> {
+    return await db
+      .select()
+      .from(organizationMembers)
+      .where(eq(organizationMembers.organizationId, organizationId))
+      .orderBy(desc(organizationMembers.createdAt));
+  }
+
+  async getOrganizationMember(id: string): Promise<OrganizationMember | undefined> {
+    const [member] = await db
+      .select()
+      .from(organizationMembers)
+      .where(eq(organizationMembers.id, id));
+    return member || undefined;
+  }
+
+  async getOrganizationMemberByUserId(organizationId: string, userId: string): Promise<OrganizationMember | undefined> {
+    const [member] = await db
+      .select()
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.organizationId, organizationId),
+          eq(organizationMembers.userId, userId)
+        )
+      );
+    return member || undefined;
+  }
+
+  async createOrganizationMember(insertMember: InsertOrganizationMember): Promise<OrganizationMember> {
+    const [member] = await db.insert(organizationMembers).values(insertMember).returning();
+    return member;
+  }
+
+  async updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined> {
+    const [member] = await db
+      .update(organizationMembers)
+      .set(updates)
+      .where(eq(organizationMembers.id, id))
+      .returning();
+    return member || undefined;
+  }
+
+  async removeOrganizationMember(id: string): Promise<void> {
+    await db.delete(organizationMembers).where(eq(organizationMembers.id, id));
   }
 }
 
