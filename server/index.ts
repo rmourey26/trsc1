@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { logRedactionMiddleware } from "./log-redaction";
 import rateLimit from "express-rate-limit";
 import { initializeSentry } from "./sentry";
+import { initializeScheduler } from "./scheduler";
 
 initializeSentry();
 
@@ -96,5 +97,8 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Initialize automation scheduler after server is running
+    initializeScheduler();
   });
 })();
