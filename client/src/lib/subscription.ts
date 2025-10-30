@@ -130,8 +130,8 @@ export function hasActivePremiumAccess(user: {
   subscriptionTier: string;
   trialEndsAt: string | null;
 }): boolean {
-  // Cancelled subscriptions have no access (immediate shutoff for prorated refunds)
-  if (user.subscriptionStatus === "cancelled") {
+  // Cancelled or trial-ended subscriptions have no access (immediate shutoff for prorated refunds)
+  if (user.subscriptionStatus === "cancelled" || user.subscriptionStatus === "trial_ended") {
     return false;
   }
 
@@ -168,7 +168,7 @@ export function getSubscriptionMessage(user: {
   subscriptionTier: string;
   trialEndsAt: string | null;
 }): string | null {
-  if (user.subscriptionStatus === "cancelled") {
+  if (user.subscriptionStatus === "cancelled" || user.subscriptionStatus === "trial_ended") {
     return "Your subscription has been cancelled. Subscribe to continue using SaverFlow.";
   }
 

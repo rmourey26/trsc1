@@ -13,23 +13,6 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const plans = [
   {
-    id: "free",
-    name: "Free",
-    tagline: "Try it out",
-    price: "$0",
-    period: "/month",
-    description: "Perfect for getting started",
-    features: [
-      "1 bank connection",
-      "30-day forecast",
-      "Basic insights",
-      "Manual transaction entry",
-      "Email support",
-    ],
-    cta: "Start Free →",
-    highlighted: false,
-  },
-  {
     id: "essential",
     name: "Essential",
     tagline: "Clarity for everyday earners",
@@ -116,11 +99,6 @@ export default function Pricing() {
   const handleSelectPlan = (planId: string) => {
     if (!user) {
       window.location.href = "/api/login";
-      return;
-    }
-
-    if (planId === "free") {
-      navigate("/dashboard");
       return;
     }
 
@@ -419,21 +397,18 @@ export default function Pricing() {
                       <tbody className="divide-y">
                         <tr>
                           <td className="py-3 text-muted-foreground">Bank Connections</td>
-                          <td className="py-3 text-center">1</td>
                           <td className="py-3 text-center">Unlimited</td>
                           <td className="py-3 text-center">Unlimited</td>
                           <td className="py-3 text-center">Unlimited</td>
                         </tr>
                         <tr>
                           <td className="py-3 text-muted-foreground">Forecast Period</td>
-                          <td className="py-3 text-center">30 days</td>
                           <td className="py-3 text-center">90 days</td>
                           <td className="py-3 text-center">90 days</td>
                           <td className="py-3 text-center">90 days</td>
                         </tr>
                         <tr>
                           <td className="py-3 text-muted-foreground">AI Suggestions</td>
-                          <td className="py-3 text-center">-</td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
@@ -441,13 +416,11 @@ export default function Pricing() {
                         <tr>
                           <td className="py-3 text-muted-foreground">What-If Scenarios</td>
                           <td className="py-3 text-center">-</td>
-                          <td className="py-3 text-center">-</td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
                         </tr>
                         <tr>
                           <td className="py-3 text-muted-foreground">Invoice & Tax Tracking</td>
-                          <td className="py-3 text-center">-</td>
                           <td className="py-3 text-center">-</td>
                           <td className="py-3 text-center">-</td>
                           <td className="py-3 text-center"><Check className="w-4 h-4 text-primary mx-auto" /></td>
@@ -497,8 +470,8 @@ export default function Pricing() {
             <Card className="p-6 space-y-3 gap-1">
               <h3 className="text-lg font-semibold">What happens after my free trial ends?</h3>
               <p className="text-muted-foreground">
-                You can choose to continue with a paid plan or your account will revert to the Free tier. 
-                You'll still have access to basic features with 1 bank connection and 30-day forecasts.
+                You can choose to continue with a paid plan. If you don't select a plan, you'll lose access to SaverFlow features. 
+                Your data is safely stored for 30 days, so you can reactivate anytime by selecting a plan.
               </p>
             </Card>
 
@@ -514,24 +487,26 @@ export default function Pricing() {
               <h3 className="text-lg font-semibold">How do yearly plans work?</h3>
               <p className="text-muted-foreground">
                 Yearly plans give you 2 months free compared to monthly billing (save 17%). You'll be charged once per year
-                and can cancel anytime from Settings. You'll retain access until the end of your billing period.
+                and can cancel anytime from Settings. When you cancel, access terminates immediately and you receive prorated credit 
+                to your Stripe customer balance for any unused time.
               </p>
             </Card>
 
             <Card className="p-6 space-y-3 gap-1">
               <h3 className="text-lg font-semibold">What is your refund policy?</h3>
               <p className="text-muted-foreground">
-                Subscriptions are non-refundable except where required by law. If you cancel, you'll retain access
-                until the end of your current billing period (month or year). Your trial is completely free—no
-                credit card required—so you can try SaverFlow risk-free before subscribing.
+                When you cancel, you receive prorated credit to your Stripe customer balance for any unused subscription time. 
+                The credit is calculated as (unused days ÷ total days) × subscription price and automatically applies to future purchases. 
+                Your 7-day trial is completely free—no credit card required—so you can try SaverFlow risk-free before subscribing.
               </p>
             </Card>
 
             <Card className="p-6 space-y-3 gap-1">
               <h3 className="text-lg font-semibold">How do I cancel my subscription?</h3>
               <p className="text-muted-foreground">
-                You can cancel anytime from Settings → Subscription. Cancellation takes effect at the end of your
-                current billing period, so you'll keep access until then. No surprise charges.
+                You can cancel anytime from Settings → Billing. Cancellation takes effect immediately—you'll lose access 
+                right away, but you'll receive prorated credit to your Stripe customer balance for any unused time. 
+                No surprise charges, and you can reactivate anytime.
               </p>
             </Card>
 

@@ -224,9 +224,10 @@ async function teardownBusinessOrganization(
         if (memberUser) {
           await storage.updateUser(memberUser.id, {
             organizationId: null,
-            subscriptionTier: 'free',
+            subscriptionTier: 'free_trial',
+            subscriptionStatus: 'trial_ended',
           });
-          console.log(`[Teardown Org] Cleared organizationId and set tier to 'free' for member ${memberUser.id} (${memberUser.email})`);
+          console.log(`[Teardown Org] Cleared organizationId and set tier to 'free_trial' (trial ended) for member ${memberUser.id} (${memberUser.email})`);
         }
       } catch (error) {
         console.error(`[Teardown Org] Failed to update member ${member.userId}:`, error);
@@ -491,9 +492,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   const memberUser = await storage.getUser(member.userId);
                   if (memberUser) {
                     await storage.updateUser(memberUser.id, {
-                      subscriptionTier: 'free',
+                      subscriptionTier: 'free_trial',
                       organizationId: null,
-                      subscriptionStatus: 'cancelled',
+                      subscriptionStatus: 'trial_ended',
                       subscriptionCancelledAt: new Date(),
                       stripeSubscriptionId: null,
                       currentPeriodStart: null,
@@ -536,8 +537,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`[Stripe Webhook] Processing standard cancellation for user ${user.id} (${tierInfo.displayName} plan)`);
           
           await storage.updateUser(user.id, {
-            subscriptionTier: 'free',
-            subscriptionStatus: 'cancelled',
+            subscriptionTier: 'free_trial',
+            subscriptionStatus: 'trial_ended',
             subscriptionCancelledAt: new Date(),
             stripeSubscriptionId: null,
             currentPeriodStart: null,
@@ -904,9 +905,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`[Subscribe] User ${userId} subscribing to ${tier} (${billingCycle || 'monthly'})`);
 
-      // Validate tier
-      if (!tier || !["free", "plus", "pro", "business"].includes(tier)) {
-        return res.status(400).json({ error: "Valid subscription tier required (free, plus, pro, business)" });
+      // Validate tier  
+      if (!tier || !["plus", "pro", "business"].includes(tier)) {
+        return res.status(400).json({ error: "Valid subscription tier required (plus, pro, business)" });
       }
 
       const cycle = billingCycle || "monthly";
@@ -932,8 +933,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[Subscribe] Current tier: ${currentTier}, New tier: ${tier}`);
       console.log(`[Subscribe] Upgrading to business: ${isUpgradingToBusiness}, Downgrading from business: ${isDowngradingFromBusiness}`);
 
-      // Check if Stripe is configured (required for paid tiers)
-      if (tier !== "free" && !stripe) {
+      // Check if Stripe is configured (required for all paid tiers)
+      if (!stripe) {
         console.error('[Subscribe] Stripe not configured');
         return res.status(503).json({ error: 'Stripe integration not configured. Please contact support.' });
       }
@@ -941,8 +942,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let stripeSubscription: Stripe.Subscription | null = null;
       let stripeCustomer: Stripe.Customer | null = null;
 
-      // Handle Stripe subscription for paid tiers
-      if (tier !== "free" && stripe) {
+      // Handle Stripe subscription for all tiers (no free tier)
+      if (stripe) {
         try {
           // Get or create Stripe customer
           if (user.stripeCustomerId) {
@@ -1063,10 +1064,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const userUpdates: any = {
         subscriptionTier: tier,
-        subscriptionStatus: tier === "free" ? "cancelled" : "active",
-        billingCycle: tier === "free" ? null : cycle,
-        subscriptionStartedAt: tier === "free" ? null : (user.subscriptionStartedAt || now),
-        subscriptionCancelledAt: tier === "free" ? now : null,
+        subscriptionStatus: "active",
+        billingCycle: cycle,
+        subscriptionStartedAt: user.subscriptionStartedAt || now,
+        subscriptionCancelledAt: null,
         subscriptionPausedAt: null,
       };
 
@@ -1080,12 +1081,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (priceAmount) {
           userUpdates.subscriptionPrice = (priceAmount / 100).toString();
         }
-      } else if (tier === "free") {
-        // Clear Stripe data for free tier
-        userUpdates.stripeSubscriptionId = null;
-        userUpdates.currentPeriodStart = null;
-        userUpdates.currentPeriodEnd = null;
-        userUpdates.subscriptionPrice = null;
       }
 
       // If downgrading from business, ensure organizationId is cleared

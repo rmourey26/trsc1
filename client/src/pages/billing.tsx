@@ -127,7 +127,7 @@ export default function Billing() {
       const refundInfo = data.refund;
       const description = refundInfo && refundInfo.amount > 0
         ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days has been issued to your Stripe customer balance and will be automatically applied to future purchases.`
-        : "Your subscription has been cancelled. You've been moved to the 7-day free trial.";
+        : "Your subscription has been cancelled. Your access has ended immediately. You can subscribe anytime to regain access.";
       
       toast({
         title: "Subscription cancelled",
@@ -174,6 +174,7 @@ export default function Billing() {
       active: { variant: "default", label: "Active" },
       paused: { variant: "secondary", label: "Paused" },
       cancelled: { variant: "destructive", label: "Cancelled" },
+      trial_ended: { variant: "destructive", label: "Trial Ended" },
     };
     const config = variants[status] || variants.active;
     return <Badge variant={config.variant} data-testid={`badge-status-${status}`}>{config.label}</Badge>;
@@ -306,7 +307,7 @@ export default function Billing() {
                 </Button>
               )}
 
-              {user?.subscriptionTier !== "free_trial" && user?.subscriptionStatus !== "cancelled" && (
+              {user?.subscriptionTier !== "free_trial" && user?.subscriptionStatus !== "cancelled" && user?.subscriptionStatus !== "trial_ended" && (
                 <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" data-testid="button-cancel-subscription-trigger">
@@ -337,12 +338,12 @@ export default function Billing() {
                               </p>
                             </div>
                             <p className="text-sm">
-                              After cancellation, you'll be moved to the 7-day free trial. You can resubscribe anytime.
+                              After cancellation, your access will end immediately. You can resubscribe anytime.
                             </p>
                           </div>
                         ) : (
                           <div className="space-y-2 pt-2">
-                            <p>Your subscription will be cancelled immediately and you'll be moved to the 7-day free trial.</p>
+                            <p>Your subscription will be cancelled immediately and your access will end. You can resubscribe anytime.</p>
                             {previewData?.message && (
                               <p className="text-sm text-muted-foreground">{previewData.message}</p>
                             )}
