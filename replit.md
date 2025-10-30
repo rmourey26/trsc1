@@ -34,6 +34,17 @@ All page headers and footer follow a consistent design pattern: Logo Size "lg", 
 ### Technical Implementations
 The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn UI, Recharts for data visualization, Framer Motion for animations, TanStack Query for state management, and React Hook Form with Zod for form validation. The backend is built with Node.js and Express.js, using PostgreSQL via Neon, Drizzle ORM, bcrypt for password hashing, and OpenAI API for AI functionalities. Authentication uses Replit OIDC with session-based protected routes. The authentication flow automatically routes new users to `/onboarding` and returning users to `/dashboard`. Deep-linking is supported via `req.session.returnTo`.
 
+**Business Plan System (October 2025):**
+- **Team Management**: Organizations support up to 3 seats with admin/member role-based permissions
+- **Organization Analytics**: Aggregated financial metrics across all team members (transactions, spending, income, savings, FlowScore)
+- **Subscription Tiers**: $29.99/month or $306/year (15% annual discount)
+- **Immediate Cancellation with Prorated Rebates**: When Business Plan is cancelled, all members lose access immediately AND receive prorated credits to Stripe customer balance based on unused subscription time
+- **Rebate Calculation**: `(unusedTime / totalPeriod) * subscriptionPrice` issued as negative customer balance transaction
+- **Member Lifecycle**: Invite via email → Accept invitation → Active member → Remove/Downgrade terminates access
+- **Security**: Cross-organization validation on all routes, atomic seat management prevents race conditions
+- **Atomic Operations**: Subscription upgrades/downgrades with comprehensive rollback on failures
+- **Implementation**: Organizations and organizationMembers tables, 7 API endpoints, 3 middleware functions, Team UI at `/dashboard/team`
+
 **Production Security (October 2025):**
 - **Encryption**: Banking access tokens encrypted at rest using AES-256-GCM (server/encryption.ts)
 - **Log Redaction**: Sensitive data (tokens, PII) automatically redacted from logs (server/log-redaction.ts)
@@ -83,7 +94,8 @@ Core features include:
 - **Spending Habits™**: Challenge-based approach to building healthier spending patterns with gamification.
 - **Savings Challenges**: Comprehensive opt-in challenge system with 6 types, hot streak tracking, multiplier rewards, and integration with gamification.
 - **Predictive Analytics**: AI-powered payday prediction, shortage alerts, spending pattern analysis, category forecasting, and personalized insights dashboard.
-- **Prorated Subscription Credits**: Automated prorated credit system for subscription cancellations using Stripe customer balance transactions.
+- **Business Plan ($29.99/month, $306/year)**: Team management system supporting up to 3 seats (1 admin + 2 members) with organization-level analytics, role-based access control, and immediate cancellation termination across all members.
+- **Prorated Rebate Disbursements**: Automated prorated credit system for subscription cancellations using Stripe customer balance transactions (not refunds). Credits are issued to customer balance based on unused time and can be applied to future purchases or disbursed.
 - **Open Banking Integration System™**: Provider-agnostic banking integration architecture supporting multiple providers (Plaid, Tink, Finicity, Yodlee) using Adapter Pattern, with a functional mock provider.
 - **Onboarding**: Streamlined user setup including account creation, sample data, and initial AI suggestions.
 - **Security**: Account management for connections and data deletion.
