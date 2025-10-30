@@ -1,9 +1,14 @@
 /**
  * Level Progression System
  * 
- * Defines level thresholds and calculates user level based on total points earned.
+ * Calculates user level based on total points earned.
  * Points have NO monetary value - they are purely for gamification and engagement.
+ * 
+ * Level definitions are imported from shared/level-constants.ts to ensure
+ * consistency between frontend and backend.
  */
+
+import { LEVEL_THRESHOLDS, MAX_LEVEL, getLevelName, getLevelDescription } from "@shared/level-constants";
 
 export interface LevelInfo {
   level: number;
@@ -13,31 +18,6 @@ export interface LevelInfo {
   title: string;
   description: string;
 }
-
-/**
- * Level thresholds - exponential growth to keep progression engaging
- * 
- * Early levels: Easy to achieve, encourage new users
- * Mid levels: Moderate challenge, reward consistency
- * High levels: Significant achievement, for dedicated users
- */
-export const LEVEL_THRESHOLDS = [
-  { level: 1, points: 0, title: "Beginner", description: "Just getting started" },
-  { level: 2, points: 100, title: "Learner", description: "Taking the first steps" },
-  { level: 3, points: 250, title: "Explorer", description: "Discovering new habits" },
-  { level: 4, points: 500, title: "Practitioner", description: "Building consistency" },
-  { level: 5, points: 1000, title: "Strategist", description: "Planning ahead" },
-  { level: 6, points: 1750, title: "Optimizer", description: "Fine-tuning finances" },
-  { level: 7, points: 2750, title: "Expert", description: "Mastering the flow" },
-  { level: 8, points: 4000, title: "Specialist", description: "Advanced techniques" },
-  { level: 9, points: 6000, title: "Master", description: "Peak performance" },
-  { level: 10, points: 8500, title: "Guru", description: "Financial wisdom achieved" },
-  { level: 11, points: 11500, title: "Sage", description: "Leading by example" },
-  { level: 12, points: 15000, title: "Champion", description: "Unstoppable momentum" },
-  { level: 13, points: 19000, title: "Legend", description: "Inspiring others" },
-  { level: 14, points: 24000, title: "Titan", description: "Exceptional dedication" },
-  { level: 15, points: 30000, title: "Grandmaster", description: "Ultimate achievement" },
-];
 
 /**
  * Calculate user level and progression info based on total points

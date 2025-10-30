@@ -7,7 +7,7 @@ SaverFlow is a financial flow management application designed to provide users w
 **Brand Positioning**: "Where wellness meets wealth" - emphasizing SaverFlow as a financial calm companion, not another budgeting app.
 **Core Value Proposition**: SaverFlow predicts your next 90 days of money so you can relax and spend with confidence.
 
-Key capabilities include secure authentication, mock bank account management, transaction tracking, cash flow forecasting with confidence scoring, AI-driven saving suggestions, savings goal tracking, predictive analytics for payday and spending patterns, and a comprehensive gamification system to encourage positive financial behaviors. The application incorporates nine proprietary technologies: FlowIQ™ (AI forecasting), FlowScore™ (financial wellness scoring), SmartSave™ (AI saving suggestions), AutoCategorize+™ (AI transaction categorization), Scenario Builder 2.0™ (what-if simulations), CashPulse™ Sync (real-time account sync), MicroGoal™ Automation (automated micro-savings), AI Nudges System™ (personalized financial tips), and Spending Habits™ (challenge-based behavior change).
+Key capabilities include secure authentication, mock bank account management, transaction tracking, cash flow forecasting with confidence scoring, AI-driven saving suggestions, savings goal tracking, predictive analytics for payday and spending patterns, and a comprehensive gamification system with 10-level progression to encourage positive financial behaviors. The application incorporates nine proprietary technologies: FlowIQ™ (AI forecasting), FlowScore™ (financial wellness scoring), SmartSave™ (AI saving suggestions), AutoCategorize+™ (AI transaction categorization), Scenario Builder 2.0™ (what-if simulations), CashPulse™ Sync (real-time account sync), MicroGoal™ Automation (automated micro-savings), AI Nudges System™ (personalized financial tips), and Spending Habits™ (challenge-based behavior change).
 
 ## User Preferences
 
@@ -50,6 +50,16 @@ The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn 
 - **Storage**: Uses upsert operations to prevent duplicates when re-running analytics
 - **Minimum Data**: Requires at least 3 transactions for analytics, 2+ income transactions for payday prediction
 - **Implementation**: `server/background-analytics.ts` with integration in `/api/banking/sync` endpoint
+
+**Level Progression System (October 2025):**
+- **10-Level Gamification**: Exponential point-based progression from "Newbie" (Level 1) to "Flow Legend" (Level 10)
+- **Point Thresholds**: [0, 100, 250, 500, 1000, 2000, 3500, 5500, 8000, 12000] points with max at 20,000
+- **Automatic Calculation**: Centralized `awardPoints()` helper automatically updates both points and levels
+- **Level Names**: "Newbie" → "Money Aware" → "Budget Builder" → "Flow Finder" → "Savings Starter" → "Cash Flow Pro" → "Financial Guru" → "Money Master" → "Wealth Wizard" → "Flow Legend"
+- **Point Sources**: Daily check-ins (10), approving suggestions (50), completing challenges (10-1000+), achievements (100-1000)
+- **Important**: Points have NO monetary value - purely for gamification and engagement
+- **Shared Constants**: `shared/level-constants.ts` ensures frontend/backend consistency
+- **Implementation**: `server/utils/level-progression.ts` (backend), `client/src/components/gamification-stats.tsx` (frontend UI)
 
 Core features include:
 - **Cash Flow Forecasting (FlowIQ™)**: Behavioral AI-powered 30/60/90-day forecasts with tiered confidence scoring.

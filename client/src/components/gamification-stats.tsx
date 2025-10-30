@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Trophy, Zap, Star } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import type { UserStats } from "@shared/schema";
+import { LEVEL_THRESHOLDS, MAX_LEVEL, getLevelName, getPointsForLevel } from "@shared/level-constants";
 
 interface GamificationStatsProps {
   stats?: UserStats;
@@ -12,13 +13,19 @@ export function GamificationStats({ stats }: GamificationStatsProps) {
     return null;
   }
 
-  // Calculate level progress (every 1000 points = 1 level)
-  const pointsPerLevel = 1000;
   const currentLevel = stats.level;
   const totalPoints = stats.totalPointsEarned;
-  const pointsInCurrentLevel = totalPoints % pointsPerLevel;
-  const pointsToNextLevel = pointsPerLevel - pointsInCurrentLevel;
-  const progress = (pointsInCurrentLevel / pointsPerLevel) * 100;
+  const levelName = getLevelName(currentLevel);
+  
+  // Calculate progress to next level
+  const currentThreshold = getPointsForLevel(currentLevel);
+  const nextThreshold = currentLevel >= MAX_LEVEL ? currentThreshold : getPointsForLevel(currentLevel + 1);
+  const pointsInCurrentLevel = totalPoints - currentThreshold;
+  const pointsNeededForNextLevel = nextThreshold - currentThreshold;
+  const pointsToNextLevel = nextThreshold - totalPoints;
+  const progress = pointsNeededForNextLevel > 0 
+    ? (pointsInCurrentLevel / pointsNeededForNextLevel) * 100 
+    : 100;
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
@@ -26,25 +33,29 @@ export function GamificationStats({ stats }: GamificationStatsProps) {
       <Card className="bg-gradient-to-br from-primary/10 to-chart-2/10 border-primary/20 hover-elevate transition-all" data-testid="card-level">
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                <Trophy className="w-5 h-5 text-primary" />
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+                <Trophy className="w-6 h-6 text-primary" />
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Level</div>
-                <div className="text-2xl font-bold" data-testid="text-level">{currentLevel}</div>
+                <div className="text-xs text-muted-foreground">Level {currentLevel}</div>
+                <div className="text-xl font-bold" data-testid="text-level-name">{levelName}</div>
               </div>
-            </div>
-            <div className="text-right">
-              <div className="text-xs text-muted-foreground">Next Level</div>
-              <div className="text-sm font-semibold text-primary">{pointsToNextLevel} pts</div>
             </div>
           </div>
           <div className="space-y-2">
+            <div className="flex justify-between items-center mb-1">
+              <div className="text-xs text-muted-foreground">
+                {currentLevel >= MAX_LEVEL ? "Max Level!" : `Next: ${getLevelName(currentLevel + 1)}`}
+              </div>
+              <div className="text-xs font-semibold text-primary">
+                {currentLevel >= MAX_LEVEL ? "Complete" : `${pointsToNextLevel} pts`}
+              </div>
+            </div>
             <Progress value={progress} className="h-2" />
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>{pointsInCurrentLevel} pts</span>
-              <span>{pointsPerLevel} pts</span>
+              <span>{pointsInCurrentLevel.toLocaleString()} pts</span>
+              <span>{pointsNeededForNextLevel.toLocaleString()} pts</span>
             </div>
           </div>
         </CardContent>
@@ -68,7 +79,7 @@ export function GamificationStats({ stats }: GamificationStatsProps) {
             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-chart-4 to-chart-2 transition-all"
-                style={{ width: `${Math.min(100, (totalPoints / (currentLevel * pointsPerLevel + pointsPerLevel)) * 100)}%` }}
+                style={{ width: `${Math.min(100, (totalPoints / nextThreshold) * 100)}%` }}
               />
             </div>
           </div>
