@@ -27,6 +27,16 @@ const nudgeStatusUpdateSchema = z.object({
 const transactionReviewSchema = z.object({
   reviewStatus: z.enum(["pending", "approved", "rejected"]),
 });
+
+// Organization validation schemas
+const organizationCreateSchema = z.object({
+  name: z.string().min(1, "Organization name is required"),
+  billingCycle: z.enum(["monthly", "yearly"]),
+});
+
+const inviteMemberSchema = z.object({
+  email: z.string().email("Valid email is required"),
+});
 import { ZodError } from "zod";
 import OpenAI from "openai";
 import { calculateFlowScore } from "./utils/flowscore";
@@ -479,6 +489,250 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Upgrade subscription error:", error);
       res.status(500).json({ error: "Failed to upgrade subscription" });
+    }
+  });
+
+  // ===== ORGANIZATION ROUTES (BUSINESS PLAN) =====
+
+  // 1. POST /api/organizations - Create new organization (business plan signup)
+  app.post("/api/organizations", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = organizationCreateSchema.parse(req.body);
+
+      // Check if user already belongs to an organization
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      if (user.organizationId) {
+        return res.status(400).json({ error: "User already belongs to an organization" });
+      }
+
+      // Create organization with current user as owner
+      const organization = await storage.createOrganization({
+        name: validatedData.name,
+        ownerId: userId,
+        subscriptionTier: "business",
+        subscriptionStatus: "active",
+        billingCycle: validatedData.billingCycle,
+        maxSeats: 3, // 1 admin + 2 team members for business plan
+        // usedSeats defaults to 1 in the schema
+      });
+
+      // Update user's organizationId and subscriptionTier
+      await storage.updateUser(userId, {
+        organizationId: organization.id,
+        subscriptionTier: "business",
+      });
+
+      // Create organizationMember record with role='admin' for the owner
+      await storage.createOrganizationMember({
+        organizationId: organization.id,
+        userId: userId,
+        role: "admin",
+        status: "active",
+        joinedAt: new Date(),
+      });
+
+      res.json(organization);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create organization error:", error);
+      res.status(500).json({ error: "Failed to create organization" });
+    }
+  });
+
+  // 2. GET /api/organizations/me - Get current user's organization
+  app.get("/api/organizations/me", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      if (!user.organizationId) {
+        return res.status(404).json({ error: "User does not belong to an organization" });
+      }
+
+      const organization = await storage.getOrganization(user.organizationId);
+      if (!organization) {
+        return res.status(404).json({ error: "Organization not found" });
+      }
+
+      res.json(organization);
+    } catch (error) {
+      console.error("Get organization error:", error);
+      res.status(500).json({ error: "Failed to fetch organization" });
+    }
+  });
+
+  // 3. POST /api/organizations/:id/members/invite - Invite team member (admin only)
+  app.post("/api/organizations/:id/members/invite", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id: organizationId } = req.params;
+      const validatedData = inviteMemberSchema.parse(req.body);
+
+      // Check if organization exists
+      const organization = await storage.getOrganization(organizationId);
+      if (!organization) {
+        return res.status(404).json({ error: "Organization not found" });
+      }
+
+      // Check if user is admin of the organization
+      const currentUserMember = await storage.getOrganizationMemberByUserId(organizationId, userId);
+      if (!currentUserMember || currentUserMember.role !== "admin") {
+        return res.status(403).json({ error: "Only admins can invite team members" });
+      }
+
+      // Check if organization has available seats
+      if (organization.usedSeats >= organization.maxSeats) {
+        return res.status(400).json({ error: "No available seats. Maximum team size reached." });
+      }
+
+      // Check if user with this email already exists
+      let invitedUser = await storage.getUserByEmail(validatedData.email);
+      
+      // Create user if doesn't exist
+      if (!invitedUser) {
+        invitedUser = await storage.createUser({
+          email: validatedData.email,
+          subscriptionTier: "business",
+          subscriptionStatus: "active",
+        });
+      } else {
+        // Check if user is already a member
+        const existingMember = await storage.getOrganizationMemberByUserId(organizationId, invitedUser.id);
+        if (existingMember) {
+          return res.status(400).json({ error: "User is already a member of this organization" });
+        }
+      }
+
+      // Create organizationMember with status='invited'
+      const member = await storage.createOrganizationMember({
+        organizationId,
+        userId: invitedUser.id,
+        role: "member",
+        status: "invited",
+        invitedByUserId: userId,
+      });
+
+      // Increment organization.usedSeats
+      await storage.updateOrganization(organizationId, {
+        usedSeats: organization.usedSeats + 1,
+      });
+
+      // Update invited user's organizationId
+      await storage.updateUser(invitedUser.id, {
+        organizationId,
+      });
+
+      res.json(member);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Invite member error:", error);
+      res.status(500).json({ error: "Failed to invite team member" });
+    }
+  });
+
+  // 4. DELETE /api/organizations/:id/members/:memberId - Remove team member (admin only)
+  app.delete("/api/organizations/:id/members/:memberId", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id: organizationId, memberId } = req.params;
+
+      // Check if organization exists
+      const organization = await storage.getOrganization(organizationId);
+      if (!organization) {
+        return res.status(404).json({ error: "Organization not found" });
+      }
+
+      // Check if user is admin of the organization
+      const currentUserMember = await storage.getOrganizationMemberByUserId(organizationId, userId);
+      if (!currentUserMember || currentUserMember.role !== "admin") {
+        return res.status(403).json({ error: "Only admins can remove team members" });
+      }
+
+      // Get the member to be removed
+      const memberToRemove = await storage.getOrganizationMember(memberId);
+      if (!memberToRemove || memberToRemove.organizationId !== organizationId) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+
+      // Check member is not the owner
+      if (memberToRemove.userId === organization.ownerId) {
+        return res.status(400).json({ error: "Cannot remove the organization owner" });
+      }
+
+      // Delete organizationMember
+      await storage.removeOrganizationMember(memberId);
+
+      // Decrement organization.usedSeats
+      await storage.updateOrganization(organizationId, {
+        usedSeats: Math.max(1, organization.usedSeats - 1), // Ensure at least 1 seat used
+      });
+
+      // Update removed user's organizationId to null
+      await storage.updateUser(memberToRemove.userId, {
+        organizationId: null,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Remove member error:", error);
+      res.status(500).json({ error: "Failed to remove team member" });
+    }
+  });
+
+  // 5. GET /api/organizations/:id/members - List all organization members
+  app.get("/api/organizations/:id/members", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id: organizationId } = req.params;
+
+      // Check if organization exists
+      const organization = await storage.getOrganization(organizationId);
+      if (!organization) {
+        return res.status(404).json({ error: "Organization not found" });
+      }
+
+      // Check if user is a member of the organization
+      const currentUserMember = await storage.getOrganizationMemberByUserId(organizationId, userId);
+      if (!currentUserMember) {
+        return res.status(403).json({ error: "You are not a member of this organization" });
+      }
+
+      // Get all organization members
+      const members = await storage.getOrganizationMembers(organizationId);
+
+      // Fetch user details for each member
+      const membersWithUserDetails = await Promise.all(
+        members.map(async (member) => {
+          const user = await storage.getUser(member.userId);
+          return {
+            ...member,
+            user: user ? {
+              id: user.id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName,
+            } : null,
+          };
+        })
+      );
+
+      res.json(membersWithUserDetails);
+    } catch (error) {
+      console.error("Get members error:", error);
+      res.status(500).json({ error: "Failed to fetch organization members" });
     }
   });
 
