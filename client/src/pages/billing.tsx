@@ -126,7 +126,7 @@ export default function Billing() {
       
       const refundInfo = data.refund;
       const description = refundInfo && refundInfo.amount > 0
-        ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days will be disbursed to your original payment method within 5-10 business days.`
+        ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days has been issued to your Stripe customer balance and will be automatically applied to future purchases.`
         : "Your subscription has been cancelled. You've been moved to the 7-day free trial.";
       
       toast({
@@ -333,7 +333,7 @@ export default function Billing() {
                                 You've used {previewData.daysUsed} of {previewData.daysInPeriod} days in your current billing period. You'll receive a {previewData.refundPercentage}% credit for the {previewData.daysRemaining} unused days.
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Credit will be disbursed to your original payment method within 5-10 business days.
+                                Credit will be issued to your Stripe customer balance and automatically applied to future purchases.
                               </p>
                             </div>
                             <p className="text-sm">
