@@ -51,6 +51,16 @@ The frontend uses React with Vite, Wouter for routing, Tailwind CSS with Shadcn 
 - **Minimum Data**: Requires at least 3 transactions for analytics, 2+ income transactions for payday prediction
 - **Implementation**: `server/background-analytics.ts` with integration in `/api/banking/sync` endpoint
 
+**Automation Scheduler System (October 2025):**
+- **Periodic Job Runner**: Checks every 5 minutes for automated tasks using setInterval
+- **MicroGoal Automation**: Automatically detects and executes MicroGoal triggers (balance thresholds, transaction patterns), awards 25 points per execution
+- **Nudge Delivery**: Delivers pending nudges when sendAt time is reached, persists sentAt timestamp
+- **Shortage Alerts**: Monitors active shortage alerts and creates high-priority nudges for upcoming shortfalls (within 3 days)
+- **In-App Notifications**: Notification bell component in dashboard header displays real-time alerts with priority-based styling
+- **Graceful Error Handling**: Per-user error isolation prevents one user's failure from affecting others
+- **Environment Control**: Can be disabled via AUTOMATION_JOBS_ENABLED=false flag
+- **Implementation**: `server/scheduler.ts` initialized in `server/index.ts`, UI in `client/src/components/notification-bell.tsx`
+
 **Level Progression System (October 2025):**
 - **10-Level Gamification**: Exponential point-based progression from "Newbie" (Level 1) to "Flow Legend" (Level 10)
 - **Point Thresholds**: [0, 100, 250, 500, 1000, 2000, 3500, 5500, 8000, 12000] points with max at 20,000
