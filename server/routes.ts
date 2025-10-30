@@ -2718,6 +2718,13 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       // Update sync status
       await storage.updateAccountSyncStatus(accountId, 'synced');
       
+      // Trigger background analytics if new transactions were imported
+      if (newCount > 0) {
+        console.log(`[Sync] Triggering background analytics for user ${userId} (${newCount} new transactions)`);
+        const { triggerBackgroundAnalytics } = await import('./background-analytics');
+        triggerBackgroundAnalytics(userId, storage);
+      }
+      
       res.json({
         success: true,
         synced: newCount,
