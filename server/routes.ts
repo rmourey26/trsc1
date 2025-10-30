@@ -225,7 +225,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     await storage.updateUser(memberUser.id, {
                       subscriptionTier: 'free',
                       organizationId: null,
-                      subscriptionEndsAt: new Date(),
                       subscriptionStatus: 'cancelled',
                       subscriptionCancelledAt: new Date(),
                       stripeSubscriptionId: null,
@@ -269,7 +268,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             await storage.updateUser(user.id, {
               subscriptionTier: 'free',
-              subscriptionEndsAt: new Date(),
               subscriptionStatus: 'cancelled',
               subscriptionCancelledAt: new Date(),
               stripeSubscriptionId: null,
@@ -978,18 +976,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 7. GET /api/organizations/:id/analytics - Aggregate financial data across organization members
-  app.get("/api/organizations/:id/analytics", isAuthenticated, requireOrganizationMember, async (req: OrganizationRequest, res: Response) => {
+  app.get("/api/organizations/:id/analytics", isAuthenticated, requireOrganizationMember, async (req: any, res: Response) => {
     try {
-      const { id: organizationId } = req.params;
+      // SECURITY: Use only the verified organization from middleware, never req.params
       const organization = req.organization!;
 
-      // SECURITY: Validate that the requested organization matches the user's organization
-      if (organizationId !== organization.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       // Get all active members of the organization
-      const allMembers = await storage.getOrganizationMembers(organizationId);
+      const allMembers = await storage.getOrganizationMembers(organization.id);
       const activeMembers = allMembers.filter(member => member.status === "active");
 
       // Initialize aggregated data
@@ -1044,7 +1037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Return aggregated analytics
       const analytics = {
-        organizationId,
+        organizationId: organization.id,
         organizationName: organization.name,
         memberCount: activeMembers.length,
         totalAccounts,

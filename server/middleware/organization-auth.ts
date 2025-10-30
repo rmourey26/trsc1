@@ -30,12 +30,12 @@ export interface OrganizationRequest extends Request {
  * );
  */
 export async function requireOrganizationAdmin(
-  req: OrganizationRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = req.user.claims.sub;
+    const userId = (req as any).user.claims.sub;
     const user = await storage.getUser(userId);
 
     if (!user) {
@@ -70,8 +70,8 @@ export async function requireOrganizationAdmin(
     }
 
     // Attach organization context to request
-    req.organization = organization;
-    req.organizationMember = organizationMember;
+    (req as any).organization = organization;
+    (req as any).organizationMember = organizationMember;
 
     next();
   } catch (error) {
@@ -99,12 +99,12 @@ export async function requireOrganizationAdmin(
  * );
  */
 export async function requireOrganizationMember(
-  req: OrganizationRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = req.user.claims.sub;
+    const userId = (req as any).user.claims.sub;
     const user = await storage.getUser(userId);
 
     if (!user) {
@@ -139,8 +139,8 @@ export async function requireOrganizationMember(
     }
 
     // Attach organization context to request
-    req.organization = organization;
-    req.organizationMember = organizationMember;
+    (req as any).organization = organization;
+    (req as any).organizationMember = organizationMember;
 
     next();
   } catch (error) {
@@ -169,12 +169,12 @@ export async function requireOrganizationMember(
  * );
  */
 export async function getOrganizationContext(
-  req: OrganizationRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = req.user.claims.sub;
+    const userId = (req as any).user.claims.sub;
     const user = await storage.getUser(userId);
 
     if (!user || !user.organizationId) {
@@ -190,8 +190,8 @@ export async function getOrganizationContext(
     );
 
     if (organization && organizationMember) {
-      req.organization = organization;
-      req.organizationMember = organizationMember;
+      (req as any).organization = organization;
+      (req as any).organizationMember = organizationMember;
     }
 
     next();
