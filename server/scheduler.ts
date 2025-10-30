@@ -103,7 +103,7 @@ async function executeMicroGoal(microGoal: MicroGoal, userId: string) {
     await storage.createNudge({
       userId,
       nudgeType: 'microgoal_triggered',
-      title: `${microGoal.name} activated! 🎯`,
+      title: `${microGoal.name} activated!`,
       message: `Great job! You saved $${saveAmount.toFixed(2)} automatically. You've saved $${newTotalSaved.toFixed(2)} total with this MicroGoal.`,
       priority: 'medium',
       payload: {
