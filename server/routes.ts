@@ -35,6 +35,7 @@ import { calculateScenarioProjections, calculateFlowScoreImpact } from "./utils/
 import { simulateAccountSync, getSyncHealthStatus } from "./utils/cashpulse";
 import { analyzeSavingsOpportunities } from "./utils/microgoals";
 import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
+import { calculateLevel, checkForLevelUp, getLevelUpMessage } from "./utils/level-progression";
 
 // Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
 const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
@@ -50,6 +51,53 @@ const stripe = process.env.STRIPE_SECRET_KEY
       apiVersion: "2025-09-30.clover",
     })
   : null;
+
+/**
+ * Helper function to award points and update user level
+ * Returns level-up info if user leveled up
+ */
+async function awardPoints(
+  userId: string,
+  pointsToAdd: number,
+  context?: string
+): Promise<{ leveledUp: boolean; oldLevel: number; newLevel: number; message?: string } | null> {
+  try {
+    const stats = await storage.getUserStats(userId);
+    if (!stats) return null;
+    
+    // Check if this will cause a level up
+    const levelInfo = checkForLevelUp(stats.totalPointsEarned, pointsToAdd);
+    
+    // Calculate new level based on total points
+    const newTotalPoints = stats.totalPointsEarned + pointsToAdd;
+    const newLevelInfo = calculateLevel(newTotalPoints);
+    
+    // Update stats with new points and level
+    await storage.updateUserStats(userId, {
+      totalPointsEarned: newTotalPoints,
+      level: newLevelInfo.level,
+    });
+    
+    // Log for debugging
+    if (levelInfo.leveledUp) {
+      console.log(`[Level Up!] User ${userId} reached Level ${levelInfo.newLevel}!`, {
+        context,
+        oldLevel: levelInfo.oldLevel,
+        newLevel: levelInfo.newLevel,
+        pointsAdded: pointsToAdd,
+        totalPoints: newTotalPoints,
+      });
+    }
+    
+    return {
+      ...levelInfo,
+      message: levelInfo.leveledUp ? getLevelUpMessage(levelInfo.newLevel)?.message : undefined,
+    };
+  } catch (error) {
+    console.error('[Award Points Error]', error);
+    return null;
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Replit Auth
@@ -760,12 +808,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updated = await storage.contributeToGoal(id, amount);
       
       // Award points for contributing to goal
-      const stats = await storage.getUserStats(userId);
-      if (stats) {
-        await storage.updateUserStats(userId, {
-          totalPointsEarned: stats.totalPointsEarned + 10,
-        });
-      }
+      await awardPoints(userId, 10, 'goal_contribution');
 
       res.json(updated);
     } catch (error) {
@@ -954,18 +997,20 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           }
 
           // Update stats with suggestion points and achievement bonus
-          const newTotalPoints = stats.totalPointsEarned + pointsEarned + achievementPoints;
+          const totalPoints = pointsEarned + achievementPoints;
           console.log('[GAMIFICATION DEBUG] Suggestion approved:', {
             currentPoints: stats.totalPointsEarned,
             suggestionPoints: pointsEarned,
             achievementPoints,
-            newTotal: newTotalPoints,
+            totalPointsToAward: totalPoints,
           });
           
           await storage.updateUserStats(userId, {
             totalSugggestionsApproved: newTotal,
-            totalPointsEarned: newTotalPoints,
           });
+          
+          // Award points and check for level up
+          await awardPoints(userId, totalPoints, 'suggestion_approved');
         }
       }
 
@@ -1218,17 +1263,30 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           });
         }
 
-        // Update stats with achievement bonus if unlocked
-        const totalPoints = stats.totalPointsEarned + pointsForCheckIn + streakAchievementPoints;
-        
-        const updatedStats = await storage.updateUserStats(userId, {
+        // Update stats with streak info
+        await storage.updateUserStats(userId, {
           currentStreak: newStreak,
           longestStreak: newLongestStreak,
           lastCheckIn: now,
-          totalPointsEarned: totalPoints,
         });
+        
+        // Award points and check for level up
+        const totalPointsToAward = pointsForCheckIn + streakAchievementPoints;
+        const levelInfo = await awardPoints(userId, totalPointsToAward, 'daily_checkin');
+        
+        // Get updated stats after points award
+        const updatedStats = await storage.getUserStats(userId);
 
-        res.json({ stats: updatedStats, pointsEarned: pointsForCheckIn, isNewDay: true });
+        res.json({ 
+          stats: updatedStats, 
+          pointsEarned: pointsForCheckIn,
+          levelUp: levelInfo?.leveledUp ? {
+            oldLevel: levelInfo.oldLevel,
+            newLevel: levelInfo.newLevel,
+            message: levelInfo.message,
+          } : null,
+          isNewDay: true 
+        });
       } else {
         res.json({ stats, pointsEarned: 0, isNewDay: false });
       }
@@ -2028,12 +2086,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         updates.completedAt = new Date();
         
         // Award points to user
-        const stats = await storage.getUserStats(userId);
-        if (stats) {
-          await storage.updateUserStats(userId, {
-            totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned,
-          });
-        }
+        await awardPoints(userId, reward.pointsEarned, 'habit_challenge_progress');
         
         // Check for habit achievements
         const userChallenges = await storage.getSpendingHabitChallenges(userId);
@@ -2048,11 +2101,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
             icon: "target",
             pointsAwarded: 150,
           });
-          if (stats) {
-            await storage.updateUserStats(userId, {
-              totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned + 150,
-            });
-          }
+          // Award achievement bonus points
+          await awardPoints(userId, 150, 'first_habit_achievement');
         } else if (completedCount === 5) {
           await storage.createAchievement({
             userId,
@@ -2062,11 +2112,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
             icon: "award",
             pointsAwarded: 500,
           });
-          if (stats) {
-            await storage.updateUserStats(userId, {
-              totalPointsEarned: stats.totalPointsEarned + reward.pointsEarned + 500,
-            });
-          }
+          // Award achievement bonus points
+          await awardPoints(userId, 500, 'habit_master_achievement');
         }
       }
       
@@ -2262,7 +2309,6 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       // Update user stats
       if (stats) {
         const updates: any = {
-          totalPointsEarned: stats.totalPointsEarned + pointsEarned,
           hotStreakActive,
           hotStreakDays,
         };
@@ -2272,6 +2318,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         }
 
         await storage.updateUserStats(userId, updates);
+        await awardPoints(userId, pointsEarned, 'savings_challenge_save');
       }
 
       // Check for challenge completion based on challenge type
@@ -2325,9 +2372,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
           // Award bonus points and increment goals completed
           if (stats) {
             await storage.updateUserStats(userId, {
-              totalPointsEarned: stats.totalPointsEarned + pointsEarned + completionBonus,
               totalGoalsCompleted: (stats.totalGoalsCompleted || 0) + 1,
             });
+            await awardPoints(userId, completionBonus, 'savings_challenge_complete');
           }
 
           // Check for milestone achievements
@@ -2378,10 +2425,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
             achievementPoints = 1000;
           }
 
-          if (achievementPoints > 0 && stats) {
-            await storage.updateUserStats(userId, {
-              totalPointsEarned: stats.totalPointsEarned + pointsEarned + completionBonus + achievementPoints,
-            });
+          if (achievementPoints > 0) {
+            await awardPoints(userId, achievementPoints, 'savings_challenge_achievement');
           }
         }
       }
