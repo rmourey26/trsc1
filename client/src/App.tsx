@@ -10,6 +10,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notification-bell";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
             
             <div className="flex items-center gap-3">
+              <NotificationBell />
               <a href="/api/logout">
                 <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout">
                   Sign Out
