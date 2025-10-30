@@ -488,14 +488,14 @@ export default function Pricing() {
               <p className="text-muted-foreground">
                 Yearly plans give you 2 months free compared to monthly billing (save 17%). You'll be charged once per year
                 and can cancel anytime from Settings. When you cancel, access terminates immediately and you receive prorated credit 
-                to your Stripe customer balance for any unused time.
+                for any unused time.
               </p>
             </Card>
 
             <Card className="p-6 space-y-3 gap-1">
               <h3 className="text-lg font-semibold">What is your refund policy?</h3>
               <p className="text-muted-foreground">
-                When you cancel, you receive prorated credit to your Stripe customer balance for any unused subscription time. 
+                When you cancel, you receive prorated credit for any unused subscription time. 
                 The credit is calculated as (unused days ÷ total days) × subscription price and automatically applies to future purchases. 
                 Your 7-day trial is completely free—no credit card required—so you can try SaverFlow risk-free before subscribing.
               </p>
@@ -505,7 +505,7 @@ export default function Pricing() {
               <h3 className="text-lg font-semibold">How do I cancel my subscription?</h3>
               <p className="text-muted-foreground">
                 You can cancel anytime from Settings → Billing. Cancellation takes effect immediately—you'll lose access 
-                right away, but you'll receive prorated credit to your Stripe customer balance for any unused time. 
+                right away, but you'll receive prorated credit for any unused time. 
                 No surprise charges, and you can reactivate anytime.
               </p>
             </Card>

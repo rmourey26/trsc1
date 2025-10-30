@@ -126,7 +126,7 @@ export default function Billing() {
       
       const refundInfo = data.refund;
       const description = refundInfo && refundInfo.amount > 0
-        ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days has been issued to your Stripe customer balance and will be automatically applied to future purchases.`
+        ? `Your subscription has been cancelled. A prorated credit of $${refundInfo.amount.toFixed(2)} (${refundInfo.percentage}% of your subscription) for ${refundInfo.daysRefunded} unused days has been issued and will automatically apply to future purchases.`
         : "Your subscription has been cancelled. Your access has ended immediately. You can subscribe anytime to regain access.";
       
       toast({
@@ -334,7 +334,7 @@ export default function Billing() {
                                 You've used {previewData.daysUsed} of {previewData.daysInPeriod} days in your current billing period. You'll receive a {previewData.refundPercentage}% credit for the {previewData.daysRemaining} unused days.
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Credit will be issued to your Stripe customer balance and automatically applied to future purchases.
+                                Credit will be issued and automatically applied to future purchases.
                               </p>
                             </div>
                             <p className="text-sm">
