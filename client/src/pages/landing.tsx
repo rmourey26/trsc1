@@ -75,7 +75,7 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Feel good about your <span className="text-primary">money</span> again.
+                See your next 90 days of <span className="text-primary">money</span> before it happens.
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
                 SaverFlow predicts your next 90 days of money so you can relax and spend with confidence. Not another budgeting app — your financial calm companion.
@@ -94,6 +94,9 @@ export default function Landing() {
                   </Button>
                 </Link>
               </div>
+              <p className="text-sm sm:text-base text-muted-foreground font-medium">
+                Secure, read only. We never move your money.
+              </p>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
@@ -703,6 +706,9 @@ export default function Landing() {
           </div>
           <p className="text-sm text-muted-foreground pt-4">
             Start free for 7 days. No credit card. No surprises.
+          </p>
+          <p className="text-base sm:text-lg text-foreground font-medium pt-6">
+            We built SaverFlow to help you feel calm about money again.
           </p>
         </div>
       </section>
