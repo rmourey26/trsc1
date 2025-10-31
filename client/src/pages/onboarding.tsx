@@ -3,6 +3,9 @@ import { useLocation, Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link2, FileText, Shield, Check, TrendingUp, Sparkles } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,6 +18,14 @@ export default function Onboarding() {
   const [choice, setChoice] = useState<"bank" | "manual" | null>(null);
   const [showAha, setShowAha] = useState(false);
   const { toast } = useToast();
+  
+  // Manual entry form state
+  const [manualForm, setManualForm] = useState({
+    accountName: "",
+    accountType: "checking",
+    balance: "",
+    institution: "",
+  });
 
   // Check authentication
   const { data: user, isLoading: userLoading } = useQuery({
@@ -128,6 +139,39 @@ export default function Onboarding() {
     },
   });
 
+  // Manual entry mutation
+  const manualEntryMutation = useMutation({
+    mutationFn: async () => {
+      const accountResponse = await apiRequest("POST", "/api/accounts", {
+        accountName: manualForm.accountName,
+        accountType: manualForm.accountType,
+        balance: manualForm.balance,
+        institution: manualForm.institution || "Manual Entry",
+        lastFour: "",
+        isConnected: false,
+      });
+
+      const account: any = await accountResponse.json();
+      return account;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      toast({
+        title: "Account added successfully",
+        description: "Your account has been created. Welcome to SaverFlow!",
+      });
+      navigate("/dashboard");
+    },
+    onError: (error) => {
+      console.error("Manual entry error:", error);
+      toast({
+        title: "Failed to create account",
+        description: "Please check your information and try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Auth redirect effect
   useEffect(() => {
     if (!userLoading && !user) {
@@ -144,11 +188,7 @@ export default function Onboarding() {
 
   const handleManualEntry = () => {
     setChoice("manual");
-    toast({
-      title: "Manual entry selected",
-      description: "You can add accounts from your dashboard.",
-    });
-    navigate("/dashboard");
+    setStep(2);
   };
 
   const handleCompleteAha = () => {
@@ -233,6 +273,114 @@ export default function Onboarding() {
     );
   }
 
+  // Manual entry form (Step 2)
+  if (choice === "manual" && step === 2) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-2xl w-full space-y-8">
+          {/* Progress */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium">Step 2 of 2</span>
+              <span className="text-muted-foreground">Add your first account</span>
+            </div>
+            <Progress value={100} className="h-2" />
+          </div>
+
+          {/* Header */}
+          <div className="text-center space-y-3">
+            <h1 className="text-4xl font-bold">Add your first account</h1>
+            <p className="text-lg text-muted-foreground">We'll start with one account to get you going</p>
+          </div>
+
+          {/* Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Account Details</CardTitle>
+              <CardDescription>You can add more accounts later from your dashboard</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="accountName">Account Name *</Label>
+                <Input
+                  id="accountName"
+                  placeholder="e.g., Main Checking"
+                  value={manualForm.accountName}
+                  onChange={(e) => setManualForm({...manualForm, accountName: e.target.value})}
+                  data-testid="input-account-name"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="accountType">Account Type *</Label>
+                <Select
+                  value={manualForm.accountType}
+                  onValueChange={(value) => setManualForm({...manualForm, accountType: value})}
+                >
+                  <SelectTrigger id="accountType" data-testid="select-account-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="checking">Checking</SelectItem>
+                    <SelectItem value="savings">Savings</SelectItem>
+                    <SelectItem value="credit">Credit Card</SelectItem>
+                    <SelectItem value="investment">Investment</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="balance">Current Balance *</Label>
+                <Input
+                  id="balance"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={manualForm.balance}
+                  onChange={(e) => setManualForm({...manualForm, balance: e.target.value})}
+                  data-testid="input-balance"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="institution">Institution (Optional)</Label>
+                <Input
+                  id="institution"
+                  placeholder="e.g., Chase, Bank of America"
+                  value={manualForm.institution}
+                  onChange={(e) => setManualForm({...manualForm, institution: e.target.value})}
+                  data-testid="input-institution"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setStep(1);
+                    setChoice(null);
+                  }}
+                  data-testid="button-back"
+                >
+                  Back
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => manualEntryMutation.mutate()}
+                  disabled={!manualForm.accountName || !manualForm.balance || manualEntryMutation.isPending}
+                  data-testid="button-create-account"
+                >
+                  {manualEntryMutation.isPending ? "Creating..." : "Create Account"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 1: Choose connection method
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="max-w-4xl w-full space-y-8">
