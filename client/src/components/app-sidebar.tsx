@@ -121,7 +121,7 @@ export function AppSidebar() {
       <SidebarHeader className="p-4">
         <Link href="/dashboard">
           <div className="cursor-pointer">
-            <Logo size="sm" />
+            <Logo size="lg" />
           </div>
         </Link>
       </SidebarHeader>
