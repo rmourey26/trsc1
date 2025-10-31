@@ -190,9 +190,7 @@ export default function Onboarding() {
 
   // Onboarding complete redirect effect
   useEffect(() => {
-    console.log("[Onboarding] Redirect check:", { hasUser: !!user, hasUserStats: !!userStats, statsLoading });
     if (user && userStats && !statsLoading) {
-      console.log("[Onboarding] User has stats, redirecting to dashboard");
       navigate("/dashboard");
     }
   }, [user, userStats, statsLoading, navigate]);
