@@ -43,6 +43,14 @@ export default function Onboarding() {
     enabled: !!user,
   });
 
+  // Check if user has stats (onboarding complete)
+  const { data: userStats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/gamification/stats"],
+    enabled: !!user,
+    retry: false,
+    refetchOnMount: true,
+  });
+
   // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const connectBankMutation = useMutation({
     mutationFn: async () => {
@@ -156,6 +164,7 @@ export default function Onboarding() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
       toast({
         title: "Account added successfully",
         description: "Your account has been created. Welcome to SaverFlow!",
@@ -178,6 +187,15 @@ export default function Onboarding() {
       navigate("/login");
     }
   }, [user, userLoading, navigate]);
+
+  // Onboarding complete redirect effect
+  useEffect(() => {
+    console.log("[Onboarding] Redirect check:", { hasUser: !!user, hasUserStats: !!userStats, statsLoading });
+    if (user && userStats && !statsLoading) {
+      console.log("[Onboarding] User has stats, redirecting to dashboard");
+      navigate("/dashboard");
+    }
+  }, [user, userStats, statsLoading, navigate]);
 
   // Event handlers
   const handleConnectBank = () => {
