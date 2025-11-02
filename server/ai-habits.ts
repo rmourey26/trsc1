@@ -1,10 +1,13 @@
 import OpenAI from "openai";
 import type { Transaction, SpendingPattern } from "@shared/schema";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY!,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+// Only instantiate OpenAI client if API key is available
+const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
 
 // Challenge types
 export type ChallengeType = "reduce_category" | "no_spend_category" | "daily_limit";
@@ -150,6 +153,12 @@ async function generateCategoryTips(
   category: string,
   challengeType: string
 ): Promise<string[]> {
+  // Return default tips if OpenAI is not configured
+  if (!openai) {
+    console.warn("AI tips not available - OpenAI not configured");
+    return getDefaultTips(category, challengeType);
+  }
+
   try {
     const prompt = getCategoryTipsPrompt(category, challengeType);
     
