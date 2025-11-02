@@ -1,10 +1,13 @@
 import OpenAI from "openai";
 import type { Transaction } from "@shared/schema";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY!,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+// Only instantiate OpenAI client if API key is available
+const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
 
 interface PaydayAnalysis {
   paydayType: "weekly" | "biweekly" | "semimonthly" | "monthly" | "irregular";
@@ -315,6 +318,16 @@ export async function generateSpendingInsights(
   patterns: SpendingPatternAnalysis[],
   payday: PaydayAnalysis | null
 ): Promise<string[]> {
+  // Return default insights if OpenAI is not configured
+  if (!openai) {
+    console.warn("AI insights not available - OpenAI not configured");
+    return [
+      "Track your spending patterns to identify saving opportunities.",
+      "Consider setting up automatic transfers on payday to build savings.",
+      "Review your largest spending categories for potential reductions.",
+    ];
+  }
+
   const topCategories = patterns.slice(0, 5);
 
   const prompt = `You are a financial advisor analyzing spending patterns. Based on the following data, provide 3-4 brief, actionable insights:
