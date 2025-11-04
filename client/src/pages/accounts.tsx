@@ -106,8 +106,7 @@ export default function Accounts() {
       setLinkMethod("manual");
     } else {
       setLinkMethod("plaid");
-      // Close dialog first to avoid portal conflicts with Plaid iframe
-      setOpen(false);
+      // Keep dialog open - Plaid Link will overlay on top
       await fetchLinkToken();
     }
   };
@@ -304,7 +303,13 @@ export default function Accounts() {
     if (linkMethod === "plaid" && linkToken && plaidReady && !isLoadingLinkToken && !hasAttemptedPlaidOpen) {
       console.log("[Plaid] All conditions met, opening Plaid Link...");
       setHasAttemptedPlaidOpen(true);
-      openPlaidLink();
+      // Close dialog before opening Plaid Link to avoid conflicts
+      setOpen(false);
+      // Small delay to ensure dialog closes before Plaid Link opens
+      setTimeout(() => {
+        console.log("[Plaid] Calling openPlaidLink()...");
+        openPlaidLink();
+      }, 100);
     }
   }, [linkMethod, linkToken, plaidReady, isLoadingLinkToken, hasAttemptedPlaidOpen, openPlaidLink]);
 
