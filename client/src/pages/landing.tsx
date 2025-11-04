@@ -535,24 +535,26 @@ export default function Landing() {
                 <span>Why we exist</span>
               </div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight px-4">
-                Money does not have to feel heavy.
+                Money does not have to feel heavy
               </h2>
               <div className="space-y-4 sm:space-y-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-                <p className="text-foreground font-semibold text-lg sm:text-xl pt-2">
-                  SaverFlow helps you feel financially well by giving you clarity, calm, and control — savings is simply the result of that wellness.
-                </p>
                 <p>
                   You work hard for what you earn. SaverFlow gives you a sense of control not by cutting joy but by removing uncertainty. Because confidence feels better than control.
                 </p>
-                <p className="text-foreground font-medium pt-4">
-                  We built SaverFlow because we were tired of finance apps that made people feel worse, not better.
-                </p>
-                <p>
-                  You deserve to know where you stand without the stress. You deserve tools that help, not overwhelm. You deserve to feel secure without sacrificing your life to spreadsheets.
-                </p>
-                <p className="text-foreground font-medium">
-                  That is not a luxury. That is peace of mind. And that is what we are building for you.
-                </p>
+                <div className="pt-4 space-y-4">
+                  <p className="text-foreground font-medium">
+                    We built SaverFlow because we were tired of finance tools that made people feel worse, not better.
+                  </p>
+                  <p>
+                    You deserve to know where you stand without stress. You deserve tools that help instead of overwhelm.
+                  </p>
+                  <p>
+                    You deserve to feel secure without sacrificing your life to spreadsheets.
+                  </p>
+                  <p className="text-foreground font-medium">
+                    That is not a luxury. That is peace of mind. And that is what we are building for you.
+                  </p>
+                </div>
               </div>
             </div>
           </Card>
@@ -679,26 +681,18 @@ export default function Landing() {
             You deserve to sleep well at night.
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Not wondering if you will have enough. Not stressing about what ifs. Just knowing.
+            Not wondering if you have enough. Not stressing about what might happen. Just knowing.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Start Free Trial
+                Get started. Your future self will thank you.
                 <ArrowRight className="ml-2 w-5 h-5" />
-              </Button>
-            </a>
-            <a href="/api/login">
-              <Button size="lg" variant="outline" className="text-lg px-10 py-6" data-testid="button-cta-login">
-                Sign In
               </Button>
             </a>
           </div>
           <p className="text-sm text-muted-foreground pt-4">
             Start free for 7 days. No credit card. No surprises.
-          </p>
-          <p className="text-base sm:text-lg text-foreground font-medium pt-6">
-            We built SaverFlow to help you feel calm about money again.
           </p>
         </div>
       </section>
