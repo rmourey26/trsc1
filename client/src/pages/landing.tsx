@@ -10,20 +10,14 @@ import { Footer } from "@/components/footer";
 import { HamburgerMenu } from "@/components/hamburger-menu";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
-import { getQueryFn } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
   const { toast } = useToast();
   
-  // Check authentication status - handle 401 gracefully
-  const { data: user } = useQuery({
-    queryKey: ["/api/auth/user"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  // Use the shared useAuth hook instead of making a separate query
+  const { user } = useAuth();
 
   const handleWaitlist = (e: React.FormEvent) => {
     e.preventDefault();

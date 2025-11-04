@@ -50,7 +50,7 @@ import Cookies from "@/pages/cookies";
 import Compliance from "@/pages/compliance";
 import DataProtection from "@/pages/data-protection";
 import Team from "@/pages/team";
-import { useEffect} from "react";
+import { useEffect, useRef } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -139,19 +139,22 @@ function Home() {
   const { isAuthenticated, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const isInstalled = useIsInstalled();
+  const hasRedirected = useRef(false);
 
   useEffect(() => {
-    if (isLoading) return;
+    // Prevent infinite loops by only redirecting once
+    if (hasRedirected.current || isLoading) return;
     
     if (isAuthenticated) {
       // Authenticated users always go to dashboard
+      hasRedirected.current = true;
       setLocation("/dashboard");
       return;
     }
     
     if (isInstalled) {
       // Installed PWA users (not authenticated) go straight to login
-      // Use replace to avoid back button issues
+      hasRedirected.current = true;
       window.location.replace("/api/login");
     }
     // Web browser users (not installed, not authenticated) see landing page
