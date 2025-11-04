@@ -6,7 +6,11 @@ import { Smartphone, Monitor } from "lucide-react";
 export function PlatformIndicator() {
   const { platform, isInstalled, isTWA } = usePlatform();
 
-  if (platform === 'web' && !isInstalled) {
+  // Show indicator when: installed, mobile, or in development mode
+  const isDev = import.meta.env.DEV;
+  const shouldShow = isInstalled || platform !== 'web' || isDev;
+
+  if (!shouldShow) {
     return null;
   }
 
