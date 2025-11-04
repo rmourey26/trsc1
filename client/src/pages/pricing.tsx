@@ -49,8 +49,8 @@ const plans = [
     id: "business",
     name: "Business",
     tagline: "For small teams and side hustlers",
-    price: "$29.99",
-    yearlyPrice: "$306",
+    price: "$14.99",
+    yearlyPrice: "$149",
     period: "/month",
     description: "Everything in Pro, plus team collaboration",
     features: [
@@ -192,7 +192,7 @@ export default function Pricing() {
             Choose the plan that fits you.
           </h1>
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-            Start free for seven days. No credit card. No surprises.
+            Start free for seven days No credit card No surprises
           </p>
 
           {/* Billing Toggle */}
