@@ -1,195 +1,228 @@
-# SaverFlow Design Guidelines
+# SaverFlow Design Guidelines (Gen Z Edition)
 
 ## Design Approach
 
-**Reference-Based Approach**: Drawing inspiration from modern fintech leaders like Stripe (clean data visualization), Linear (refined typography and spacing), and Wise (friendly, approachable financial UI). The design emphasizes **calm clarity** with fluid, water-inspired motion metaphors.
+**Reference-Based Approach**: Drawing inspiration from Gen Z-favored products like Spotify (vibrant gradients, bold color), Discord (playful yet functional), and Revolut (modern fintech for youth). The design emphasizes **energetic clarity** with vibrant, gradient-rich visuals that feel fresh and contemporary.
 
 **Core Principles**:
-- Calm over complexity: Every element reduces cognitive load
-- Flow over friction: Smooth transitions and natural information hierarchy  
-- Trust through transparency: Clean data presentation builds confidence
-- Human-first financial design: Warmth in a traditionally cold category
+- Vibrant over sterile: Bold color creates emotional connection
+- Energy with clarity: Dynamic visuals that don't compromise usability
+- Modern trust: Credibility through polished, contemporary design
+- Gen Z native: Aesthetics that resonate with digital-first users
 
 ---
 
 ## Color Palette
 
 ### Light Mode
-**Primary Brand**: 
-- Main: 210 65% 60% (SaverFlow brand blue - bright and modern)
-- Light: 210 60% 92% (subtle blue wash for backgrounds)
-- Dark: 210 70% 50% (interactive states)
+**Primary Brand Gradient**: 
+- From: 260 85% 65% (vibrant purple)
+- To: 210 90% 60% (electric blue)
+- Solid fallback: 235 80% 62% (brand purple-blue)
+- Light wash: 235 70% 95% (subtle background tint)
+
+**Accent Gradients**:
+- Success: 165 75% 55% → 145 70% 50% (teal-to-green growth)
+- Energy: 340 85% 65% → 20 95% 60% (pink-to-orange highlights)
+- Savings: 280 70% 65% → 260 75% 60% (purple spectrum)
 
 **Neutral Foundation**:
-- Background: 0 0% 99% (near-white, soft on eyes)
-- Surface: 0 0% 100% (pure white cards/panels)
-- Text Primary: 215 25% 20% (warm charcoal, readable)
-- Text Secondary: 215 15% 50% (muted for supporting text)
-- Border: 215 20% 88% (subtle dividers)
+- Background: 240 20% 98% (cool near-white)
+- Surface: 0 0% 100% (pure white cards with gradient borders)
+- Text Primary: 240 30% 15% (rich charcoal)
+- Text Secondary: 240 15% 45% (medium gray)
+- Border: Gradient overlays, or 240 20% 90% when solid needed
 
-**Semantic Colors**:
-- Success/Positive: 145 65% 45% (growth green for savings)
-- Warning: 35 90% 55% (attention orange for dips)
-- Data Visualization: 210 65% 55%, 200 55% 50%, 220 60% 60% (harmonious blue spectrum matching brand)
+**Data Visualization**: Multi-hue gradient palette (purple → blue → teal) for chart lines
 
 ### Dark Mode
-**Primary Brand**:
-- Main: 210 65% 65% (brighter SaverFlow blue for contrast)
-- Background: 220 15% 12% (deep navy, not pure black)
-- Surface: 220 13% 16% (elevated panels)
-- Text Primary: 0 0% 95% (soft white)
-- Text Secondary: 215 10% 65% (muted)
+**Primary Gradient**:
+- From: 260 75% 70% (brighter purple)
+- To: 210 85% 65% (bright electric blue)
+- Background: 240 25% 8% (deep navy-black)
+- Surface: 240 20% 12% (elevated panels with subtle gradient borders)
+- Text Primary: 0 0% 97% (bright white)
+- Text Secondary: 240 10% 70% (light gray)
 
-**Accent**: 
-- Use sparingly - 180 55% 55% (calm teal) for CTAs and highlights only
+**Glow Effects**: Subtle gradient glows behind cards and buttons for depth
 
 ---
 
 ## Typography
 
 **Font Families** (Google Fonts):
-- Primary: 'Inter' (400, 500, 600) - clean, modern sans for UI and body
-- Display: 'Cal Sans' or 'Plus Jakarta Sans' (700) - friendly headlines with personality
+- Primary: 'Inter' (400, 500, 600, 700) - versatile modern sans
+- Display: 'Space Grotesk' (700) - contemporary, geometric headlines with personality
+- Accent: 'DM Sans' (500, 600) for card titles and labels
 
 **Type Scale**:
-- Hero Headline: text-6xl/7xl, font-bold, tracking-tight (-0.02em)
-- Section Headers: text-4xl/5xl, font-semibold
-- Card Titles: text-xl/2xl, font-semibold
-- Body: text-base/lg, font-normal
-- Small/Meta: text-sm, text-secondary
+- Hero Headline: text-6xl/text-7xl, font-bold, tracking-tight, gradient text effect
+- Section Headers: text-5xl, font-bold, Space Grotesk
+- Card Titles: text-2xl, font-semibold, DM Sans
+- Body: text-lg, font-normal, leading-relaxed
+- Small/Labels: text-sm, font-medium, tracking-wide uppercase for tags
 
-**Line Heights**: Generous spacing - leading-relaxed for body, leading-tight for headlines
+**Special Effects**: 
+- Gradient text for hero headlines (background-clip: text)
+- Subtle text shadows on dark backgrounds for depth
 
 ---
 
 ## Layout System
 
-**Spacing Primitives**: Use Tailwind units of **2, 4, 8, 12, 16, 20, 24** for consistency
-- Component padding: p-4 (mobile), p-8 (desktop)
-- Section vertical: py-16 (mobile), py-24/py-32 (desktop)
-- Card spacing: space-y-4 internally, gap-6/gap-8 in grids
-- Container max-width: max-w-7xl with px-4/px-8
+**Spacing Primitives**: Tailwind units of **4, 6, 8, 12, 16, 24, 32** for generous, breathable layouts
+- Component padding: p-6 (mobile), p-12 (desktop)
+- Section vertical: py-20 (mobile), py-32 (desktop)
+- Card spacing: space-y-6, gap-8 in grids
+- Container: max-w-7xl with px-6/px-12
 
-**Grid System**: 
-- Feature cards: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 with gap-8
-- Hero/content splits: lg:grid-cols-2 for text + visual pairings
+**Grid System**:
+- Feature cards: grid-cols-1 md:grid-cols-2 lg:grid-cols-3, gap-8
+- Asymmetric content: Use 60/40 splits for visual interest
+- Bento-box layouts: Mixed card sizes in feature grids (some 2x height/width)
 
 ---
 
 ## Component Library
 
 ### Navigation
-- Transparent header overlaying hero, transitions to solid white/dark on scroll
-- Logo left, nav center, "Join Waitlist" CTA right
-- Sticky positioning with subtle shadow on scroll
-- Mobile: Hamburger menu, slide-in drawer
+- Glassmorphism effect: blur-xl backdrop with gradient border
+- Floating appearance with rounded-2xl corners
+- Logo left, centered nav links, gradient CTA button right
+- Sticky with smooth shadow-xl and border glow on scroll
+- Mobile: Slide-in drawer with gradient overlay background
 
-### Hero Section  
-- **Layout**: Full-width with centered content, natural height (not forced 100vh)
-- **Content**: Headline, subheadline, primary CTA, trust indicator ("Trusted by 10,000+ early savers")
-- **Background**: Large hero image showing peaceful financial dashboard mockup or abstract flowing water visualization
-- **CTA Button**: Large (px-8 py-4), primary color, prominent shadow
+### Hero Section
+- **Layout**: Full-width, 85vh height, centered content with large hero image right
+- **Content**: Gradient headline, subheadline, dual CTAs (primary gradient button + secondary outline), social proof badges below ("10,000+ users building wealth")
+- **Background**: Subtle animated gradient mesh (purple-blue spectrum) behind content
+- **Hero Image**: Full-screen dashboard mockup showing colorful charts, timeline, and savings cards - vibrant UI with gradient accents, positioned right 50% of hero
+- **Decorative Elements**: Floating gradient orbs (blurred circles) in corners
 
 ### Feature Cards
-- White/surface background with subtle border
-- Icon top-left (48px, primary color)
-- Title (text-xl, semibold) + description (text-secondary)
-- Hover: Subtle lift (shadow-lg), smooth transition
-- 3-column grid on desktop, stacked mobile
+- **Modern Bento Grid**: Mixed sizes, some cards 2x height showcasing key features
+- White surface with gradient border (2px), rounded-3xl corners
+- Icon with gradient background (64px circle), top-left
+- Title + description, hover lifts card with glow effect
+- Micro-gradient overlays on hover
+- Include 6 feature cards in 3-column grid (2 rows)
 
-### Timeline/Flow Visualization
-- Vertical timeline with alternating left/right content
-- Connecting line in primary color, nodes at each step
-- Date labels, transaction amounts, category tags
-- Smooth scroll-triggered reveals (fade + slide)
+### Timeline Visualization
+- Colorful vertical timeline with gradient connecting line
+- Transaction cards alternate left/right with gradient accents
+- Amount displays in bold gradient text
+- Category tags with subtle gradient backgrounds
+- Smooth scroll-triggered fade + slide animations
 
-### Forecast Dashboard
-- Card-based with chart area + key metrics sidebar
-- Line charts using primary color palette for different forecasts
-- Clear y-axis labels, gentle grid lines
-- Toggle buttons for 30/60/90 day views
+### Forecast Dashboard Section
+- Large chart card with gradient line charts (3 forecast scenarios)
+- Glassmorphism data cards showing key metrics floating above chart
+- Toggle pills for time periods (30/60/90 day) with gradient active state
+- Grid lines subtle, y-axis in gradient text
+- Decorative gradient glow behind entire section
 
-### Savings Suggestions  
-- Card format with icon, suggestion text, and approve/dismiss actions
-- Light background (primary-light in light mode)
-- Inline amount highlights in semibold primary color
-- Micro-interaction: Slide out on dismiss, confetti on approve
+### Savings Suggestions Cards
+- Gradient background cards (light gradient wash)
+- Playful icons with gradient treatment
+- Suggestion text with inline amount in bold gradient
+- Approve button: gradient fill, Dismiss: outline with gradient text
+- Success state: Confetti animation + gradient checkmark
+- Display 3-4 suggestion cards in grid
 
-### Forms (Waitlist)
-- Single-column, generous spacing between fields
-- Input fields: border, rounded-lg, focus:ring-2 in primary color
-- Label above input, helper text below
-- Submit button: Full-width on mobile, inline on desktop
-- Dark mode: Consistent background treatment on inputs
+### "How It Works" Flow
+- Horizontal 4-step process with large numbered gradient circles
+- Each step: Icon, title, description in card format
+- Connecting gradient lines between steps (desktop)
+- Background: Subtle gradient wash from brand colors
+- Scroll-triggered sequential animations
 
-### Footer
-- Multi-column (4 cols desktop, stacked mobile)
-- Links, newsletter signup, social icons, trust badges
-- Subtle top border, lighter background than main content
-- Copyright, privacy links at bottom
-
----
-
-## Visual Elements & Images
-
-### Images
-**Hero Image**: Large, panoramic screenshot of the SaverFlow dashboard showing a clean financial timeline with flowing data visualization. Should feel calm and organized, not overwhelming. Aspect ratio 16:9, positioned right or as full-width background with content overlay.
-
-**Feature Section Images**: 
-- "See Your Flow" - Timeline view mockup
-- "Smart Forecasts" - Chart showing upward trajectory
-- "Easy Saving" - Friendly notification card UI
-Place strategically in alternating left/right layout with descriptive text
-
-**Icons**: Use Heroicons (outline style) for consistency - consistent 24px size, primary color
-
-### Animations
-**Use Sparingly**:
-- Scroll-triggered fades (opacity 0 → 1, translateY 20px → 0)
-- Hover states: Subtle scale (1.02) and shadow changes
-- Number counters for stats (animate on viewport entry)
-- NO complex scroll-jacking or parallax effects
-
----
-
-## Content-Specific Guidelines
-
-### "How It Works" Section
-- 3-step horizontal flow with numbered icons
-- Brief title + description per step
-- Connecting arrows between steps (desktop only)
-- Background: Subtle gradient from primary-light to white
-
-### "Why People Love SaverFlow"
-- Large testimonial cards (2-column grid)
-- Customer photo (circular, 64px) + name + quote
-- Star rating or verification badge
-- Rotate/carousel optional for mobile
+### Social Proof Section
+- **Grid Layout**: 2-column testimonial cards (3 total testimonials)
+- Each card: Gradient border, customer photo (circular, 72px), name, role, quote
+- Star rating with gradient stars
+- Company logos grid below: 8-10 recognizable brands in monochrome with subtle gradient on hover
 
 ### Final CTA Section
-- Centered, bold headline with emotional pull
-- Large button + supporting subtext
-- Clean background with subtle pattern or gradient
-- Optional: Small preview of app interface
+- **Bold centered layout** with gradient headline
+- Large gradient button + secondary outline button
+- Background: Full-width gradient with subtle pattern overlay
+- Floating UI preview mockup (phone/desktop combo) showing app interface
+- Stats ticker: "Join 10,000+ savers | $2M+ saved collectively | 4.9★ rating"
+
+### Footer
+- 4-column desktop layout (Product, Resources, Company, Newsletter)
+- Newsletter: Input + gradient submit button
+- Social icons with gradient backgrounds on hover
+- Gradient divider line at top
+- Light gradient background wash
+
+---
+
+## Images & Visual Assets
+
+### Hero Image
+Large, vibrant screenshot (1200x800px) of SaverFlow dashboard positioned on right 50% of hero section. Shows:
+- Colorful timeline with gradient transaction cards
+- Animated chart with gradient lines trending upward
+- Savings suggestions with gradient accents
+- Modern, polished UI with purple-blue color scheme
+
+### Feature Section Images
+- **"Smart Forecasting"**: Chart mockup with gradient lines (600x400px)
+- **"Instant Insights"**: Notification cards with gradient backgrounds (500x500px)
+- **"Your Financial Flow"**: Timeline view with colorful transactions (700x500px)
+
+Place in alternating grid with feature descriptions, all images have subtle gradient overlays
+
+### Icons
+Heroicons (outline), 24px base, filled with gradients or solid brand colors
+
+### Decorative Elements
+- Gradient orbs (blurred circles): Background decoration in hero, CTA sections
+- Subtle noise texture overlay on gradients for depth
+- Gradient mesh patterns in section backgrounds
+
+---
+
+## Animations & Effects
+
+**Scroll Animations** (moderate use):
+- Fade + slide up on section entry (stagger children)
+- Number counters for stats (animate from 0)
+- Gradient shimmer on cards during load
+- Parallax subtle movement on hero image (0.3x scroll speed)
+
+**Hover Effects**:
+- Cards: Lift (translateY -8px), shadow-2xl, gradient glow
+- Buttons: Gradient shift animation, scale 1.02
+- Links: Gradient underline animation
+
+**Interactive**:
+- Chart lines: Animate draw on scroll into view
+- Toggle switches: Smooth gradient slide
+- Confetti burst on savings approval (canvas-confetti library)
 
 ---
 
 ## Accessibility & Responsive
 
-- All text meets WCAG AA contrast ratios (4.5:1 minimum)
-- Dark mode: Maintain contrast, soften harsh whites
-- Touch targets minimum 44x44px
-- Keyboard navigation: Visible focus states (ring-2, ring-offset-2)
-- Mobile-first: Stack columns, increase touch spacing, readable 16px+ font sizes
-- Form inputs: Dark mode gets surface background, not transparent
+- Gradient text maintains 4.5:1 contrast minimum against backgrounds
+- All interactive elements: 44x44px minimum
+- Focus states: 3px gradient ring, high contrast
+- Dark mode: Brighter gradients, maintain readability
+- Mobile: Stack all grids to single column, increase padding (p-6)
+- Reduce motion: Disable animations for prefers-reduced-motion users
+- Form inputs: Consistent across modes with gradient focus rings
 
 ---
 
-## Key Differentiators
+## Key Gen Z Differentiators
 
-**Fluid Motion**: Subtle wave/flow SVG patterns in backgrounds, smooth easing curves (ease-in-out)
-**Data Confidence**: Charts feel precise yet approachable, not intimidating
-**Emotional Warmth**: Rounded corners (rounded-xl/2xl), friendly copy, human photos
-**Breathing Room**: Never cramped - generous whitespace between sections
+**Gradient Everything**: Buttons, text, borders, backgrounds - cohesive gradient system
+**Glassmorphism**: Navigation, cards, overlays with blur effects
+**Playful Depth**: Layered elements, floating cards, subtle shadows
+**Modern Polish**: Generous rounded corners (rounded-2xl/3xl), smooth transitions
+**Visual Energy**: Vibrant colors that pop while maintaining hierarchy
+**Contemporary Patterns**: Bento grids, asymmetric layouts, mixed media
 
-This design creates a **calm, confident, and approachable** financial experience that feels distinctly modern while building trust through clarity.
+**Brand Personality**: Confident, energetic, trustworthy - feels like a premium app built for the next generation of savers.
