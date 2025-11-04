@@ -137,42 +137,24 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
 function Home() {
   const { isAuthenticated, isLoading } = useAuth();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const isInstalled = useIsInstalled();
-  const hasRedirected = useRef(false);
+  const redirectedRef = useRef(false);
 
+  // Only redirect once per component mount
   useEffect(() => {
-    // Prevent infinite loops by only redirecting once
-    if (hasRedirected.current || isLoading) return;
+    if (isLoading || redirectedRef.current) return;
     
     if (isAuthenticated) {
-      // Authenticated users always go to dashboard
-      hasRedirected.current = true;
+      redirectedRef.current = true;
       setLocation("/dashboard");
-      return;
+    } else if (isInstalled && location === "/") {
+      // Only redirect installed PWAs from the root path
+      redirectedRef.current = true;
+      window.location.href = "/api/login";
     }
-    
-    if (isInstalled) {
-      // Installed PWA users (not authenticated) go straight to login
-      hasRedirected.current = true;
-      window.location.replace("/api/login");
-    }
-    // Web browser users (not installed, not authenticated) see landing page
-  }, [isAuthenticated, isLoading, isInstalled, setLocation]);
+  }, [isAuthenticated, isLoading, isInstalled, location, setLocation]);
 
-  // Show loading state while checking auth
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Only show landing page to web browser users (not installed PWA)
   return <Landing />;
 }
 
