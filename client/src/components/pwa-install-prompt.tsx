@@ -17,7 +17,6 @@ export function PWAInstallPrompt() {
 
   const isIOS = platform === 'ios';
   const instructions = getInstallInstructions(platform);
-  const platformName = getPlatformDisplayName(platform);
 
   const handleInstall = async () => {
     if (isIOS) {
@@ -47,7 +46,7 @@ export function PWAInstallPrompt() {
           <div className="flex-1">
             <CardTitle className="text-lg">Install SaverFlow</CardTitle>
             <CardDescription className="text-sm">
-              {isIOS ? `Instructions for ${platformName}` : 'Add to your home screen for quick access'}
+              {isIOS ? 'Instructions for iOS' : 'Add to your home screen for quick access'}
             </CardDescription>
           </div>
           <Button

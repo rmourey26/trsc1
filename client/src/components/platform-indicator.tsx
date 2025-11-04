@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { usePlatform } from "@/hooks/use-platform";
-import { getPlatformDisplayName, getPlatformIcon } from "@/lib/platform";
-import { Smartphone, Monitor } from "lucide-react";
+import { getPlatformDisplayName } from "@/lib/platform";
+import { Smartphone, Monitor, Apple, Play } from "lucide-react";
 
 export function PlatformIndicator() {
   const { platform, isInstalled, isTWA } = usePlatform();
@@ -15,13 +15,26 @@ export function PlatformIndicator() {
   }
 
   const platformName = getPlatformDisplayName(platform);
-  const icon = getPlatformIcon(platform);
 
   let displayText = platformName;
-  if (isInstalled) {
-    displayText = `${icon} App`;
-  } else if (isTWA) {
-    displayText = `${icon} Play Store`;
+  let Icon = Monitor;
+  
+  if (platform === 'ios') {
+    Icon = Apple;
+    displayText = isInstalled ? 'iOS App' : 'iOS';
+  } else if (platform === 'android') {
+    Icon = Smartphone;
+    if (isTWA) {
+      displayText = 'Play Store';
+      Icon = Play;
+    } else if (isInstalled) {
+      displayText = 'Android App';
+    } else {
+      displayText = 'Android';
+    }
+  } else if (platform === 'web') {
+    Icon = Monitor;
+    displayText = isInstalled ? 'Web App' : 'Web';
   }
 
   return (
@@ -30,11 +43,7 @@ export function PlatformIndicator() {
       className="gap-1 font-normal"
       data-testid="badge-platform-indicator"
     >
-      {platform === 'web' ? (
-        <Monitor className="h-3 w-3" />
-      ) : (
-        <Smartphone className="h-3 w-3" />
-      )}
+      <Icon className="h-3 w-3" />
       <span className="text-xs">{displayText}</span>
     </Badge>
   );

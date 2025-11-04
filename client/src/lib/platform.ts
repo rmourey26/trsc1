@@ -57,19 +57,6 @@ export function getPlatformDisplayName(platform: PlatformType): string {
   }
 }
 
-export function getPlatformIcon(platform: PlatformType): string {
-  switch (platform) {
-    case 'ios':
-      return '🍎';
-    case 'android':
-      return '🤖';
-    case 'web':
-      return '🌐';
-    default:
-      return '❓';
-  }
-}
-
 export function getInstallInstructions(platform: PlatformType): {
   title: string;
   steps: string[];
