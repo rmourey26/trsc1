@@ -16,6 +16,9 @@ import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
+import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
+import { PWAUpdateNotification } from "@/components/pwa-update-notification";
+import { OfflineIndicator } from "@/components/offline-indicator";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Onboarding from "@/pages/onboarding";
@@ -102,6 +105,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
             
             <div className="flex items-center gap-3">
+              <OfflineIndicator />
               <NotificationBell />
               <a href="/api/logout">
                 <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout">
@@ -241,6 +245,8 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <Router />
+            <PWAInstallPrompt />
+            <PWAUpdateNotification />
           </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>
