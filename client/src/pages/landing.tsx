@@ -71,27 +71,21 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                See your next 90 days of <span className="text-primary">money</span> before it happens.
+                Feel good about your <span className="text-primary">money</span> again.
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
-                SaverFlow predicts your next 90 days of money so you can relax and spend with confidence. Not another budgeting app — your financial calm companion.
+                No stress. No guilt. Just a clear view of what is coming so you can stay ahead.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login" className="w-full sm:w-auto">
                   <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
-                    Start Free Trial
+                    Start free and see your next 90 days instantly
                     <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </a>
-                <Link href="/how-it-works" className="w-full sm:w-auto">
-                  <Button size="lg" variant="outline" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-learn-more">
-                    How It Works
-                    <ChevronRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  </Button>
-                </Link>
               </div>
               <p className="text-sm sm:text-base text-muted-foreground font-medium">
-                Secure, read only. We never move your money.
+                Secure read-only access. It is your money, always.
               </p>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
@@ -247,7 +241,7 @@ export default function Landing() {
           <div className="text-center space-y-4 mb-16">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">How it works in 3 simple steps</h2>
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-              From forecast to savings in seconds. See your next 90 days, get smart insights, and save effortlessly.
+              Connect your bank, see your future, and save automatically.
             </p>
           </div>
 
@@ -266,11 +260,11 @@ export default function Landing() {
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground font-medium">Step 1</div>
-                    <h3 className="text-xl font-bold">Forecast</h3>
+                    <h3 className="text-xl font-bold">Connect your bank in one minute. Zero risk.</h3>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  See your next 90 days of money flow. Know exactly when money comes in, when bills hit, and what you'll have left.
+                  Bank-level encryption. Read-only access. We can view your data but never move your money.
                 </p>
                 <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs">
@@ -314,11 +308,11 @@ export default function Landing() {
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground font-medium">Step 2</div>
-                    <h3 className="text-xl font-bold">Insight</h3>
+                    <h3 className="text-xl font-bold">See where your money will be in 30, 60, and 90 days.</h3>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Get AI-powered analysis of your spending patterns, upcoming shortages, and opportunities to optimize.
+                  We analyze your income, spending, and patterns so you know your cash flow timeline. No spreadsheets. No guesswork.
                 </p>
                 <div className="bg-gradient-to-br from-chart-2/5 to-chart-4/5 rounded-lg p-4 space-y-3">
                   <motion.div
@@ -365,11 +359,11 @@ export default function Landing() {
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground font-medium">Step 3</div>
-                    <h3 className="text-xl font-bold">Save</h3>
+                    <h3 className="text-xl font-bold">Save smarter without thinking about it.</h3>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Approve AI suggestions to save money automatically. No thinking required. Just tap and save.
+                  Our AI offers simple saving suggestions that fit your actual life. Approve with one tap and you're done.
                 </p>
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
