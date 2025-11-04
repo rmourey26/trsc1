@@ -328,9 +328,12 @@ export default function Pricing() {
                       {plan.description}
                     </p>
                     {plan.valueStatement && (
-                      <p className="text-xs text-muted-foreground mt-2 italic">
-                        💡 {plan.valueStatement}
-                      </p>
+                      <div className="flex items-start gap-2 mt-3">
+                        <Sparkles className="w-3.5 h-3.5 text-primary mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-muted-foreground italic">
+                          {plan.valueStatement}
+                        </p>
+                      </div>
                     )}
                   </div>
 
