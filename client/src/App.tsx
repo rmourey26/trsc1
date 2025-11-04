@@ -20,6 +20,7 @@ import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
 import { PWAUpdateNotification } from "@/components/pwa-update-notification";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { PlatformIndicator } from "@/components/platform-indicator";
+import { useIsInstalled } from "@/hooks/use-platform";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Onboarding from "@/pages/onboarding";
@@ -137,13 +138,34 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 function Home() {
   const { isAuthenticated, isLoading } = useAuth();
   const [, setLocation] = useLocation();
+  const isInstalled = useIsInstalled();
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      setLocation("/dashboard");
+    if (!isLoading) {
+      if (isAuthenticated) {
+        // Authenticated users always go to dashboard
+        setLocation("/dashboard");
+      } else if (isInstalled) {
+        // Installed PWA users (not authenticated) go straight to login
+        window.location.href = "/api/login";
+      }
+      // Web browser users (not installed, not authenticated) see landing page
     }
-  }, [isAuthenticated, isLoading, setLocation]);
+  }, [isAuthenticated, isLoading, isInstalled, setLocation]);
 
+  // Show loading state while checking auth
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Only show landing page to web browser users (not installed PWA)
   return <Landing />;
 }
 
