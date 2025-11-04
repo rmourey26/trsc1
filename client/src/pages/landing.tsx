@@ -71,22 +71,28 @@ export default function Landing() {
                 </div>
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Feel good about your <span className="text-primary">money</span> again.
+                Know exactly where your <span className="text-primary">money</span> will be in 90 days.
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
-                No stress. No guilt. Just a clear view of what is coming so you can stay ahead.
+                Built for urban professionals and freelancers who make good money but still feel behind. Get AI-powered forecasts that show you what is coming so you can finally relax.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a href="/api/login" className="w-full sm:w-auto">
                   <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
-                    Start free and see your next 90 days instantly
+                    Start Free
                     <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   </Button>
                 </a>
               </div>
-              <p className="text-sm sm:text-base text-muted-foreground font-medium">
-                Secure read-only access. It is your money, always.
-              </p>
+              <div className="space-y-3 bg-card/50 rounded-2xl p-4 border">
+                <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-chart-4" />
+                  Bank-level security. Your data stays yours.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Read-only access • AES-256 encryption • Never share your info • Cancel anytime
+                </p>
+              </div>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
@@ -678,22 +684,28 @@ export default function Landing() {
       <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/10 via-background to-chart-2/10">
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
-            You deserve to sleep well at night.
+            Stop worrying about money. Start knowing.
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Not wondering if you have enough. Not stressing about what might happen. Just knowing.
+            Join hundreds of professionals and freelancers who see their next 90 days clearly. No spreadsheets. No stress. Just answers.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
             <a href="/api/login">
               <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Get started. Your future self will thank you.
+                Start Free
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </a>
           </div>
-          <p className="text-sm text-muted-foreground pt-4">
-            Start free for 7 days. No credit card. No surprises.
-          </p>
+          <div className="space-y-2 pt-4">
+            <p className="text-sm font-medium text-foreground">
+              7-day free trial • No credit card • Cancel anytime
+            </p>
+            <p className="text-xs text-muted-foreground flex items-center justify-center gap-2">
+              <Shield className="w-3.5 h-3.5" />
+              Bank-level security • Read-only access • Your data stays yours
+            </p>
+          </div>
         </div>
       </section>
 

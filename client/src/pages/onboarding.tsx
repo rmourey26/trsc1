@@ -410,9 +410,11 @@ export default function Onboarding() {
         </div>
 
         {/* Header */}
-        <div className="text-center space-y-3">
-          <h1 className="text-4xl font-bold">Let's get you set up</h1>
-          <p className="text-lg text-muted-foreground">Choose how you'd like to connect your accounts</p>
+        <div className="text-center space-y-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold">See where your money will be in 90 days</h1>
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
+            Takes 2 minutes. Then you'll know exactly where you stand—today, next week, next month.
+          </p>
         </div>
 
         {/* Options */}

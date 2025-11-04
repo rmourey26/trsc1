@@ -15,50 +15,55 @@ const plans = [
   {
     id: "essential",
     name: "Essential",
-    tagline: "For everyday earners",
+    tagline: "Perfect for getting started",
     price: "$4.99",
     yearlyPrice: "$49",
     period: "/month",
-    description: "Everything you need to stay on track",
+    description: "Stop wondering 'Can I afford this?' See your next 90 days.",
     features: [
-      "Connect up to three accounts",
-      "90 day forecasting",
-      "Weekly insights and balance trends",
+      "Connect up to 3 bank accounts",
+      "See where your money will be in 30, 60, 90 days",
+      "Weekly insights on your spending patterns",
     ],
-    cta: "Start free trial",
+    valueStatement: "Save enough for a weekend getaway every month",
+    cta: "Start Free",
     highlighted: true,
   },
   {
     id: "pro",
     name: "Pro",
-    tagline: "For freelancers and planners",
+    tagline: "For serious savers and planners",
     price: "$9.99",
     yearlyPrice: "$99",
     period: "/month",
-    description: "For those who want to plan ahead",
+    description: "Plan your next big purchase with confidence.",
     features: [
-      "Unlimited accounts",
-      "What if scenarios",
-      "Smart save suggestions",
-      "Advanced insights",
+      "Everything in Essential",
+      "Unlimited bank connections",
+      "AI-powered save suggestions",
+      "Test 'what if' scenarios before big decisions",
+      "Advanced spending insights",
     ],
-    cta: "Start free trial",
+    valueStatement: "Build an emergency fund or save for that vacation you've been dreaming about",
+    cta: "Start Free",
     highlighted: false,
   },
   {
     id: "business",
     name: "Business",
-    tagline: "For small teams and side hustlers",
+    tagline: "For freelancers and small teams",
     price: "$14.99",
     yearlyPrice: "$149",
     period: "/month",
-    description: "Everything in Pro, plus team collaboration",
+    description: "Manage irregular income like a pro.",
     features: [
-      "All Pro features",
-      "Payout and invoice tracking",
-      "Tax reserve automation",
+      "Everything in Pro",
+      "Track client payments and invoices",
+      "Automatically set aside money for taxes",
+      "Team access for you + 2 members",
     ],
-    cta: "Start free trial",
+    valueStatement: "Never scramble for tax money again. Always know if you can take that next project.",
+    cta: "Start Free",
     highlighted: false,
   },
 ];
@@ -189,10 +194,10 @@ export default function Pricing() {
             <span>Simple Pricing</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight px-4">
-            Choose the plan that fits you.
+            See your next 90 days. Save smarter. Feel calm.
           </h1>
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-            Start free for seven days No credit card No surprises
+            Choose the plan that helps you stop worrying and start knowing where your money will be.
           </p>
 
           {/* Billing Toggle */}
@@ -313,6 +318,18 @@ export default function Pricing() {
                     {billingPeriod === "monthly" && plan.yearlyPrice && (
                       <p className="text-xs text-muted-foreground mt-2">
                         Billed monthly
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Value Statement */}
+                  <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 border border-primary/10">
+                    <p className="text-sm font-medium text-foreground leading-relaxed">
+                      {plan.description}
+                    </p>
+                    {plan.valueStatement && (
+                      <p className="text-xs text-muted-foreground mt-2 italic">
+                        💡 {plan.valueStatement}
                       </p>
                     )}
                   </div>
