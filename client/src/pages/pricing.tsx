@@ -15,60 +15,50 @@ const plans = [
   {
     id: "essential",
     name: "Essential",
-    tagline: "Clarity for everyday earners",
+    tagline: "For everyday earners",
     price: "$4.99",
     yearlyPrice: "$49",
     period: "/month",
     description: "Everything you need to stay on track",
     features: [
-      "Connect up to 3 banks",
-      "90 day forecast",
+      "Connect up to three accounts",
+      "90 day forecasting",
       "Weekly insights and balance trends",
-      "SmartSave recommendations",
-      "Priority support",
-      "Prorated credit on cancellation",
     ],
-    cta: "Start Free Trial →",
+    cta: "Start free trial",
     highlighted: true,
   },
   {
     id: "pro",
     name: "Pro",
-    tagline: "Perfect for freelancers and planners",
+    tagline: "For freelancers and planners",
     price: "$9.99",
     yearlyPrice: "$99",
     period: "/month",
     description: "For those who want to plan ahead",
     features: [
-      "Unlimited banks",
+      "Unlimited accounts",
       "What if scenarios",
-      "SmartSave recommendations",
+      "Smart save suggestions",
       "Advanced insights",
-      "Early access to new features",
-      "Prorated credit on cancellation",
     ],
-    cta: "Start Free Trial →",
+    cta: "Start free trial",
     highlighted: false,
   },
   {
     id: "business",
     name: "Business",
-    tagline: "For small teams (1 admin + 2 members)",
+    tagline: "For small teams and side hustlers",
     price: "$29.99",
     yearlyPrice: "$306",
     period: "/month",
     description: "Everything in Pro, plus team collaboration",
     features: [
       "All Pro features",
-      "1 admin account + 2 team member seats",
-      "Team collaboration & shared analytics",
-      "Advanced business insights",
       "Payout and invoice tracking",
       "Tax reserve automation",
-      "Priority support",
-      "Prorated credit on cancellation",
     ],
-    cta: "Start Free Trial →",
+    cta: "Start free trial",
     highlighted: false,
   },
 ];
@@ -199,10 +189,10 @@ export default function Pricing() {
             <span>Simple Pricing</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight px-4">
-            Choose <span className="text-primary">your flow</span>
+            Choose the plan that fits you.
           </h1>
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-            Start free for 7 days. No credit card. No surprises.
+            Start free for seven days. No credit card. No surprises.
           </p>
 
           {/* Billing Toggle */}
