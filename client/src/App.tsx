@@ -141,16 +141,20 @@ function Home() {
   const isInstalled = useIsInstalled();
 
   useEffect(() => {
-    if (!isLoading) {
-      if (isAuthenticated) {
-        // Authenticated users always go to dashboard
-        setLocation("/dashboard");
-      } else if (isInstalled) {
-        // Installed PWA users (not authenticated) go straight to login
-        window.location.href = "/api/login";
-      }
-      // Web browser users (not installed, not authenticated) see landing page
+    if (isLoading) return;
+    
+    if (isAuthenticated) {
+      // Authenticated users always go to dashboard
+      setLocation("/dashboard");
+      return;
     }
+    
+    if (isInstalled) {
+      // Installed PWA users (not authenticated) go straight to login
+      // Use replace to avoid back button issues
+      window.location.replace("/api/login");
+    }
+    // Web browser users (not installed, not authenticated) see landing page
   }, [isAuthenticated, isLoading, isInstalled, setLocation]);
 
   // Show loading state while checking auth

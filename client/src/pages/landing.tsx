@@ -11,14 +11,16 @@ import { HamburgerMenu } from "@/components/hamburger-menu";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
   const { toast } = useToast();
   
-  // Check authentication status
+  // Check authentication status - handle 401 gracefully
   const { data: user } = useQuery({
     queryKey: ["/api/auth/user"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
     refetchOnWindowFocus: false,
   });
