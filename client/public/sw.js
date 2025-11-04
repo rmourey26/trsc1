@@ -82,33 +82,33 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => {
-            return cache.match(request).then((cachedResponse) => {
-              if (cachedResponse) {
-                return new Response(
-                  JSON.stringify({
-                    ...JSON.parse(cachedResponse.clone()),
-                    _fromCache: true,
-                    _cachedAt: new Date().toISOString()
-                  }),
-                  {
-                    headers: cachedResponse.headers,
-                    status: cachedResponse.status,
-                    statusText: cachedResponse.statusText
-                  }
-                );
-              }
+          .catch(async () => {
+            const cachedResponse = await cache.match(request);
+            if (cachedResponse) {
+              const cachedData = await cachedResponse.json();
               return new Response(
-                JSON.stringify({ 
-                  error: 'Offline and no cached data available',
-                  offline: true 
+                JSON.stringify({
+                  ...cachedData,
+                  _fromCache: true,
+                  _cachedAt: new Date().toISOString()
                 }),
-                { 
-                  status: 503,
-                  headers: { 'Content-Type': 'application/json' }
+                {
+                  headers: cachedResponse.headers,
+                  status: cachedResponse.status,
+                  statusText: cachedResponse.statusText
                 }
               );
-            });
+            }
+            return new Response(
+              JSON.stringify({ 
+                error: 'Offline and no cached data available',
+                offline: true 
+              }),
+              { 
+                status: 503,
+                headers: { 'Content-Type': 'application/json' }
+              }
+            );
           });
       })
     );
@@ -132,6 +132,20 @@ self.addEventListener('fetch', (event) => {
               cache.put(request, response.clone());
             }
             return response;
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  if (request.mode === 'navigate' || request.destination === '') {
+    event.respondWith(
+      fetch(request).catch(() => {
+        return caches.match('/').then((response) => {
+          return response || new Response('Offline - App not cached', { 
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
           });
         });
       })
