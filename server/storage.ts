@@ -65,9 +65,12 @@ import {
   type InsertOrganization,
   type OrganizationMember,
   type InsertOrganizationMember,
+  type SearchAnalytics,
+  type InsertSearchAnalytics,
+  searchAnalytics,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { encrypt, decrypt, isEncrypted } from "./encryption";
 
 export interface IStorage {
@@ -204,6 +207,12 @@ export interface IStorage {
   findUserByPhone(phoneNumber: string): Promise<User | undefined>;
   createUserWithPhone(data: any): Promise<User>;
   updateUserPhoneVerification(userId: string, updates: any): Promise<void>;
+
+  // Search Analytics operations
+  trackSearch(analytics: InsertSearchAnalytics): Promise<SearchAnalytics>;
+  updateSearchClick(searchId: string, resultType: string, resultId: string): Promise<SearchAnalytics | undefined>;
+  getPopularSearches(limit?: number): Promise<Array<{ query: string; count: number }>>;
+  getFailedSearches(limit?: number): Promise<Array<{ query: string; count: number }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1278,6 +1287,54 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
+  }
+
+  // Search Analytics operations
+  async trackSearch(insertAnalytics: InsertSearchAnalytics): Promise<SearchAnalytics> {
+    const [analytics] = await db.insert(searchAnalytics).values(insertAnalytics).returning();
+    return analytics;
+  }
+
+  async updateSearchClick(searchId: string, resultType: string, resultId: string): Promise<SearchAnalytics | undefined> {
+    const [analytics] = await db
+      .update(searchAnalytics)
+      .set({
+        resultClicked: true,
+        clickedResultType: resultType,
+        clickedResultId: resultId,
+      })
+      .where(eq(searchAnalytics.id, searchId))
+      .returning();
+    return analytics || undefined;
+  }
+
+  async getPopularSearches(limit: number = 10): Promise<Array<{ query: string; count: number }>> {
+    const results = await db
+      .select({
+        query: searchAnalytics.searchQuery,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(searchAnalytics)
+      .groupBy(searchAnalytics.searchQuery)
+      .orderBy(desc(sql`count(*)`))
+      .limit(limit);
+    
+    return results;
+  }
+
+  async getFailedSearches(limit: number = 10): Promise<Array<{ query: string; count: number }>> {
+    const results = await db
+      .select({
+        query: searchAnalytics.searchQuery,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(searchAnalytics)
+      .where(eq(searchAnalytics.resultsCount, 0))
+      .groupBy(searchAnalytics.searchQuery)
+      .orderBy(desc(sql`count(*)`))
+      .limit(limit);
+    
+    return results;
   }
 }
 

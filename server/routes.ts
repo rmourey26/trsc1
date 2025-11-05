@@ -677,6 +677,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cookie Consent - Save user preferences (server-side enforcement)
   app.post("/api/consent", saveConsent);
 
+  // ===== ONBOARDING ROUTES =====
+
+  app.post("/api/onboarding/complete", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, {
+        onboardingCompleted: true,
+        onboardingCompletedAt: new Date(),
+      });
+      
+      // Award points for completing onboarding
+      await awardPoints(userId, 50, "Onboarding completed");
+      
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Complete onboarding error:", error);
+      res.status(500).json({ error: "Failed to complete onboarding" });
+    }
+  });
+
+  app.post("/api/onboarding/tutorial-complete", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, {
+        tutorialCompleted: true,
+        tutorialCompletedAt: new Date(),
+      });
+      
+      // Award points for completing tutorial
+      await awardPoints(userId, 25, "Tutorial completed");
+      
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Complete tutorial error:", error);
+      res.status(500).json({ error: "Failed to complete tutorial" });
+    }
+  });
+
+  app.post("/api/onboarding/feature-discovered", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { featureId } = req.body;
+      
+      if (!featureId) {
+        return res.status(400).json({ error: "Feature ID is required" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      const currentProgress = user.featureDiscoveryProgress || { discoveredFeatures: [] };
+      const discoveredFeatures = currentProgress.discoveredFeatures || [];
+      
+      if (!discoveredFeatures.includes(featureId)) {
+        discoveredFeatures.push(featureId);
+      }
+      
+      const updatedUser = await storage.updateUser(userId, {
+        featureDiscoveryProgress: {
+          discoveredFeatures,
+          lastShownAt: new Date().toISOString(),
+        },
+      });
+      
+      res.json({ user: updatedUser });
+    } catch (error) {
+      console.error("Feature discovered error:", error);
+      res.status(500).json({ error: "Failed to update feature discovery" });
+    }
+  });
+
+  app.post("/api/onboarding/sample-data", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Import the sample data generator
+      const { generateSampleData } = await import("./onboarding/sample-data");
+      
+      const result = await generateSampleData(storage, {
+        userId,
+        monthsOfData: 3,
+      });
+      
+      // Mark user as having sample data
+      await storage.updateUser(userId, {
+        hasSampleData: true,
+      });
+      
+      res.json({
+        success: true,
+        message: "Sample data generated successfully",
+        data: result,
+      });
+    } catch (error) {
+      console.error("Generate sample data error:", error);
+      res.status(500).json({ error: "Failed to generate sample data" });
+    }
+  });
+
+  app.delete("/api/onboarding/sample-data", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Import the sample data clearer
+      const { clearSampleData } = await import("./onboarding/sample-data");
+      
+      const result = await clearSampleData(storage, userId);
+      
+      // Mark user as no longer having sample data
+      await storage.updateUser(userId, {
+        hasSampleData: false,
+      });
+      
+      res.json({
+        success: true,
+        message: "Sample data cleared successfully",
+        data: result,
+      });
+    } catch (error) {
+      console.error("Clear sample data error:", error);
+      res.status(500).json({ error: "Failed to clear sample data" });
+    }
+  });
+
   // ===== SUBSCRIPTION MANAGEMENT ROUTES =====
 
   app.post("/api/user/subscription/pause", isAuthenticated, async (req: any, res: Response) => {

@@ -35,14 +35,17 @@ import {
   Shield,
   Palette,
   Sparkles,
+  PlayCircle,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTheme } from "@/contexts/theme-context";
+import { InteractiveTutorial } from "@/components/onboarding";
 
 export default function Settings() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { mode, setMode } = useTheme();
+  const [showTutorial, setShowTutorial] = useState(false);
 
   // Notification Preferences
   const [emailNotifications, setEmailNotifications] = useState(true);
@@ -184,6 +187,22 @@ export default function Settings() {
         goals: goalNudges,
       },
     });
+  };
+
+  const handleRestartTutorial = () => {
+    setShowTutorial(true);
+  };
+
+  const handleTutorialComplete = () => {
+    setShowTutorial(false);
+    toast({
+      title: "Tutorial completed!",
+      description: "You're all set. Explore SaverFlow at your own pace.",
+    });
+  };
+
+  const handleSkipTutorial = () => {
+    setShowTutorial(false);
   };
 
   // Show loading state while user data is being fetched
@@ -659,6 +678,32 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Restart Tutorial */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PlayCircle className="w-5 h-5" />
+              Interactive Tutorial
+            </CardTitle>
+            <CardDescription>
+              Take a guided tour of SaverFlow features
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              Need a refresher? Restart the interactive tutorial to learn about SaverFlow's features with step-by-step guidance and helpful tooltips.
+            </p>
+            <Button
+              variant="outline"
+              onClick={handleRestartTutorial}
+              data-testid="button-restart-tutorial"
+            >
+              <PlayCircle className="w-4 h-4 mr-2" />
+              Restart Tutorial
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Danger Zone */}
         <Card className="border-destructive/50">
           <CardHeader>
@@ -717,6 +762,14 @@ export default function Settings() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Interactive Tutorial */}
+      {showTutorial && (
+        <InteractiveTutorial
+          onComplete={handleTutorialComplete}
+          onSkip={handleSkipTutorial}
+        />
+      )}
     </div>
   );
 }

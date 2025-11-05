@@ -52,6 +52,14 @@ export const users = pgTable("users", {
   phoneNumberVerified: boolean("phone_number_verified").default(false).notNull(),
   phoneNumberVerifiedAt: timestamp("phone_number_verified_at"),
   authMethod: text("auth_method").default("oidc").notNull(), // oidc, sms, both
+  // Onboarding & Tutorial fields
+  onboardingCompleted: boolean("onboarding_completed").default(false).notNull(),
+  onboardingCompletedAt: timestamp("onboarding_completed_at"),
+  tutorialCompleted: boolean("tutorial_completed").default(false).notNull(),
+  tutorialCompletedAt: timestamp("tutorial_completed_at"),
+  onboardingProgress: jsonb("onboarding_progress"), // {currentStep: number, completedSteps: string[]}
+  featureDiscoveryProgress: jsonb("feature_discovery_progress"), // {discoveredFeatures: string[], lastShownAt: timestamp}
+  hasSampleData: boolean("has_sample_data").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -660,6 +668,40 @@ export const insertSavingsMilestoneSchema = createInsertSchema(savingsMilestones
   createdAt: true,
   completedAt: true,
 });
+
+// Search Analytics table - Track user searches for insights and improvements
+export const searchAnalytics = pgTable("search_analytics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }),
+  searchQuery: text("search_query").notNull(),
+  category: text("category"), // transactions, goals, insights, pages, all
+  resultsCount: integer("results_count").notNull().default(0),
+  resultClicked: boolean("result_clicked").default(false).notNull(),
+  clickedResultType: text("clicked_result_type"), // transaction, goal, suggestion, page
+  clickedResultId: text("clicked_result_id"), // ID of clicked result
+  searchTimeMs: integer("search_time_ms"), // Time taken to execute search
+  voiceSearch: boolean("voice_search").default(false).notNull(), // Was it a voice search?
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_search_analytics_user_id").on(table.userId),
+  index("idx_search_analytics_query").on(table.searchQuery),
+  index("idx_search_analytics_created_at").on(table.createdAt),
+]);
+
+export const searchAnalyticsRelations = relations(searchAnalytics, ({ one }) => ({
+  user: one(users, {
+    fields: [searchAnalytics.userId],
+    references: [users.id],
+  }),
+}));
+
+export const insertSearchAnalyticsSchema = createInsertSchema(searchAnalytics).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type SearchAnalytics = typeof searchAnalytics.$inferSelect;
+export type InsertSearchAnalytics = z.infer<typeof insertSearchAnalyticsSchema>;
 
 // Types
 export type User = typeof users.$inferSelect;

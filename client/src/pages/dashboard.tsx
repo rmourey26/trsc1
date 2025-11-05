@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter, Settings, Palette, DollarSign } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
 import { AchievementBadge } from "@/components/achievement-badge";
@@ -33,6 +33,7 @@ import { ThemePicker } from "@/components/theme-picker";
 import { WidgetCustomizer, useWidgetConfig } from "@/components/dashboard/widget-customizer";
 import { TrendIndicator } from "@/components/ui/trend-indicator";
 import { CircularProgress, MultiRingProgress } from "@/components/ui/circular-progress";
+import { InteractiveTutorial, FeatureDiscovery, WelcomeModal } from "@/components/onboarding";
 import { 
   ComparisonChart, 
   SpendingHeatmap, 
@@ -50,7 +51,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { daysUntilTrialExpires, isTrialExpired } from "@/lib/subscription";
 import { format } from "date-fns";
@@ -70,6 +71,7 @@ interface UserData {
 }
 
 export default function Dashboard() {
+  const [, navigate] = useLocation();
   const [showConfetti, setShowConfetti] = useState(false);
   const [dismissBanner, setDismissBanner] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -77,6 +79,8 @@ export default function Dashboard() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [transactionDetailsOpen, setTransactionDetailsOpen] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const isMobile = useIsMobile();
   const { toast } = useToast();
 
@@ -238,6 +242,62 @@ export default function Dashboard() {
       }
     },
   });
+
+  // Generate sample data mutation
+  const generateSampleDataMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/onboarding/sample-data", {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
+      toast({
+        title: "Sample data loaded!",
+        description: "Explore SaverFlow with realistic sample data.",
+      });
+    },
+  });
+
+  // Onboarding redirect effect
+  useEffect(() => {
+    if (user && !(user as any).onboardingCompleted && !accounts?.length) {
+      navigate("/onboarding");
+    }
+  }, [user, accounts, navigate]);
+
+  // Show welcome modal for first-time users (only if onboarding is completed but tutorial not completed)
+  useEffect(() => {
+    if (user && (user as any).onboardingCompleted && !(user as any).tutorialCompleted) {
+      const hasShownWelcome = localStorage.getItem("welcome_modal_shown");
+      if (!hasShownWelcome) {
+        setShowWelcomeModal(true);
+        localStorage.setItem("welcome_modal_shown", "true");
+      }
+    }
+  }, [user]);
+
+  const handleStartTutorial = () => {
+    setShowWelcomeModal(false);
+    setShowTutorial(true);
+  };
+
+  const handleTutorialComplete = () => {
+    setShowTutorial(false);
+    toast({
+      title: "Tutorial complete!",
+      description: "You're ready to start managing your finances with SaverFlow.",
+    });
+  };
+
+  const handleSkipTutorial = () => {
+    setShowTutorial(false);
+  };
+
+  const handleUseSampleData = () => {
+    setShowWelcomeModal(false);
+    generateSampleDataMutation.mutate();
+  };
 
   const totalBalance = accounts?.reduce((sum, acc) => sum + parseFloat(acc.balance), 0) || 0;
   const monthlyIncome = transactions?.filter(t => t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0) || 0;
@@ -1431,6 +1491,26 @@ export default function Dashboard() {
           </div>
         </div>
       </MobileFilters>
+
+      {/* Interactive Tutorial */}
+      {showTutorial && (
+        <InteractiveTutorial
+          onComplete={handleTutorialComplete}
+          onSkip={handleSkipTutorial}
+        />
+      )}
+
+      {/* Welcome Modal */}
+      <WelcomeModal
+        isOpen={showWelcomeModal}
+        onClose={() => setShowWelcomeModal(false)}
+        onStartTutorial={handleStartTutorial}
+        onUseSampleData={handleUseSampleData}
+        userName={user?.firstName || undefined}
+      />
+
+      {/* Feature Discovery */}
+      <FeatureDiscovery />
     </div>
   );
 }
