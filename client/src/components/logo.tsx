@@ -12,14 +12,23 @@ export function Logo({ size = "md", className = "" }: LogoProps) {
     lg: "h-12",
   };
 
+  const textSizeClasses = {
+    sm: "text-lg",
+    md: "text-xl",
+    lg: "text-2xl",
+  };
+
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <img
         src={logoImage}
         alt="SaverFlow"
-        className={`${sizeClasses[size]} w-auto`}
+        className={`${sizeClasses[size]} w-auto brightness-0 invert`}
         data-testid="logo-image"
       />
+      <span className={`font-bold text-white ${textSizeClasses[size]}`}>
+        SaverFlow
+      </span>
     </div>
   );
 }
