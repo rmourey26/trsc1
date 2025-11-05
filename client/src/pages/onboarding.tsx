@@ -41,5 +41,9 @@ export default function Onboarding() {
     return null;
   }
 
-  return <OnboardingFlow />;
+  const handleComplete = () => {
+    navigate("/dashboard");
+  };
+
+  return <OnboardingFlow onComplete={handleComplete} />;
 }

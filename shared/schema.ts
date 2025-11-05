@@ -60,6 +60,19 @@ export const users = pgTable("users", {
   onboardingProgress: jsonb("onboarding_progress"), // {currentStep: number, completedSteps: string[]}
   featureDiscoveryProgress: jsonb("feature_discovery_progress"), // {discoveredFeatures: string[], lastShownAt: timestamp}
   hasSampleData: boolean("has_sample_data").default(false).notNull(),
+  // Personal Touches fields
+  displayName: text("display_name"), // Custom display name
+  customAvatarUrl: text("custom_avatar_url"), // Custom uploaded avatar URL
+  favoriteEmoji: text("favorite_emoji"), // Favorite emoji/icon
+  birthday: timestamp("birthday"), // Birthday for celebrations
+  seasonalTheme: text("seasonal_theme"), // spring, summer, fall, winter, auto
+  // Notification Preferences
+  notificationPreferences: jsonb("notification_preferences"), // {alerts: bool, achievements: bool, insights: bool, system: bool}
+  quietHoursStart: integer("quiet_hours_start").default(22), // 10pm (22:00)
+  quietHoursEnd: integer("quiet_hours_end").default(7), // 7am
+  notificationFrequency: text("notification_frequency").default("immediate"), // immediate, daily_digest, weekly
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(false).notNull(),
+  pushNotificationsEnabled: boolean("push_notifications_enabled").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -403,6 +416,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   spendingHabitProgress: many(spendingHabitProgress),
   userSavingsChallenges: many(userSavingsChallenges),
   savingsMilestones: many(savingsMilestones),
+  notifications: many(notifications),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -855,6 +869,146 @@ export const insertPhoneVerificationSchema = createInsertSchema(phoneVerificatio
 });
 export type PhoneVerification = typeof phoneVerifications.$inferSelect;
 export type InsertPhoneVerification = z.infer<typeof insertPhoneVerificationSchema>;
+
+// AI Conversation Messages - For conversation view feature
+export const conversationMessages = pgTable("conversation_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull().$type<"user" | "assistant">(), // user or assistant
+  content: text("content").notNull(),
+  context: jsonb("context"), // Financial context (balance, transactions, etc.)
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_conversation_messages_user_id").on(table.userId),
+  index("idx_conversation_messages_created_at").on(table.createdAt),
+]);
+
+// Predictive Alerts - Enhanced alert system with recommendations
+export const predictiveAlerts = pgTable("predictive_alerts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  alertType: text("alert_type").notNull(), // shortage, unusual_spending, budget_exceeded, opportunity
+  severity: text("severity").notNull().$type<"info" | "warning" | "critical">(), // info, warning, critical
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  recommendations: jsonb("recommendations").notNull(), // [{action: string, description: string}]
+  context: jsonb("context"), // Additional context data
+  status: text("status").default("active").notNull().$type<"active" | "dismissed" | "snoozed" | "resolved">(), // active, dismissed, snoozed, resolved
+  snoozedUntil: timestamp("snoozed_until"),
+  dismissedAt: timestamp("dismissed_at"),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_predictive_alerts_user_id").on(table.userId),
+  index("idx_predictive_alerts_status").on(table.status),
+  index("idx_predictive_alerts_created_at").on(table.createdAt),
+]);
+
+// Smart Suggestions - Personalized tips based on behavior
+export const smartSuggestions = pgTable("smart_suggestions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  suggestionType: text("suggestion_type").notNull(), // savings_opportunity, spending_reduction, goal_suggestion, habit_improvement
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  actionLabel: text("action_label"), // "Set up auto-save", "Create goal", etc.
+  actionPayload: jsonb("action_payload"), // Data needed for action
+  priority: integer("priority").default(0).notNull(), // Higher = more important
+  status: text("status").default("active").notNull().$type<"active" | "accepted" | "dismissed">(),
+  feedback: text("feedback"), // User feedback on the suggestion
+  acceptedAt: timestamp("accepted_at"),
+  dismissedAt: timestamp("dismissed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_smart_suggestions_user_id").on(table.userId),
+  index("idx_smart_suggestions_status").on(table.status),
+  index("idx_smart_suggestions_priority").on(table.priority),
+]);
+
+// Insights History - Timeline of all insights for the user
+export const insightsHistory = pgTable("insights_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  insightType: text("insight_type").notNull(), // alert, suggestion, conversation, analysis
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  metadata: jsonb("metadata"), // Additional data about the insight
+  referenceId: varchar("reference_id"), // Link to related alert/suggestion/etc.
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_insights_history_user_id").on(table.userId),
+  index("idx_insights_history_type").on(table.insightType),
+  index("idx_insights_history_created_at").on(table.createdAt),
+]);
+
+// Notifications - Context-aware notification system
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  category: text("category").notNull().$type<"alert" | "achievement" | "insight" | "system">(), // alert, achievement, insight, system
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  priority: text("priority").default("normal").notNull().$type<"urgent" | "high" | "normal" | "low">(), // urgent, high, normal, low
+  isRead: boolean("is_read").default(false).notNull(),
+  actionUrl: text("action_url"), // Deep link to relevant page
+  actionLabel: text("action_label"), // Label for action button
+  metadata: jsonb("metadata"), // Extra data (goalId, amount, etc.)
+  snoozedUntil: timestamp("snoozed_until"),
+  dismissedAt: timestamp("dismissed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_notifications_user_id").on(table.userId),
+  index("idx_notifications_category").on(table.category),
+  index("idx_notifications_is_read").on(table.isRead),
+  index("idx_notifications_created_at").on(table.createdAt),
+]);
+
+// Conversation Messages schemas
+export const insertConversationMessageSchema = createInsertSchema(conversationMessages).omit({
+  id: true,
+  createdAt: true,
+});
+export type ConversationMessage = typeof conversationMessages.$inferSelect;
+export type InsertConversationMessage = z.infer<typeof insertConversationMessageSchema>;
+
+// Predictive Alerts schemas
+export const insertPredictiveAlertSchema = createInsertSchema(predictiveAlerts).omit({
+  id: true,
+  createdAt: true,
+});
+export type PredictiveAlert = typeof predictiveAlerts.$inferSelect;
+export type InsertPredictiveAlert = z.infer<typeof insertPredictiveAlertSchema>;
+
+// Smart Suggestions schemas
+export const insertSmartSuggestionSchema = createInsertSchema(smartSuggestions).omit({
+  id: true,
+  createdAt: true,
+});
+export type SmartSuggestion = typeof smartSuggestions.$inferSelect;
+export type InsertSmartSuggestion = z.infer<typeof insertSmartSuggestionSchema>;
+
+// Insights History schemas
+export const insertInsightsHistorySchema = createInsertSchema(insightsHistory).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsightHistory = typeof insightsHistory.$inferSelect;
+export type InsertInsightHistory = z.infer<typeof insertInsightsHistorySchema>;
+
+// Notifications schemas
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+}));
 
 // Organization schemas
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({

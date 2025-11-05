@@ -11,7 +11,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame, Users } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame, Users, Share2, Accessibility } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -87,9 +87,19 @@ const accountMenuItems = [
     requiresOrganization: true, // Only show for business plan users
   },
   {
+    title: "Export & Share",
+    url: "/dashboard/export",
+    icon: Share2,
+  },
+  {
     title: "Settings",
     url: "/dashboard/settings",
     icon: Settings,
+  },
+  {
+    title: "Accessibility",
+    url: "/dashboard/accessibility",
+    icon: Accessibility,
   },
 ];
 
@@ -117,10 +127,10 @@ export function AppSidebar() {
   });
 
   return (
-    <Sidebar>
+    <Sidebar role="navigation" aria-label="Main navigation sidebar">
       <SidebarHeader className="p-4">
         <Link href="/dashboard">
-          <div className="cursor-pointer">
+          <div className="cursor-pointer" aria-label="Go to dashboard">
             <Logo size="lg" />
           </div>
         </Link>
@@ -129,12 +139,17 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Main</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu role="menu" aria-label="Main menu">
               {mainMenuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.title} role="menuitem">
                   <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
-                      <item.icon className="w-4 h-4" />
+                    <Link 
+                      href={item.url} 
+                      data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}
+                      aria-label={`Navigate to ${item.title}`}
+                      aria-current={location === item.url ? "page" : undefined}
+                    >
+                      <item.icon className="w-4 h-4" aria-hidden="true" />
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -146,12 +161,17 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Account</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu role="menu" aria-label="Account menu">
               {filteredAccountMenuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.title} role="menuitem">
                   <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
-                      <item.icon className="w-4 h-4" />
+                    <Link 
+                      href={item.url} 
+                      data-testid={`link-${item.title.toLowerCase()}`}
+                      aria-label={`Navigate to ${item.title}`}
+                      aria-current={location === item.url ? "page" : undefined}
+                    >
+                      <item.icon className="w-4 h-4" aria-hidden="true" />
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -167,8 +187,9 @@ export function AppSidebar() {
           className="w-full justify-start"
           onClick={handleLogout}
           data-testid="button-logout"
+          aria-label="Sign out of your account"
         >
-          <LogOut className="w-4 h-4 mr-2" />
+          <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
           Sign Out
         </Button>
       </SidebarFooter>

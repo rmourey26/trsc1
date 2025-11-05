@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { AiSuggestion, SavingsGoal } from "@shared/schema";
 import { Confetti } from "@/components/confetti";
 import { AIDisclosure } from "@/components/ai-disclosure";
+import { optimisticSuggestionUpdate } from "@/lib/optimistic-updates";
 import { useState } from "react";
 
 export default function Suggestions() {
@@ -26,11 +27,9 @@ export default function Suggestions() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       return apiRequest("PATCH", `/api/suggestions/${id}`, { status });
     },
+    ...optimisticSuggestionUpdate,
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suggestions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/gamification/achievements"] });
+      optimisticSuggestionUpdate.onSettled();
       
       if (variables.status === "approved") {
         setShowConfetti(true);
@@ -44,6 +43,14 @@ export default function Suggestions() {
           description: "No problem, we'll suggest something different next time.",
         });
       }
+    },
+    onError: (err, variables, context) => {
+      optimisticSuggestionUpdate.onError(err, variables, context);
+      toast({
+        title: "Error",
+        description: "Failed to update suggestion. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 

@@ -3,7 +3,7 @@ import { LayoutDashboard, Wallet, Target, Brain, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { TrendingUp, Sparkles, LinkIcon, Calculator, User, CreditCard, Settings, LogOut, Trophy } from "lucide-react";
+import { TrendingUp, Sparkles, LinkIcon, Calculator, User, CreditCard, Settings, LogOut, Trophy, Accessibility } from "lucide-react";
 import { useState } from "react";
 
 const primaryNavItems = [
@@ -77,6 +77,11 @@ const accountMenuItems = [
     url: "/dashboard/settings",
     icon: Settings,
   },
+  {
+    title: "Accessibility",
+    url: "/dashboard/accessibility",
+    icon: Accessibility,
+  },
 ];
 
 export function BottomNav() {
@@ -95,8 +100,12 @@ export function BottomNav() {
   return (
     <>
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border md:hidden">
-        <div className="flex items-center justify-around h-16 px-2">
+      <nav 
+        className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border md:hidden" 
+        role="navigation" 
+        aria-label="Mobile bottom navigation"
+      >
+        <div className="flex items-center justify-around h-16 px-2" role="menubar">
           {primaryNavItems.map((item) => {
             const isActive = location === item.url;
             const Icon = item.icon;
@@ -112,9 +121,11 @@ export function BottomNav() {
                     : "text-muted-foreground hover:text-foreground"
                 )}
                 data-testid={item.testId}
-                aria-label={item.title}
+                aria-label={`Navigate to ${item.title}`}
+                aria-current={isActive ? "page" : undefined}
+                role="menuitem"
               >
-                <Icon className={cn("w-5 h-5", isActive && "scale-110")} />
+                <Icon className={cn("w-5 h-5", isActive && "scale-110")} aria-hidden="true" />
                 <span className="text-xs font-medium">{item.title}</span>
               </Link>
             );
@@ -161,8 +172,10 @@ export function BottomNav() {
                             )}
                             onClick={() => setOpen(false)}
                             data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                            aria-label={`Navigate to ${item.title}`}
+                            aria-current={isActive ? "page" : undefined}
                           >
-                            <Icon className="w-5 h-5 flex-shrink-0" />
+                            <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                             <span className="font-medium">{item.title}</span>
                           </a>
                         </Link>
@@ -190,8 +203,10 @@ export function BottomNav() {
                             )}
                             onClick={() => setOpen(false)}
                             data-testid={`link-${item.title.toLowerCase()}`}
+                            aria-label={`Navigate to ${item.title}`}
+                            aria-current={isActive ? "page" : undefined}
                           >
-                            <Icon className="w-5 h-5 flex-shrink-0" />
+                            <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                             <span className="font-medium">{item.title}</span>
                           </a>
                         </Link>
@@ -203,8 +218,9 @@ export function BottomNav() {
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left hover-elevate text-destructive"
                       onClick={handleLogout}
                       data-testid="button-logout"
+                      aria-label="Sign out of your account"
                     >
-                      <LogOut className="w-5 h-5 flex-shrink-0" />
+                      <LogOut className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                       <span className="font-medium">Sign Out</span>
                     </button>
                   </div>

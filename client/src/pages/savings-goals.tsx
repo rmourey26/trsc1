@@ -12,6 +12,8 @@ import { Plus, Target, Calendar, TrendingUp, Zap, Pencil, Trash2, DollarSign } f
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { SavingsGoal, MicroGoal } from "@shared/schema";
+import { optimisticGoalUpdate, optimisticGoalDelete } from "@/lib/optimistic-updates";
+import { GoalCardsSkeleton } from "@/components/skeletons";
 import { format } from "date-fns";
 
 export default function SavingsGoals() {
@@ -51,8 +53,9 @@ export default function SavingsGoals() {
     mutationFn: async (data: any) => {
       return apiRequest("POST", "/api/goals", data);
     },
+    ...optimisticGoalUpdate,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
+      optimisticGoalUpdate.onSettled();
       toast({
         title: "Goal created!",
         description: "Your new savings goal has been added.",
@@ -62,7 +65,8 @@ export default function SavingsGoals() {
       setTargetAmount("");
       setDeadline("");
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      optimisticGoalUpdate.onError(err, variables, context);
       toast({
         title: "Error",
         description: "Could not create goal",
@@ -76,8 +80,9 @@ export default function SavingsGoals() {
     mutationFn: async (data: { id: string; updates: any }) => {
       return apiRequest("PATCH", `/api/goals/${data.id}`, data.updates);
     },
+    ...optimisticGoalUpdate,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
+      optimisticGoalUpdate.onSettled();
       toast({
         title: "Goal updated!",
         description: "Your savings goal has been updated successfully.",
@@ -85,7 +90,8 @@ export default function SavingsGoals() {
       setEditDialogOpen(false);
       setSelectedGoal(null);
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      optimisticGoalUpdate.onError(err, variables, context);
       toast({
         title: "Error",
         description: "Could not update goal",
@@ -99,8 +105,9 @@ export default function SavingsGoals() {
     mutationFn: async (id: string) => {
       return apiRequest("DELETE", `/api/goals/${id}`, {});
     },
+    ...optimisticGoalDelete,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/goals"] });
+      optimisticGoalDelete.onSettled();
       toast({
         title: "Goal deleted!",
         description: "Your savings goal has been deleted successfully.",
@@ -108,7 +115,8 @@ export default function SavingsGoals() {
       setDeleteDialogOpen(false);
       setGoalToDelete(null);
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      optimisticGoalDelete.onError(err, variables, context);
       toast({
         title: "Error",
         description: "Could not delete goal",

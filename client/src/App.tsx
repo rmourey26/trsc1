@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/contexts/theme-context";
+import { AccessibilityProvider } from "@/contexts/accessibility-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -22,6 +23,11 @@ import { OfflineIndicator } from "@/components/offline-indicator";
 import { PlatformIndicator } from "@/components/platform-indicator";
 import { useIsInstalled } from "@/hooks/use-platform";
 import { CookieConsent } from "@/components/cookie-consent";
+import { CommandPalette } from "@/components/search";
+import { SkipLink } from "@/components/accessibility/skip-link";
+import { KeyboardShortcutsDialog } from "@/components/accessibility/keyboard-shortcuts-dialog";
+import { HighContrastToggle } from "@/components/accessibility/high-contrast-toggle";
+import { TextSizeControls } from "@/components/accessibility/text-size-controls";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Onboarding from "@/pages/onboarding";
@@ -51,7 +57,9 @@ import Cookies from "@/pages/cookies";
 import Compliance from "@/pages/compliance";
 import DataProtection from "@/pages/data-protection";
 import Team from "@/pages/team";
-import { useEffect, useRef } from "react";
+import ExportShare from "@/pages/export-share";
+import AccessibilitySettings from "@/pages/accessibility-settings";
+import { useEffect, useRef, useState } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -84,6 +92,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
+      <SkipLink />
       <div className="flex h-screen w-full overflow-x-hidden">
         {/* Desktop Sidebar - hidden on mobile */}
         <div className="hidden md:block">
@@ -92,11 +101,15 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
         
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* Simplified Header */}
-          <header className="flex items-center justify-between p-4 h-16 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border sticky top-0 z-30">
+          <header 
+            className="flex items-center justify-between p-4 h-16 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border sticky top-0 z-30"
+            role="banner"
+            aria-label="Main navigation"
+          >
             <div className="flex items-center gap-3">
               {/* Desktop: Show sidebar trigger */}
               <div className="hidden md:block">
-                <SidebarTrigger data-testid="button-sidebar-toggle" />
+                <SidebarTrigger data-testid="button-sidebar-toggle" aria-label="Toggle sidebar navigation" />
               </div>
               
               {/* Logo - Show on all screens */}
@@ -111,18 +124,20 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
               <PlatformIndicator />
               <OfflineIndicator />
               <NotificationBell />
+              <TextSizeControls />
+              <HighContrastToggle />
+              <ThemeToggle />
               <a href="/api/logout">
-                <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout">
+                <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout" aria-label="Sign out of your account">
                   Sign Out
                 </Button>
               </a>
-              <ThemeToggle />
             </div>
           </header>
           
           {/* Main Content with bottom padding for mobile nav */}
           <div className="flex-1 overflow-y-auto overflow-x-hidden pb-0 md:pb-0">
-            <main className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full pb-20 md:pb-8">
+            <main id="main-content" className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full pb-20 md:pb-8" role="main">
               {children}
             </main>
             <Footer />
@@ -246,23 +261,39 @@ function Router() {
           <Team />
         </DashboardLayout>
       </Route>
+      <Route path="/dashboard/export">
+        <DashboardLayout>
+          <ExportShare />
+        </DashboardLayout>
+      </Route>
+      <Route path="/dashboard/accessibility">
+        <DashboardLayout>
+          <AccessibilitySettings />
+        </DashboardLayout>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
 }
 
 function App() {
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-            <PWAInstallPrompt />
-            <PWAUpdateNotification />
-            <CookieConsent />
-          </TooltipProvider>
+          <AccessibilityProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+              <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
+              <KeyboardShortcutsDialog />
+              <PWAInstallPrompt />
+              <PWAUpdateNotification />
+              <CookieConsent />
+            </TooltipProvider>
+          </AccessibilityProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>

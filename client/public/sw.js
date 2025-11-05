@@ -1,6 +1,7 @@
-const CACHE_NAME = 'saverflow-v1';
-const STATIC_CACHE = 'saverflow-static-v1';
-const RUNTIME_CACHE = 'saverflow-runtime-v1';
+const CACHE_NAME = 'saverflow-v2';
+const STATIC_CACHE = 'saverflow-static-v2';
+const RUNTIME_CACHE = 'saverflow-runtime-v2';
+const IMAGE_CACHE = 'saverflow-images-v2';
 
 const STATIC_ASSETS = [
   '/',
@@ -23,10 +24,20 @@ const CACHEABLE_ENDPOINTS = [
   '/api/transactions',
   '/api/gamification/stats',
   '/api/goals',
-  '/api/scenarios'
+  '/api/scenarios',
+  '/api/suggestions',
+  '/api/habits',
+  '/api/challenges'
+];
+
+const STALE_WHILE_REVALIDATE = [
+  '/api/auth/user',
+  '/api/stats',
+  '/api/insights'
 ];
 
 self.addEventListener('install', (event) => {
+  console.log('[SW] Installing service worker...');
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => {
       return cache.addAll(STATIC_ASSETS);
@@ -36,13 +47,17 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  console.log('[SW] Activating service worker...');
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name.startsWith('saverflow-') && 
-                           name !== STATIC_CACHE && 
-                           name !== RUNTIME_CACHE)
+          .filter((name) => 
+            name.startsWith('saverflow-') && 
+            name !== STATIC_CACHE && 
+            name !== RUNTIME_CACHE &&
+            name !== IMAGE_CACHE
+          )
           .map((name) => caches.delete(name))
       );
     })
@@ -58,6 +73,10 @@ function isCacheableEndpoint(url) {
   return CACHEABLE_ENDPOINTS.some(endpoint => url.includes(endpoint));
 }
 
+function isStaleWhileRevalidate(url) {
+  return STALE_WHILE_REVALIDATE.some(endpoint => url.includes(endpoint));
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -68,7 +87,41 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.method !== 'GET') {
-    event.respondWith(fetch(request));
+    event.respondWith(
+      fetch(request).catch(() => {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Offline - mutation queued',
+            offline: true,
+            queued: true
+          }),
+          { 
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        );
+      })
+    );
+    return;
+  }
+
+  if (isStaleWhileRevalidate(url.pathname)) {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then(async (cache) => {
+        const cachedResponse = await cache.match(request);
+        
+        const fetchPromise = fetch(request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => cachedResponse);
+
+        return cachedResponse || fetchPromise;
+      })
+    );
     return;
   }
 
@@ -116,7 +169,29 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (
-    request.destination === 'image' ||
+    request.destination === 'image'
+  ) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then((cache) => {
+        return cache.match(request).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+          return fetch(request).then((response) => {
+            if (response && response.status === 200) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          }).catch(() => {
+            return new Response('', { status: 404 });
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  if (
     request.destination === 'style' ||
     request.destination === 'script' ||
     request.destination === 'font'
@@ -169,6 +244,29 @@ self.addEventListener('message', (event) => {
             .filter((name) => name.startsWith('saverflow-'))
             .map((name) => caches.delete(name))
         );
+      })
+    );
+  }
+
+  if (event.data && event.data.type === 'CACHE_URLS') {
+    event.waitUntil(
+      caches.open(STATIC_CACHE).then((cache) => {
+        return cache.addAll(event.data.urls || []);
+      })
+    );
+  }
+});
+
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-mutations') {
+    event.waitUntil(
+      self.clients.matchAll().then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({
+            type: 'SYNC_MUTATIONS',
+            timestamp: new Date().toISOString()
+          });
+        });
       })
     );
   }

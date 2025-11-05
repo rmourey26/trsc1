@@ -18,6 +18,7 @@ import {
 import confetti from "canvas-confetti";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { optimisticCheckIn } from "@/lib/optimistic-updates";
 import type { UserStats } from "@shared/schema";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, subDays } from "date-fns";
 
@@ -64,8 +65,9 @@ export function StreakTracker({ stats }: StreakTrackerProps) {
     mutationFn: async () => {
       return apiRequest("POST", "/api/gamification/checkin", {});
     },
+    ...optimisticCheckIn,
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gamification/stats"] });
+      optimisticCheckIn.onSettled();
       
       // Celebration confetti
       confetti({
@@ -80,7 +82,8 @@ export function StreakTracker({ stats }: StreakTrackerProps) {
         description: `${data.pointsEarned || 0} XP earned! Current streak: ${data.newStreak || 0} days`,
       });
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      optimisticCheckIn.onError(err, variables, context);
       toast({
         title: "Check-in failed",
         description: "You may have already checked in today",

@@ -677,6 +677,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cookie Consent - Save user preferences (server-side enforcement)
   app.post("/api/consent", saveConsent);
 
+  // ===== WEEKLY SUMMARY EMAIL PREFERENCES =====
+  
+  app.post("/api/user/weekly-summary/preferences", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { enabled, deliveryTime, includeSpending, includeSavings, includeGoals, includeInsights } = req.body;
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Store preferences in nudgePreferences for now (can be extended to separate field)
+      const weeklySummaryPrefs = {
+        ...(user.nudgePreferences as any || {}),
+        weeklySummary: {
+          enabled: enabled || false,
+          deliveryTime: deliveryTime || "09:00",
+          includeSpending: includeSpending !== undefined ? includeSpending : true,
+          includeSavings: includeSavings !== undefined ? includeSavings : true,
+          includeGoals: includeGoals !== undefined ? includeGoals : true,
+          includeInsights: includeInsights !== undefined ? includeInsights : true,
+        }
+      };
+
+      const updatedUser = await storage.updateUser(userId, {
+        nudgePreferences: weeklySummaryPrefs,
+      });
+
+      console.log(`[Weekly Summary] Preferences updated for user ${userId}:`, weeklySummaryPrefs.weeklySummary);
+
+      res.json({ 
+        success: true,
+        preferences: weeklySummaryPrefs.weeklySummary,
+      });
+    } catch (error) {
+      console.error("Save weekly summary preferences error:", error);
+      res.status(500).json({ error: "Failed to save preferences" });
+    }
+  });
+
   // ===== ONBOARDING ROUTES =====
 
   app.post("/api/onboarding/complete", isAuthenticated, async (req: any, res: Response) => {
@@ -688,9 +729,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Award points for completing onboarding
-      await awardPoints(userId, 50, "Onboarding completed");
+      const levelUpInfo = await awardPoints(userId, 100, "Onboarding completed");
       
-      res.json({ user: updatedUser });
+      // Get updated stats
+      const stats = await storage.getUserStats(userId);
+      
+      // Create achievement for completing onboarding
+      const achievement = await storage.createAchievement({
+        userId,
+        achievementType: "onboarding_complete",
+        title: "Quick Learner",
+        description: "Completed SaverFlow onboarding",
+        icon: "sparkles",
+        pointsAwarded: 100,
+      });
+      
+      res.json({ 
+        user: updatedUser,
+        pointsEarned: 100,
+        level: stats?.level || 1,
+        achievements: [achievement.achievementType],
+        leveledUp: levelUpInfo?.leveledUp || false,
+        levelUpMessage: levelUpInfo?.message,
+      });
     } catch (error) {
       console.error("Complete onboarding error:", error);
       res.status(500).json({ error: "Failed to complete onboarding" });
@@ -4227,6 +4288,402 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("[SMS] Verify code error:", error);
       res.status(500).json({ error: "Verification failed" });
+    }
+  });
+
+  // ===== AI INSIGHTS ROUTES =====
+  
+  // Conversation Insights
+  app.get("/api/insights/conversation", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const messages = await storage.getConversationMessages(userId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Get conversation error:", error);
+      res.status(500).json({ error: "Failed to get conversation" });
+    }
+  });
+
+  app.post("/api/insights/conversation", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { message } = req.body;
+
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      // Save user message
+      await storage.createConversationMessage({
+        userId,
+        role: "user",
+        content: message,
+        context: null,
+      });
+
+      // Generate AI response using OpenAI
+      if (!openai) {
+        await storage.createConversationMessage({
+          userId,
+          role: "assistant",
+          content: "AI insights are currently unavailable. Please configure OpenAI API key.",
+          context: null,
+        });
+        return res.json({ success: true });
+      }
+
+      // Get user financial context
+      const accounts = await storage.getAccountsByUserId(userId);
+      const transactions = await storage.getTransactionsByUserId(userId);
+      const goals = await storage.getGoalsByUserId(userId);
+      const stats = await storage.getUserStats(userId);
+
+      const totalBalance = accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
+      const recentTransactions = transactions.slice(0, 10);
+
+      const contextMessage = `User financial context:
+- Total Balance: $${totalBalance.toFixed(2)}
+- Number of accounts: ${accounts.length}
+- Recent transactions: ${recentTransactions.length}
+- Savings goals: ${goals.length}
+- FlowScore: ${stats?.flowScore || 0}/100
+
+User question: ${message}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful financial assistant for SaverFlow. Provide clear, concise advice about personal finance, budgeting, and savings. Be encouraging and supportive. Keep responses under 150 words."
+          },
+          {
+            role: "user",
+            content: contextMessage
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 300,
+      });
+
+      const aiResponse = completion.choices[0]?.message?.content || "I'm sorry, I couldn't generate a response.";
+
+      // Save AI response
+      await storage.createConversationMessage({
+        userId,
+        role: "assistant",
+        content: aiResponse,
+        context: {
+          balance: totalBalance,
+          flowScore: stats?.flowScore,
+        },
+      });
+
+      // Add to insights history
+      await storage.createInsightHistory({
+        userId,
+        insightType: "conversation",
+        title: "AI Conversation",
+        content: `Q: ${message.substring(0, 100)}... A: ${aiResponse.substring(0, 100)}...`,
+        metadata: { userMessage: message },
+        referenceId: null,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Send message error:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  // Predictive Alerts
+  app.get("/api/insights/alerts", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const alerts = await storage.getPredictiveAlerts(userId);
+      res.json(alerts);
+    } catch (error) {
+      console.error("Get alerts error:", error);
+      res.status(500).json({ error: "Failed to get alerts" });
+    }
+  });
+
+  app.post("/api/insights/alerts", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const alertData = req.body;
+
+      const alert = await storage.createPredictiveAlert({
+        userId,
+        ...alertData,
+      });
+
+      // Add to insights history
+      await storage.createInsightHistory({
+        userId,
+        insightType: "alert",
+        title: alert.title,
+        content: alert.message,
+        metadata: { severity: alert.severity, alertType: alert.alertType },
+        referenceId: alert.id,
+      });
+
+      res.json(alert);
+    } catch (error) {
+      console.error("Create alert error:", error);
+      res.status(500).json({ error: "Failed to create alert" });
+    }
+  });
+
+  app.patch("/api/insights/alerts/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+
+      const alert = await storage.updatePredictiveAlert(id, updates);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+
+      res.json(alert);
+    } catch (error) {
+      console.error("Update alert error:", error);
+      res.status(500).json({ error: "Failed to update alert" });
+    }
+  });
+
+  // Smart Suggestions
+  app.get("/api/insights/suggestions", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const suggestions = await storage.getActiveSmartSuggestions(userId);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Get suggestions error:", error);
+      res.status(500).json({ error: "Failed to get suggestions" });
+    }
+  });
+
+  app.post("/api/insights/suggestions", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const suggestionData = req.body;
+
+      const suggestion = await storage.createSmartSuggestion({
+        userId,
+        ...suggestionData,
+      });
+
+      // Add to insights history
+      await storage.createInsightHistory({
+        userId,
+        insightType: "suggestion",
+        title: suggestion.title,
+        content: suggestion.description,
+        metadata: { suggestionType: suggestion.suggestionType },
+        referenceId: suggestion.id,
+      });
+
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Create suggestion error:", error);
+      res.status(500).json({ error: "Failed to create suggestion" });
+    }
+  });
+
+  app.patch("/api/insights/suggestions/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+
+      const suggestion = await storage.updateSmartSuggestion(id, updates);
+      
+      if (!suggestion) {
+        return res.status(404).json({ error: "Suggestion not found" });
+      }
+
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Update suggestion error:", error);
+      res.status(500).json({ error: "Failed to update suggestion" });
+    }
+  });
+
+  // Insights Timeline
+  app.get("/api/insights/timeline", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const history = await storage.getInsightsHistory(userId);
+      res.json(history);
+    } catch (error) {
+      console.error("Get timeline error:", error);
+      res.status(500).json({ error: "Failed to get timeline" });
+    }
+  });
+
+  app.get("/api/insights/timeline/export", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const history = await storage.getInsightsHistory(userId);
+
+      // Create CSV
+      const csvRows = [
+        ["Date", "Type", "Title", "Content"],
+        ...history.map(insight => [
+          new Date(insight.createdAt).toISOString(),
+          insight.insightType,
+          insight.title,
+          insight.content.replace(/"/g, '""'),
+        ])
+      ];
+
+      const csvContent = csvRows.map(row => 
+        row.map(cell => `"${cell}"`).join(",")
+      ).join("\n");
+
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="insights-timeline-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.send(csvContent);
+    } catch (error) {
+      console.error("Export timeline error:", error);
+      res.status(500).json({ error: "Failed to export timeline" });
+    }
+  });
+
+  // Notification routes
+  app.get("/api/notifications", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const notifications = await storage.getNotifications(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Get notifications error:", error);
+      res.status(500).json({ error: "Failed to get notifications" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { isRead } = req.body;
+      const notification = await storage.markNotificationAsRead(id, isRead);
+      
+      if (!notification) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+      
+      res.json(notification);
+    } catch (error) {
+      console.error("Mark notification error:", error);
+      res.status(500).json({ error: "Failed to update notification" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/snooze", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { snoozedUntil } = req.body;
+      const notification = await storage.snoozeNotification(id, snoozedUntil);
+      
+      if (!notification) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+      
+      res.json(notification);
+    } catch (error) {
+      console.error("Snooze notification error:", error);
+      res.status(500).json({ error: "Failed to snooze notification" });
+    }
+  });
+
+  app.delete("/api/notifications/:id", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.dismissNotification(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Dismiss notification error:", error);
+      res.status(500).json({ error: "Failed to dismiss notification" });
+    }
+  });
+
+  app.post("/api/notifications/mark-all-read", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.markAllNotificationsAsRead(userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Mark all read error:", error);
+      res.status(500).json({ error: "Failed to mark all as read" });
+    }
+  });
+
+  app.delete("/api/notifications/clear-all", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.clearAllNotifications(userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Clear all notifications error:", error);
+      res.status(500).json({ error: "Failed to clear notifications" });
+    }
+  });
+
+  // User preferences routes
+  app.get("/api/user/preferences", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({
+        displayName: user.displayName,
+        customAvatarUrl: user.customAvatarUrl,
+        favoriteEmoji: user.favoriteEmoji,
+        birthday: user.birthday,
+        seasonalTheme: user.seasonalTheme,
+        notificationPreferences: user.notificationPreferences,
+        quietHoursStart: user.quietHoursStart,
+        quietHoursEnd: user.quietHoursEnd,
+        notificationFrequency: user.notificationFrequency,
+        emailNotificationsEnabled: user.emailNotificationsEnabled,
+        pushNotificationsEnabled: user.pushNotificationsEnabled,
+      });
+    } catch (error) {
+      console.error("Get preferences error:", error);
+      res.status(500).json({ error: "Failed to get preferences" });
+    }
+  });
+
+  app.patch("/api/user/preferences", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updates = req.body;
+      
+      await storage.updateUser(userId, updates);
+      const updatedUser = await storage.getUser(userId);
+      
+      res.json({
+        displayName: updatedUser?.displayName,
+        customAvatarUrl: updatedUser?.customAvatarUrl,
+        favoriteEmoji: updatedUser?.favoriteEmoji,
+        birthday: updatedUser?.birthday,
+        seasonalTheme: updatedUser?.seasonalTheme,
+        notificationPreferences: updatedUser?.notificationPreferences,
+        quietHoursStart: updatedUser?.quietHoursStart,
+        quietHoursEnd: updatedUser?.quietHoursEnd,
+        notificationFrequency: updatedUser?.notificationFrequency,
+        emailNotificationsEnabled: updatedUser?.emailNotificationsEnabled,
+        pushNotificationsEnabled: updatedUser?.pushNotificationsEnabled,
+      });
+    } catch (error) {
+      console.error("Update preferences error:", error);
+      res.status(500).json({ error: "Failed to update preferences" });
     }
   });
 

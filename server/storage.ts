@@ -22,6 +22,7 @@ import {
   savingsMilestones,
   organizations,
   organizationMembers,
+  notifications,
   type User,
   type InsertUser,
   type UpsertUser,
@@ -68,6 +69,20 @@ import {
   type SearchAnalytics,
   type InsertSearchAnalytics,
   searchAnalytics,
+  conversationMessages,
+  predictiveAlerts,
+  smartSuggestions,
+  insightsHistory,
+  type ConversationMessage,
+  type InsertConversationMessage,
+  type PredictiveAlert,
+  type InsertPredictiveAlert,
+  type SmartSuggestion,
+  type InsertSmartSuggestion,
+  type InsightHistory,
+  type InsertInsightHistory,
+  type Notification,
+  type InsertNotification,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
@@ -180,6 +195,20 @@ export interface IStorage {
   createMilestone(milestone: InsertSavingsMilestone): Promise<SavingsMilestone>;
   updateMilestone(id: string, updates: Partial<SavingsMilestone>): Promise<SavingsMilestone | undefined>;
 
+  // AI Insights operations
+  getConversationMessages(userId: string): Promise<any[]>;
+  createConversationMessage(message: any): Promise<any>;
+  getPredictiveAlerts(userId: string): Promise<any[]>;
+  getActivePredictiveAlerts(userId: string): Promise<any[]>;
+  createPredictiveAlert(alert: any): Promise<any>;
+  updatePredictiveAlert(id: string, updates: Partial<any>): Promise<any | undefined>;
+  getSmartSuggestions(userId: string): Promise<any[]>;
+  getActiveSmartSuggestions(userId: string): Promise<any[]>;
+  createSmartSuggestion(suggestion: any): Promise<any>;
+  updateSmartSuggestion(id: string, updates: Partial<any>): Promise<any | undefined>;
+  getInsightsHistory(userId: string): Promise<any[]>;
+  createInsightHistory(insight: any): Promise<any>;
+
   // Organization operations (Business Plan)
   getOrganization(id: string): Promise<Organization | undefined>;
   getOrganizationByOwnerId(ownerId: string): Promise<Organization | undefined>;
@@ -213,6 +242,16 @@ export interface IStorage {
   updateSearchClick(searchId: string, resultType: string, resultId: string): Promise<SearchAnalytics | undefined>;
   getPopularSearches(limit?: number): Promise<Array<{ query: string; count: number }>>;
   getFailedSearches(limit?: number): Promise<Array<{ query: string; count: number }>>;
+
+  // Notification operations
+  getNotifications(userId: string): Promise<any[]>;
+  getUnreadNotifications(userId: string): Promise<any[]>;
+  createNotification(notification: any): Promise<any>;
+  markNotificationAsRead(id: string, isRead: boolean): Promise<any | undefined>;
+  snoozeNotification(id: string, snoozedUntil: string): Promise<any | undefined>;
+  dismissNotification(id: string): Promise<void>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
+  clearAllNotifications(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1335,6 +1374,176 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
     
     return results;
+  }
+
+  // AI Insights operations
+  async getConversationMessages(userId: string): Promise<ConversationMessage[]> {
+    const messages = await db
+      .select()
+      .from(conversationMessages)
+      .where(eq(conversationMessages.userId, userId))
+      .orderBy(conversationMessages.createdAt);
+    return messages;
+  }
+
+  async createConversationMessage(message: InsertConversationMessage): Promise<ConversationMessage> {
+    const [created] = await db.insert(conversationMessages).values(message).returning();
+    return created;
+  }
+
+  async getPredictiveAlerts(userId: string): Promise<PredictiveAlert[]> {
+    const alerts = await db
+      .select()
+      .from(predictiveAlerts)
+      .where(eq(predictiveAlerts.userId, userId))
+      .orderBy(desc(predictiveAlerts.createdAt));
+    return alerts;
+  }
+
+  async getActivePredictiveAlerts(userId: string): Promise<PredictiveAlert[]> {
+    const alerts = await db
+      .select()
+      .from(predictiveAlerts)
+      .where(
+        and(
+          eq(predictiveAlerts.userId, userId),
+          eq(predictiveAlerts.status, 'active')
+        )
+      )
+      .orderBy(desc(predictiveAlerts.createdAt));
+    return alerts;
+  }
+
+  async createPredictiveAlert(alert: InsertPredictiveAlert): Promise<PredictiveAlert> {
+    const [created] = await db.insert(predictiveAlerts).values(alert).returning();
+    return created;
+  }
+
+  async updatePredictiveAlert(id: string, updates: Partial<PredictiveAlert>): Promise<PredictiveAlert | undefined> {
+    const [updated] = await db
+      .update(predictiveAlerts)
+      .set(updates)
+      .where(eq(predictiveAlerts.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getSmartSuggestions(userId: string): Promise<SmartSuggestion[]> {
+    const suggestions = await db
+      .select()
+      .from(smartSuggestions)
+      .where(eq(smartSuggestions.userId, userId))
+      .orderBy(desc(smartSuggestions.priority), desc(smartSuggestions.createdAt));
+    return suggestions;
+  }
+
+  async getActiveSmartSuggestions(userId: string): Promise<SmartSuggestion[]> {
+    const suggestions = await db
+      .select()
+      .from(smartSuggestions)
+      .where(
+        and(
+          eq(smartSuggestions.userId, userId),
+          eq(smartSuggestions.status, 'active')
+        )
+      )
+      .orderBy(desc(smartSuggestions.priority), desc(smartSuggestions.createdAt));
+    return suggestions;
+  }
+
+  async createSmartSuggestion(suggestion: InsertSmartSuggestion): Promise<SmartSuggestion> {
+    const [created] = await db.insert(smartSuggestions).values(suggestion).returning();
+    return created;
+  }
+
+  async updateSmartSuggestion(id: string, updates: Partial<SmartSuggestion>): Promise<SmartSuggestion | undefined> {
+    const [updated] = await db
+      .update(smartSuggestions)
+      .set(updates)
+      .where(eq(smartSuggestions.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getInsightsHistory(userId: string): Promise<InsightHistory[]> {
+    const history = await db
+      .select()
+      .from(insightsHistory)
+      .where(eq(insightsHistory.userId, userId))
+      .orderBy(desc(insightsHistory.createdAt));
+    return history;
+  }
+
+  async createInsightHistory(insight: InsertInsightHistory): Promise<InsightHistory> {
+    const [created] = await db.insert(insightsHistory).values(insight).returning();
+    return created;
+  }
+
+  // Notification operations
+  async getNotifications(userId: string): Promise<Notification[]> {
+    const notifs = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
+    return notifs;
+  }
+
+  async getUnreadNotifications(userId: string): Promise<Notification[]> {
+    const notifs = await db
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.isRead, false)
+        )
+      )
+      .orderBy(desc(notifications.createdAt));
+    return notifs;
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [created] = await db.insert(notifications).values(notification).returning();
+    return created;
+  }
+
+  async markNotificationAsRead(id: string, isRead: boolean): Promise<Notification | undefined> {
+    const [updated] = await db
+      .update(notifications)
+      .set({ isRead })
+      .where(eq(notifications.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async snoozeNotification(id: string, snoozedUntil: string): Promise<Notification | undefined> {
+    const [updated] = await db
+      .update(notifications)
+      .set({ snoozedUntil: new Date(snoozedUntil) })
+      .where(eq(notifications.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async dismissNotification(id: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ dismissedAt: new Date() })
+      .where(eq(notifications.id, id));
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
+  }
+
+  async clearAllNotifications(userId: string): Promise<void> {
+    await db
+      .delete(notifications)
+      .where(eq(notifications.userId, userId));
   }
 }
 

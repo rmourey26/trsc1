@@ -51,7 +51,7 @@ Key technical features include:
 - **Savings Challenges**: Comprehensive opt-in challenge system with hot streak tracking and multiplier rewards.
 - **Predictive Analytics**: AI-powered payday prediction, shortage alerts, spending pattern analysis, category forecasting, and personalized insights dashboard.
 - **Open Banking Integration System™**: Provider-agnostic banking integration architecture supporting multiple providers (Plaid active in sandbox, Tink, Finicity, Yodlee planned) using an Adapter Pattern.
-- **Onboarding**: Streamlined user setup including account creation, sample data, and initial AI suggestions.
+- **Enhanced Onboarding System (Nov 2025)**: Multi-step wizard with progressive disclosure, bank connection (Plaid), notifications setup, privacy preferences, interactive tutorial with replay option, and celebration modal with confetti/rewards. Features 6-step flow (Welcome, Goals, Bank Connection, Notifications, Privacy, Completion), skip/later options on each step, smooth transitions, progressive feature discovery based on user milestones, sample data generation/clearing, and gamification rewards (100 points + achievement). Components: OnboardingFlow, BankConnectionStep, CompletionCelebration, FeatureDiscovery, InteractiveTutorial (replayable from settings), WelcomeModal. Backend routes: POST /api/onboarding/complete (with rewards), POST /api/onboarding/sample-data, DELETE /api/onboarding/sample-data, POST /api/onboarding/feature-discovered, POST /api/onboarding/tutorial-complete.
 - **Security**: Account management for connections and data deletion.
 - **Legal Compliance**: GDPR/CCPA-compliant privacy, terms of service, consent checkboxes, AI disclosure, and financial disclaimers.
 
