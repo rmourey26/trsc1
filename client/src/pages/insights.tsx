@@ -27,11 +27,11 @@ import type {
   SpendingPattern, 
   CategoryForecast 
 } from "@shared/schema";
-import ConversationInsights from "@/components/insights/conversation-insights";
-import PredictiveAlerts from "@/components/insights/predictive-alerts";
-import SmartSuggestions from "@/components/insights/smart-suggestions";
-import InsightsTimeline from "@/components/insights/insights-timeline";
-import ExplainThis from "@/components/insights/explain-this";
+import { ConversationInsights } from "@/components/insights/conversation-insights";
+import { PredictiveAlerts } from "@/components/insights/predictive-alerts";
+import { SmartSuggestions } from "@/components/insights/smart-suggestions";
+import { InsightsTimeline } from "@/components/insights/insights-timeline";
+import { ExplainThis } from "@/components/insights/explain-this";
 
 export default function Insights() {
   // Fetch payday prediction
@@ -198,8 +198,8 @@ export default function Insights() {
                     <Calendar className="w-5 h-5 text-primary" />
                     <CardTitle>Next Payday</CardTitle>
                     <ExplainThis
-                      title="Next Payday Prediction"
-                      content="We analyze your income history to predict when you'll receive your next paycheck. This helps you plan your spending and avoid shortages."
+                      topic="Next Payday Prediction"
+                      explanation="We analyze your income history to predict when you'll receive your next paycheck. This helps you plan your spending and avoid shortages."
                     />
                   </div>
                   <Button
@@ -279,8 +279,8 @@ export default function Insights() {
                     <AlertTriangle className="w-5 h-5 text-destructive" />
                     <CardTitle>Shortage Alerts</CardTitle>
                     <ExplainThis
-                      title="Shortage Alerts"
-                      content="These are warnings about potential cash flow issues based on your spending patterns and upcoming bills. Address these early to avoid overdrafts."
+                      topic="Shortage Alerts"
+                      explanation="These are warnings about potential cash flow issues based on your spending patterns and upcoming bills. Address these early to avoid overdrafts."
                     />
                   </div>
                   <Button
@@ -357,8 +357,8 @@ export default function Insights() {
                     <BarChart3 className="w-5 h-5 text-primary" />
                     <CardTitle>Spending Patterns</CardTitle>
                     <ExplainThis
-                      title="Spending Patterns"
-                      content="We track your monthly averages and trends by category to help you understand where your money goes. Green trends mean you're spending less, red means more."
+                      topic="Spending Patterns"
+                      explanation="We track your monthly averages and trends by category to help you understand where your money goes. Green trends mean you're spending less, red means more."
                     />
                   </div>
                   <CardDescription>Monthly averages and trends by category</CardDescription>
@@ -440,8 +440,8 @@ export default function Insights() {
                     <DollarSign className="w-5 h-5 text-primary" />
                     <CardTitle>Next Month Forecast</CardTitle>
                     <ExplainThis
-                      title="Category Forecasts"
-                      content="Based on your historical spending, we predict how much you'll spend in each category next month. This helps you budget more accurately."
+                      topic="Category Forecasts"
+                      explanation="Based on your historical spending, we predict how much you'll spend in each category next month. This helps you budget more accurately."
                     />
                   </div>
                   <CardDescription>Predicted spending for upcoming month</CardDescription>

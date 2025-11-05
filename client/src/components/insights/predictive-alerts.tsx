@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tantml:query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -160,13 +160,13 @@ export function PredictiveAlerts() {
                           </AlertDescription>
                         </div>
 
-                        {alert.recommendations && (alert.recommendations as any[]).length > 0 && (
+                        {Array.isArray(alert.recommendations) && alert.recommendations.length > 0 && (
                           <div className="space-y-2">
                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                               Recommendations
                             </p>
                             <div className="space-y-2">
-                              {(alert.recommendations as any[]).map((rec, recIndex) => (
+                              {alert.recommendations.map((rec: any, recIndex: number) => (
                                 <div
                                   key={recIndex}
                                   className="flex items-start gap-2 text-sm"
