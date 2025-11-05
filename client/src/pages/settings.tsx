@@ -37,12 +37,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { useTheme } from "@/components/theme-provider";
+import { useTheme } from "@/contexts/theme-context";
 
 export default function Settings() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const { theme, setTheme } = useTheme();
+  const { mode, setMode } = useTheme();
 
   // Notification Preferences
   const [emailNotifications, setEmailNotifications] = useState(true);
@@ -251,14 +251,14 @@ export default function Settings() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label htmlFor="theme-select">Theme</Label>
+                  <Label htmlFor="theme-select">Theme Mode</Label>
                   <p className="text-sm text-muted-foreground">
-                    Choose your interface color scheme
+                    Choose between light or dark mode
                   </p>
                 </div>
                 <Select
-                  value={theme}
-                  onValueChange={(value: "light" | "dark" | "system") => setTheme(value)}
+                  value={mode}
+                  onValueChange={(value: "light" | "dark") => setMode(value as "light" | "dark")}
                 >
                   <SelectTrigger className="w-[180px]" data-testid="select-theme">
                     <SelectValue placeholder="Select theme" />
@@ -266,7 +266,6 @@ export default function Settings() {
                   <SelectContent>
                     <SelectItem value="light">Light</SelectItem>
                     <SelectItem value="dark">Dark</SelectItem>
-                    <SelectItem value="system">System</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

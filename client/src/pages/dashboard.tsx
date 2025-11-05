@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter, Settings, Palette } from "lucide-react";
 import { Link } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
@@ -26,12 +26,26 @@ import { HabitsWidget } from "@/components/habits-widget";
 import { ChallengesWidget } from "@/components/challenges-widget";
 import { PaydayPredictionWidget } from "@/components/payday-prediction-widget";
 import { ShortageAlertsWidget } from "@/components/shortage-alerts-widget";
+import { PersonalizedGreeting } from "@/components/dashboard/personalized-greeting";
+import { QuickActionsFab } from "@/components/dashboard/quick-actions-fab";
+import { PreferencesModal } from "@/components/dashboard/preferences-modal";
+import { ThemePicker } from "@/components/theme-picker";
+import { WidgetCustomizer, useWidgetConfig } from "@/components/dashboard/widget-customizer";
+import { TrendIndicator } from "@/components/ui/trend-indicator";
+import { CircularProgress, MultiRingProgress } from "@/components/ui/circular-progress";
+import { 
+  ComparisonChart, 
+  SpendingHeatmap, 
+  CashFlowTimeline, 
+  EnhancedForecastChart 
+} from "@/components/charts";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { daysUntilTrialExpires, isTrialExpired } from "@/lib/subscription";
 import { format } from "date-fns";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface UserData {
   user: {
@@ -49,7 +63,12 @@ interface UserData {
 export default function Dashboard() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [dismissBanner, setDismissBanner] = useState(false);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const { toast } = useToast();
+
+  // Widget configuration
+  const widgetConfig = useWidgetConfig();
 
   // Transaction filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -346,9 +365,66 @@ export default function Dashboard() {
     setEndDate("");
   };
 
+  // Calculate financial health based on FlowScore
+  const financialHealth = useMemo(() => {
+    if (!stats?.flowScore) return "good";
+    const score = stats.flowScore;
+    if (score >= 80) return "excellent";
+    if (score >= 60) return "good";
+    if (score >= 40) return "fair";
+    return "poor";
+  }, [stats]);
+
   return (
     <div className="space-y-6 overflow-x-hidden">
       <Confetti show={showConfetti} onComplete={() => setShowConfetti(false)} />
+      
+      {/* Personalized Greeting & Settings */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <PersonalizedGreeting 
+          userName={user?.fullName || user?.username || "Friend"}
+          financialHealth={financialHealth as any}
+        />
+        <div className="flex gap-2">
+          <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="default" data-testid="button-customize">
+                <Palette className="w-4 h-4 mr-2" />
+                Customize
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Customize Your Dashboard</DialogTitle>
+                <DialogDescription>
+                  Personalize your SaverFlow experience
+                </DialogDescription>
+              </DialogHeader>
+              <Tabs defaultValue="theme" className="mt-4">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="theme">Theme</TabsTrigger>
+                  <TabsTrigger value="widgets">Widgets</TabsTrigger>
+                </TabsList>
+                <TabsContent value="theme" className="mt-6">
+                  <ThemePicker />
+                </TabsContent>
+                <TabsContent value="widgets" className="mt-6">
+                  <WidgetCustomizer onConfigChange={() => {}} />
+                </TabsContent>
+              </Tabs>
+            </DialogContent>
+          </Dialog>
+          <Button 
+            variant="outline" 
+            size="default"
+            onClick={() => setPreferencesOpen(true)}
+            data-testid="button-preferences"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Preferences
+          </Button>
+        </div>
+      </div>
       
       {/* Trial Expiration Banner */}
       {showTrialBanner && (
@@ -680,6 +756,97 @@ export default function Dashboard() {
 
       {/* Spending Breakdown */}
       <SpendingBreakdown transactions={transactions} />
+
+      {/* Advanced Data Visualizations Section */}
+      <div className="space-y-4">
+        <SectionHeader 
+          title="Interactive Data Visualizations"
+          description="Explore your financial data with advanced, interactive charts"
+        />
+        
+        {/* Enhanced Forecast with Zoom & Pan */}
+        <EnhancedForecastChart 
+          transactions={transactions}
+          balance={totalBalance}
+          forecastDays={30}
+          data-testid="chart-enhanced-forecast"
+        />
+
+        {/* Comparison Charts */}
+        <ComparisonChart 
+          transactions={transactions}
+          data-testid="chart-comparison"
+        />
+
+        {/* Cash Flow Timeline */}
+        <CashFlowTimeline 
+          transactions={transactions}
+          balance={totalBalance}
+          forecastDays={30}
+          data-testid="chart-cash-flow"
+        />
+
+        {/* Spending Heatmap */}
+        <SpendingHeatmap 
+          transactions={transactions}
+          data-testid="chart-spending-heatmap"
+        />
+      </div>
+
+      {/* Savings Goals with Circular Progress */}
+      {goals && goals.length > 0 && (
+        <div className="space-y-4">
+          <SectionHeader 
+            title="Savings Goals Progress"
+            description="Track your goals with interactive progress rings"
+          />
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {goals.slice(0, 6).map((goal) => {
+              const progress = (parseFloat(goal.currentAmount) / parseFloat(goal.targetAmount)) * 100;
+              const isNearCompletion = progress >= 90;
+              
+              return (
+                <Card key={goal.id} className={isNearCompletion ? 'border-chart-4/30' : ''}>
+                  <CardHeader>
+                    <CardTitle className="text-lg">{goal.name}</CardTitle>
+                    <CardDescription>
+                      Target: ${parseFloat(goal.targetAmount).toFixed(2)}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-center gap-4">
+                    <CircularProgress
+                      value={parseFloat(goal.currentAmount)}
+                      max={parseFloat(goal.targetAmount)}
+                      size={140}
+                      strokeWidth={10}
+                      showPercentage={true}
+                      gradient={true}
+                      pulse={isNearCompletion}
+                      data-testid={`progress-goal-${goal.id}`}
+                    />
+                    <div className="text-center space-y-1">
+                      <div className="text-2xl font-bold">
+                        ${parseFloat(goal.currentAmount).toFixed(2)}
+                      </div>
+                      <div className="flex items-center gap-2 justify-center">
+                        <TrendIndicator
+                          value={parseFloat(goal.currentAmount)}
+                          previousValue={0}
+                          size="sm"
+                          showMessage={false}
+                        />
+                        <span className="text-sm text-muted-foreground">
+                          ${(parseFloat(goal.targetAmount) - parseFloat(goal.currentAmount)).toFixed(2)} to go
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent Transactions */}
@@ -1061,6 +1228,12 @@ export default function Dashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Preferences Modal */}
+      <PreferencesModal open={preferencesOpen} onOpenChange={setPreferencesOpen} />
+
+      {/* Quick Actions FAB */}
+      <QuickActionsFab />
     </div>
   );
 }
