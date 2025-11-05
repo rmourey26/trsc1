@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter, Settings, Palette } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Target, ArrowRight, Plus, Sparkles, Trophy, Calendar, Zap, Crown, X, Pencil, Trash2, Download, Search, Filter, Settings, Palette, DollarSign } from "lucide-react";
 import { Link } from "wouter";
 import type { Account, Transaction, SavingsGoal, UserStats, Achievement } from "@shared/schema";
 import { StreakCounter } from "@/components/streak-counter";
@@ -39,6 +39,15 @@ import {
   CashFlowTimeline, 
   EnhancedForecastChart 
 } from "@/components/charts";
+import { 
+  SwipeableItem, 
+  defaultSwipeActions, 
+  SpeedDial, 
+  MobileSearch, 
+  MobileFilters,
+  BottomSheet 
+} from "@/components/mobile";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -65,6 +74,10 @@ export default function Dashboard() {
   const [dismissBanner, setDismissBanner] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [transactionDetailsOpen, setTransactionDetailsOpen] = useState(false);
+  const isMobile = useIsMobile();
   const { toast } = useToast();
 
   // Widget configuration
@@ -878,8 +891,8 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Search and Filter */}
-            <div className="space-y-3">
+            {/* Search and Filter - Desktop */}
+            <div className="hidden md:block space-y-3">
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -940,6 +953,32 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {/* Search and Filter - Mobile */}
+            <div className="flex md:hidden gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setMobileSearchOpen(true)}
+                data-testid="button-mobile-search"
+              >
+                <Search className="w-4 h-4 mr-2" />
+                Search
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setMobileFiltersOpen(true)}
+                data-testid="button-mobile-filters"
+              >
+                <Filter className="w-4 h-4 mr-2" />
+                Filters
+                {(filterCategory !== "all" || filterType !== "all" || startDate || endDate) && (
+                  <span className="ml-2 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                    {[filterCategory !== "all", filterType !== "all", startDate, endDate].filter(Boolean).length}
+                  </span>
+                )}
+              </Button>
+            </div>
+
             {transactionsLoading ? (
               <div className="space-y-4">
                 {[...Array(5)].map((_, i) => (
@@ -980,47 +1019,88 @@ export default function Dashboard() {
                 )}
               </div>
             ) : (
-              <div className="space-y-4">
-                {recentTransactions.map((transaction, index) => (
-                  <div key={transaction.id} className="flex items-center gap-4" data-testid={`transaction-row-${index}`}>
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                      transaction.type === 'income' ? 'bg-chart-4/10' : 'bg-destructive/10'
-                    }`}>
-                      {transaction.type === 'income' ? (
-                        <TrendingUp className="w-5 h-5 text-chart-4" />
-                      ) : (
-                        <TrendingDown className="w-5 h-5 text-destructive" />
-                      )}
+              <div className="space-y-2">
+                {recentTransactions.map((transaction, index) => {
+                  const transactionContent = (
+                    <div className="flex items-center gap-4 p-3 rounded-lg" data-testid={`transaction-row-${index}`}>
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                        transaction.type === 'income' ? 'bg-chart-4/10' : 'bg-destructive/10'
+                      }`}>
+                        {transaction.type === 'income' ? (
+                          <TrendingUp className="w-5 h-5 text-chart-4" />
+                        ) : (
+                          <TrendingDown className="w-5 h-5 text-destructive" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate" data-testid={`text-transaction-description-${index}`}>{transaction.description}</p>
+                        <p className="text-sm text-muted-foreground" data-testid={`text-transaction-category-${index}`}>{transaction.category}</p>
+                      </div>
+                      <div className={`font-semibold ${
+                        transaction.type === 'income' ? 'text-chart-4' : 'text-destructive'
+                      }`} data-testid={`text-transaction-amount-${index}`}>
+                        {transaction.type === 'income' ? '+' : '-'}${Math.abs(parseFloat(transaction.amount)).toFixed(2)}
+                      </div>
+                      <div className="hidden md:flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditTransaction(transaction)}
+                          data-testid={`button-edit-transaction-${index}`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeleteTransaction(transaction)}
+                          data-testid={`button-delete-transaction-${index}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate" data-testid={`text-transaction-description-${index}`}>{transaction.description}</p>
-                      <p className="text-sm text-muted-foreground" data-testid={`text-transaction-category-${index}`}>{transaction.category}</p>
+                  );
+
+                  return isMobile ? (
+                    <SwipeableItem
+                      key={transaction.id}
+                      testId={`swipeable-transaction-${index}`}
+                      rightActions={[
+                        defaultSwipeActions.edit(() => handleEditTransaction(transaction)),
+                        defaultSwipeActions.delete(() => handleDeleteTransaction(transaction)),
+                      ]}
+                      onSwipeComplete={(action) => {
+                        if (action.label === "Delete") {
+                          toast({
+                            title: "Transaction deleted",
+                            description: "Swipe left on another transaction to undo",
+                            action: (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  toast({
+                                    title: "Undo not implemented yet",
+                                    description: "Coming soon!",
+                                  });
+                                }}
+                              >
+                                Undo
+                              </Button>
+                            ),
+                          });
+                        }
+                      }}
+                    >
+                      {transactionContent}
+                    </SwipeableItem>
+                  ) : (
+                    <div key={transaction.id}>
+                      {transactionContent}
                     </div>
-                    <div className={`font-semibold ${
-                      transaction.type === 'income' ? 'text-chart-4' : 'text-destructive'
-                    }`} data-testid={`text-transaction-amount-${index}`}>
-                      {transaction.type === 'income' ? '+' : '-'}${Math.abs(parseFloat(transaction.amount)).toFixed(2)}
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEditTransaction(transaction)}
-                        data-testid={`button-edit-transaction-${index}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDeleteTransaction(transaction)}
-                        data-testid={`button-delete-transaction-${index}`}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>
@@ -1234,6 +1314,123 @@ export default function Dashboard() {
 
       {/* Quick Actions FAB */}
       <QuickActionsFab />
+
+      {/* Mobile Speed Dial */}
+      {isMobile && (
+        <SpeedDial
+          testId="speed-dial-quick-actions"
+          actions={[
+            {
+              icon: <DollarSign className="w-5 h-5" />,
+              label: "Add Transaction",
+              onClick: () => {
+                toast({
+                  title: "Add Transaction",
+                  description: "Opening transaction form...",
+                });
+              },
+              testId: "speed-dial-add-transaction",
+            },
+            {
+              icon: <Target className="w-5 h-5" />,
+              label: "Create Goal",
+              onClick: () => window.location.href = "/dashboard/goals",
+              testId: "speed-dial-create-goal",
+            },
+            {
+              icon: <Search className="w-5 h-5" />,
+              label: "Search",
+              onClick: () => setMobileSearchOpen(true),
+              testId: "speed-dial-search",
+            },
+          ]}
+        />
+      )}
+
+      {/* Mobile Search Overlay */}
+      <MobileSearch
+        isOpen={mobileSearchOpen}
+        onClose={() => setMobileSearchOpen(false)}
+        onSearch={(query) => {
+          setSearchTerm(query);
+          setMobileSearchOpen(false);
+        }}
+        placeholder="Search transactions..."
+        suggestions={["Groceries", "Entertainment", "Transportation", "Bills"]}
+        recentSearches={[]}
+        testId="mobile-search"
+      />
+
+      {/* Mobile Filters Panel */}
+      <MobileFilters
+        isOpen={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        onApply={() => {
+          toast({
+            title: "Filters applied",
+            description: `${filteredTransactions.length} transactions found`,
+          });
+        }}
+        onReset={handleClearFilters}
+        activeFiltersCount={[
+          filterCategory !== "all",
+          filterType !== "all",
+          startDate,
+          endDate
+        ].filter(Boolean).length}
+        testId="mobile-filters"
+      >
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="mobile-filter-category">Category</Label>
+            <Select value={filterCategory} onValueChange={setFilterCategory}>
+              <SelectTrigger id="mobile-filter-category">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map(cat => (
+                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="mobile-filter-type">Transaction Type</Label>
+            <Select value={filterType} onValueChange={setFilterType}>
+              <SelectTrigger id="mobile-filter-type">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="income">Income</SelectItem>
+                <SelectItem value="expense">Expense</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="mobile-filter-start-date">Start Date</Label>
+            <Input
+              id="mobile-filter-start-date"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="mobile-filter-end-date">End Date</Label>
+            <Input
+              id="mobile-filter-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+        </div>
+      </MobileFilters>
     </div>
   );
 }

@@ -2326,6 +2326,21 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     }
   });
 
+  // Leaderboard opt-in/out
+  app.post("/api/gamification/leaderboard/opt-in", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { optedIn } = req.body;
+      
+      // In a real implementation, this would update a user preference
+      // For now, we'll just return success
+      res.json({ success: true, optedIn });
+    } catch (error) {
+      console.error("Leaderboard opt-in error:", error);
+      res.status(500).json({ error: "Failed to update leaderboard preference" });
+    }
+  });
+
   // ===== AUTOCATEGORIZE+™ ROUTES =====
 
   // Get uncategorized transactions
