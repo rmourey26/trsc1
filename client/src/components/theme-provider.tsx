@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import * as React from "react";
 
 type Theme = "light" | "dark";
 
 type ThemeProviderProps = {
   children: React.ReactNode;
   defaultTheme?: Theme;
+  attribute?: string;
+  enableSystem?: boolean;
 };
 
 type ThemeProviderState = {
@@ -12,27 +14,42 @@ type ThemeProviderState = {
   setTheme: (theme: Theme) => void;
 };
 
-const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined);
+const ThemeProviderContext = React.createContext<ThemeProviderState | undefined>(undefined);
 
 export function ThemeProvider({
   children,
   defaultTheme = "light",
+  attribute = "class",
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem("theme") as Theme) || defaultTheme
-  );
+  const [theme, setTheme] = React.useState<Theme>(defaultTheme);
 
-  useEffect(() => {
+  React.useEffect(() => {
+    const stored = localStorage.getItem("theme") as Theme;
+    if (stored) {
+      setTheme(stored);
+    }
+  }, []);
+
+  React.useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(theme);
+    
+    if (attribute === "class") {
+      root.classList.remove("light", "dark");
+      root.classList.add(theme);
+    } else {
+      root.setAttribute(attribute, theme);
+    }
+    
     localStorage.setItem("theme", theme);
-  }, [theme]);
+  }, [theme, attribute]);
 
-  const value = {
-    theme,
-    setTheme,
-  };
+  const value = React.useMemo(
+    () => ({
+      theme,
+      setTheme,
+    }),
+    [theme]
+  );
 
   return (
     <ThemeProviderContext.Provider value={value}>
@@ -42,7 +59,7 @@ export function ThemeProvider({
 }
 
 export const useTheme = () => {
-  const context = useContext(ThemeProviderContext);
+  const context = React.useContext(ThemeProviderContext);
   if (context === undefined)
     throw new Error("useTheme must be used within a ThemeProvider");
   return context;
