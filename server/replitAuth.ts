@@ -181,11 +181,15 @@ export async function setupAuth(app: Express) {
     // Upsert user and get the actual user ID
     const claims = tokens.claims();
     if (!claims) {
+      console.error("[Auth Verify] No claims found in token");
       throw new Error("No claims found in token");
     }
     
+    console.log(`[Auth Verify] Processing login for user: ${claims["sub"]} (${claims["email"]})`);
+    
     // Check if user already exists
     const existingUser = await storage.getUser(String(claims["sub"]));
+    console.log(`[Auth Verify] Existing user found: ${!!existingUser}`);
     
     const actualUser = await storage.upsertUser({
       id: String(claims["sub"]),
@@ -197,8 +201,16 @@ export async function setupAuth(app: Express) {
       trialEndsAt: existingUser?.trialEndsAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
     
+    console.log(`[Auth Verify] User upserted successfully: ${actualUser.id}`);
+    
     // Store the actual user ID in the session
     user.userId = actualUser.id;
+    
+    console.log(`[Auth Verify] Session user object:`, {
+      userId: user.userId,
+      hasClaims: !!user.claims,
+      claimsSub: user.claims?.sub
+    });
     
     // Don't create sample data here - let onboarding page handle it
     // This allows users to choose between bank connection or manual entry

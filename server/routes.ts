@@ -583,10 +583,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Try userId first (set during login), fallback to claims.sub
+      const userId = req.user.userId || req.user.claims?.sub;
+      
+      if (!userId) {
+        console.error("[API] /api/auth/user - No userId found in session:", {
+          hasUser: !!req.user,
+          hasUserId: !!req.user?.userId,
+          hasClaims: !!req.user?.claims,
+          hasSub: !!req.user?.claims?.sub,
+        });
+        return res.status(401).json({ message: "No user ID in session" });
+      }
+      
+      console.log(`[API] /api/auth/user - Fetching user: ${userId}`);
       const user = await storage.getUser(userId);
       
       if (!user) {
+        console.error(`[API] /api/auth/user - User not found in database: ${userId}`);
         return res.status(404).json({ message: "User not found" });
       }
       
