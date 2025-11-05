@@ -41,6 +41,7 @@ export function getSession() {
     cookie: {
       httpOnly: true,
       secure: true,
+      sameSite: 'lax', // CSRF protection: prevents cookie from being sent in cross-site requests
       maxAge: sessionTtl,
     },
   });

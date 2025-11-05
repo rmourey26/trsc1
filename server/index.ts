@@ -2,6 +2,8 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { logRedactionMiddleware } from "./log-redaction";
+import { securityHeadersMiddleware } from "./security-headers";
+import { inputValidationMiddleware } from "./input-validation";
 import rateLimit from "express-rate-limit";
 import { initializeSentry } from "./sentry";
 import { initializeScheduler } from "./scheduler";
@@ -9,6 +11,9 @@ import { initializeScheduler } from "./scheduler";
 initializeSentry();
 
 const app = express();
+
+// Apply security headers to all responses
+app.use(securityHeadersMiddleware);
 
 declare module 'http' {
   interface IncomingMessage {
@@ -21,6 +26,9 @@ app.use(express.json({
   }
 }));
 app.use(express.urlencoded({ extended: false }));
+
+// Apply input validation and sanitization to all API requests
+app.use('/api', inputValidationMiddleware);
 
 // Rate limiting to prevent abuse
 const apiLimiter = rateLimit({

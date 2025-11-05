@@ -48,6 +48,7 @@ import { simulateAccountSync, getSyncHealthStatus } from "./utils/cashpulse";
 import { analyzeSavingsOpportunities } from "./utils/microgoals";
 import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 import { calculateLevel, checkForLevelUp, getLevelUpMessage } from "./utils/level-progression";
+import { exportUserData, deleteUserData, getUserDataSummary } from "./gdpr";
 
 // Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
 const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
@@ -645,53 +646,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/user/export", isAuthenticated, async (req: any, res: Response) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      const accounts = await storage.getAccountsByUserId(userId);
-      const transactions = await storage.getTransactionsByUserId(userId);
-      const goals = await storage.getGoalsByUserId(userId);
-      const suggestions = await storage.getSuggestionsByUserId(userId);
-
-      const exportData = {
-        exportDate: new Date().toISOString(),
-        user: {
-          id: user?.id,
-          email: user?.email,
-          firstName: user?.firstName,
-          lastName: user?.lastName,
-          createdAt: user?.createdAt,
-        },
-        accounts,
-        transactions,
-        goals,
-        suggestions,
-      };
-
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Content-Disposition', `attachment; filename="saverflow-data-${new Date().toISOString().split('T')[0]}.json"`);
-      res.json(exportData);
-    } catch (error) {
-      console.error("Export data error:", error);
-      res.status(500).json({ error: "Failed to export data" });
-    }
-  });
-
-  app.delete("/api/user/account", isAuthenticated, async (req: any, res: Response) => {
-    try {
-      await storage.deleteUser(req.user.claims.sub);
-      req.logout((err: any) => {
-        if (err) {
-          console.error("Session destroy error:", err);
-        }
-      });
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Delete account error:", error);
-      res.status(500).json({ error: "Failed to delete account" });
-    }
-  });
+  // ===== GDPR/CCPA COMPLIANCE ROUTES =====
+  
+  // GDPR Article 15: Right to Access - Get data summary
+  app.get("/api/user/privacy/summary", isAuthenticated, getUserDataSummary);
+  
+  // GDPR Article 20: Right to Data Portability - Export all user data
+  app.get("/api/user/export", isAuthenticated, exportUserData);
+  
+  // GDPR Article 17: Right to Erasure - Delete all user data
+  app.delete("/api/user/account", isAuthenticated, deleteUserData);
 
   // ===== SUBSCRIPTION MANAGEMENT ROUTES =====
 
