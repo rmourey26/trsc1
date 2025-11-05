@@ -53,7 +53,7 @@ export function HamburgerMenu() {
         <Button
           variant="ghost"
           size="icon"
-          className="text-sidebar-foreground hover:text-sidebar-foreground"
+          className="text-white hover:text-white"
           aria-label="Open navigation menu"
           data-testid="button-menu"
         >
