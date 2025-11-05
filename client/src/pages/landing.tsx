@@ -1,39 +1,353 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight, BarChart3, Lightbulb, Wallet } from "lucide-react";
-import { motion } from "framer-motion";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { 
+  ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight, BarChart3, Lightbulb, 
+  Wallet, Brain, Zap, Clock, TrendingDown, X, User, ChevronLeft, Target, Lock,
+  CreditCard, DollarSign, Calendar, Bell, PieChart, Activity, Star
+} from "lucide-react";
+import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
 import { HamburgerMenu } from "@/components/hamburger-menu";
 import { PhoneLogin } from "@/components/phone-login";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 
-export default function Landing() {
-  const [email, setEmail] = useState("");
-  const [showPhoneLogin, setShowPhoneLogin] = useState(false);
-  const { toast } = useToast();
-  
-  // Use the shared useAuth hook instead of making a separate query
-  const { user } = useAuth();
+// Animated particles background component
+function AnimatedParticles() {
+  const particles = Array.from({ length: 20 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: Math.random() * 4 + 2,
+    duration: Math.random() * 20 + 10,
+    delay: Math.random() * 5,
+  }));
 
-  const handleWaitlist = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: "Thank you for your interest!",
-      description: "We'll be in touch soon with early access details.",
-    });
-    setEmail("");
+  return (
+    <div className="absolute inset-0 overflow-hidden opacity-30 pointer-events-none">
+      {particles.map((particle) => (
+        <motion.div
+          key={particle.id}
+          className="absolute rounded-full bg-gradient-to-br from-primary to-chart-2"
+          style={{
+            left: `${particle.x}%`,
+            top: `${particle.y}%`,
+            width: particle.size,
+            height: particle.size,
+          }}
+          animate={{
+            y: [0, -30, 0],
+            x: [0, 15, 0],
+            opacity: [0.2, 0.5, 0.2],
+          }}
+          transition={{
+            duration: particle.duration,
+            delay: particle.delay,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// Animated counter component
+function AnimatedCounter({ end, duration = 2 }: { end: number; duration?: number }) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let start = 0;
+    const increment = end / (duration * 60);
+    const timer = setInterval(() => {
+      start += increment;
+      if (start >= end) {
+        setCount(end);
+        clearInterval(timer);
+      } else {
+        setCount(Math.floor(start));
+      }
+    }, 1000 / 60);
+    return () => clearInterval(timer);
+  }, [end, duration]);
+
+  return <span>{count.toLocaleString()}</span>;
+}
+
+// Interactive Dashboard Demo Component
+function DashboardDemo() {
+  const [activeView, setActiveView] = useState<'forecast' | 'insights' | 'savings'>('forecast');
+
+  return (
+    <div className="space-y-4">
+      {/* View Toggle */}
+      <div className="flex gap-2 p-1 bg-card/50 rounded-lg border">
+        {(['forecast', 'insights', 'savings'] as const).map((view) => (
+          <button
+            key={view}
+            onClick={() => setActiveView(view)}
+            className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+              activeView === view
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover-elevate'
+            }`}
+            data-testid={`button-demo-${view}`}
+          >
+            {view.charAt(0).toUpperCase() + view.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {/* Animated Dashboard Views */}
+      <AnimatePresence mode="wait">
+        {activeView === 'forecast' && (
+          <motion.div
+            key="forecast"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-xl p-6 space-y-4 border"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">90-Day Forecast</h3>
+              <span className="text-xs px-2 py-1 rounded-full bg-chart-4/20 text-chart-4 font-semibold">
+                92% Accurate
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: '30 Days', amount: '+$1,250', change: '+8%' },
+                { label: '60 Days', amount: '+$2,480', change: '+12%' },
+                { label: '90 Days', amount: '+$3,920', change: '+18%' },
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ scale: 0.8 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: i * 0.1 }}
+                  className="bg-card/80 rounded-lg p-3 text-center space-y-1"
+                >
+                  <div className="text-xs text-muted-foreground">{item.label}</div>
+                  <div className="text-lg font-bold text-chart-4">{item.amount}</div>
+                  <div className="text-xs text-chart-2">{item.change}</div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {activeView === 'insights' && (
+          <motion.div
+            key="insights"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-gradient-to-br from-chart-2/5 to-accent/5 rounded-xl p-6 space-y-3 border"
+          >
+            <h3 className="text-lg font-bold">FlowIQ™ Insights</h3>
+            {[
+              { icon: Lightbulb, text: 'You can save $340 by skipping 3 subscriptions' },
+              { icon: TrendingUp, text: 'Your income stability: Excellent (95/100)' },
+              { icon: Clock, text: 'Best time to make large purchases: Week of Nov 15' },
+            ].map((insight, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="flex items-start gap-3 bg-card/80 rounded-lg p-3"
+              >
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <insight.icon className="w-4 h-4 text-primary" />
+                </div>
+                <p className="text-sm">{insight.text}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+
+        {activeView === 'savings' && (
+          <motion.div
+            key="savings"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-gradient-to-br from-chart-4/5 to-primary/5 rounded-xl p-6 space-y-3 border"
+          >
+            <h3 className="text-lg font-bold">SmartSave™ Suggestions</h3>
+            {[
+              { amount: '$75', reason: 'Safe to save today' },
+              { amount: '$120', reason: 'Weekly auto-save' },
+            ].map((save, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-card/80 rounded-lg p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-2xl font-bold text-chart-4">{save.amount}</div>
+                    <div className="text-xs text-muted-foreground">{save.reason}</div>
+                  </div>
+                  <Button size="sm" className="bg-chart-4 hover:bg-chart-4/90">
+                    Approve
+                  </Button>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// Testimonials Carousel Component
+function TestimonialsCarousel() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  
+  const testimonials = [
+    {
+      quote: "Finally understand where my money goes each month. The 90-day forecast is a game changer.",
+      author: "Sarah M.",
+      role: "Small Business Owner",
+      color: "chart-4",
+    },
+    {
+      quote: "Saved $850 in 3 months just by following the AI suggestions. No stress, no guilt.",
+      author: "Marcus T.",
+      role: "Teacher",
+      color: "primary",
+    },
+    {
+      quote: "Love how it shows if I can actually afford something before I buy it. No more regret purchases.",
+      author: "Jessica L.",
+      role: "Freelance Designer",
+      color: "chart-2",
+    },
+  ];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % testimonials.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [testimonials.length]);
+
+  const handlePrev = () => {
+    setCurrentIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % testimonials.length);
   };
 
   return (
+    <div className="relative">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0, x: 50 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -50 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Card className="p-8 space-y-6">
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Star key={i} className="w-5 h-5 fill-chart-4 text-chart-4" />
+              ))}
+            </div>
+            <p className="text-lg leading-relaxed italic">"{testimonials[currentIndex].quote}"</p>
+            <div className="flex items-center gap-3">
+              <div className={`w-12 h-12 rounded-full bg-gradient-to-br from-${testimonials[currentIndex].color} to-accent flex items-center justify-center`}>
+                <User className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold">{testimonials[currentIndex].author}</div>
+                <div className="text-sm text-muted-foreground">{testimonials[currentIndex].role}</div>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="flex items-center justify-center gap-4 mt-6">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={handlePrev}
+          data-testid="button-testimonial-prev"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </Button>
+        <div className="flex gap-2">
+          {testimonials.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setCurrentIndex(i)}
+              className={`w-2 h-2 rounded-full transition-all ${
+                i === currentIndex ? 'bg-primary w-6' : 'bg-muted-foreground/30'
+              }`}
+              data-testid={`button-testimonial-dot-${i}`}
+            />
+          ))}
+        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={handleNext}
+          data-testid="button-testimonial-next"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function Landing() {
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  return (
     <div className="min-h-screen overflow-x-hidden">
+      {/* Schema.org markup for SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "SaverFlow",
+            "applicationCategory": "FinanceApplication",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "priceValidUntil": "2025-12-31",
+              "availability": "https://schema.org/InStock",
+              "name": "7-Day Free Trial"
+            },
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.9",
+              "ratingCount": "500"
+            },
+            "description": "AI-powered cash flow forecasting that shows you where your money will be in 30, 60, and 90 days. Get smart savings suggestions and insights tailored to your financial life.",
+            "operatingSystem": "Web, iOS, Android"
+          })
+        }}
+      />
+
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
+      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -47,11 +361,11 @@ export default function Landing() {
             <div className="flex items-center gap-4">
               {user ? (
                 <a href="/api/logout">
-                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-logout">Sign Out</Button>
+                  <Button variant="ghost" data-testid="link-logout">Sign Out</Button>
                 </a>
               ) : (
                 <a href="/api/login">
-                  <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">Sign In</Button>
+                  <Button variant="ghost" data-testid="link-login">Sign In</Button>
                 </a>
               )}
               <ThemeToggle />
@@ -60,78 +374,93 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* Hero Section with Phone Login */}
-      <section className="relative pt-24 sm:pt-32 pb-12 sm:pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background" />
+      {/* Hero Section with Animated Background */}
+      <section className="relative min-h-[85vh] pt-24 sm:pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        {/* Animated gradient background with particles */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-chart-2/10" />
+        <AnimatedParticles />
+        
         <div className="max-w-7xl mx-auto relative">
-          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-start">
-            <div className="space-y-8">
-              <div className="inline-block">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left: Hero Content */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              className="space-y-8"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="inline-block"
+              >
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-primary/20 to-chart-2/20 border border-primary/30 text-primary font-medium">
                   <Sparkles className="w-4 h-4" />
                   <span>Where wellness meets wealth</span>
                 </div>
-              </div>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                Know exactly where your <span className="text-primary">money</span> will be in 90 days.
-              </h1>
-              <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
+              </motion.div>
+
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.3 }}
+                className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-tight"
+              >
+                Know exactly where your{" "}
+                <span className="gradient-text">money</span> will be in 90 days.
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.4 }}
+                className="text-xl text-muted-foreground leading-relaxed"
+              >
                 Built for urban professionals and freelancers who make good money but still feel behind. Get AI-powered forecasts that show you what is coming so you can finally relax.
-              </p>
-              <div className="space-y-3 bg-card/50 rounded-2xl p-4 border">
-                <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-chart-4" />
-                  Bank-level security. Your data stays yours.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Read-only access • AES-256 encryption • Never share your info • Cancel anytime
-                </p>
-              </div>
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
-                    <span className="whitespace-nowrap">7-day free trial</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
-                    <span className="whitespace-nowrap">No credit card</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-chart-4 shrink-0" />
-                    <span className="whitespace-nowrap">2 min setup</span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm">
-                    <div className="flex -space-x-2 shrink-0">
-                      {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 border-2 border-background flex items-center justify-center text-xs font-semibold text-white">
-                          {String.fromCharCode(64 + i)}
-                        </div>
-                      ))}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.5 }}
+                className="space-y-4"
+              >
+                <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
+                  {[
+                    { icon: Check, text: '7-day free trial' },
+                    { icon: Check, text: 'No credit card' },
+                    { icon: Check, text: '2 min setup' },
+                  ].map((item, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <item.icon className="w-5 h-5 text-chart-4" />
+                      <span>{item.text}</span>
                     </div>
-                    <span className="text-muted-foreground leading-tight">
-                      <strong className="font-bold text-foreground">Join 500+ people in early access</strong>
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Most users save $200+ monthly using SaverFlow's SmartSave™ suggestions.
-                  </p>
+                  ))}
                 </div>
-              </div>
-            </div>
-            {/* Phone Login Component - PRIMARY Authentication */}
+
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-card/50 border">
+                  <Shield className="w-5 h-5 text-chart-4 shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold">Bank-level security. Your data stays yours.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Read-only access • AES-256 encryption • Never share your info
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+
+            {/* Right: Phone Login */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
               className="relative flex items-center justify-center lg:justify-end"
             >
               <div className="w-full max-w-md">
                 <PhoneLogin />
                 
-                {/* Alternative OIDC option */}
                 <div className="mt-6 text-center">
                   <div className="relative">
                     <div className="absolute inset-0 flex items-center">
@@ -151,9 +480,6 @@ export default function Landing() {
                       Sign in with Replit
                     </Button>
                   </a>
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Already have an account? Use Replit to sign in instantly
-                  </p>
                 </div>
               </div>
             </motion.div>
@@ -162,518 +488,383 @@ export default function Landing() {
       </section>
 
       {/* Trust Badges Section */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 border-y bg-background">
+      <section className="py-16 px-4 sm:px-6 lg:px-8 border-y bg-gradient-to-r from-primary/5 to-chart-2/5">
         <div className="max-w-7xl mx-auto">
-          <p className="text-center text-sm text-muted-foreground mb-8 uppercase tracking-wider font-medium">
+          <p className="text-center text-sm text-muted-foreground mb-12 uppercase tracking-wider font-medium">
             Built with security and privacy in mind
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
-                <Shield className="w-8 h-8 text-chart-4" />
-              </div>
-              <div className="text-sm font-semibold">Bank-Level</div>
-              <div className="text-xs text-muted-foreground">256-bit Encryption</div>
-            </div>
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
-                <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M2 17L12 22L22 17" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M2 12L12 17L22 12" stroke="currentColor" className="text-primary" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <div className="text-sm font-semibold">Enterprise-Grade</div>
-              <div className="text-xs text-muted-foreground">Security Standards</div>
-            </div>
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
-                <svg className="w-8 h-8 text-chart-2" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                </svg>
-              </div>
-              <div className="text-sm font-semibold">Privacy-First</div>
-              <div className="text-xs text-muted-foreground">Data Protection</div>
-            </div>
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="w-16 h-16 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center">
-                <svg className="w-8 h-8 text-chart-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </div>
-              <div className="text-sm font-semibold">Read-Only</div>
-              <div className="text-xs text-muted-foreground">Bank Access</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3-Step Visual Demo Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center space-y-4 mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">How it works in 3 simple steps</h2>
-            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Connect your bank, see your future, and save automatically.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Step 1: Forecast */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0 }}
-            >
-              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-primary/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <BarChart3 className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted-foreground font-medium">Step 1</div>
-                    <h3 className="text-xl font-bold">Connect your bank in one minute. Zero risk.</h3>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Bank-level encryption. Read-only access. We can view your data but never move your money.
-                </p>
-                <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Next 90 Days</span>
-                    <span className="font-semibold text-chart-4">87% Confidence</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { label: "30 Days", value: "+$850", color: "chart-4" },
-                      { label: "60 Days", value: "+$1,450", color: "chart-2" },
-                      { label: "90 Days", value: "+$2,100", color: "primary" }
-                    ].map((item, i) => (
-                      <motion.div
-                        key={i}
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        whileInView={{ scale: 1, opacity: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.3, delay: 0.2 + (i * 0.1) }}
-                        className="text-center space-y-1"
-                      >
-                        <div className={`text-lg font-bold text-${item.color}`}>{item.value}</div>
-                        <div className="text-xs text-muted-foreground">{item.label}</div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-
-            {/* Step 2: Insight */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-            >
-              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-chart-2/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-chart-2/10 flex items-center justify-center shrink-0">
-                    <Lightbulb className="w-6 h-6 text-chart-2" />
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted-foreground font-medium">Step 2</div>
-                    <h3 className="text-xl font-bold">See where your money will be in 30, 60, and 90 days.</h3>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  We analyze your income, spending, and patterns so you know your cash flow timeline. No spreadsheets. No guesswork.
-                </p>
-                <div className="bg-gradient-to-br from-chart-2/5 to-chart-4/5 rounded-lg p-4 space-y-3">
-                  <motion.div
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.3, delay: 0.4 }}
-                    className="flex items-start gap-2 text-xs"
-                  >
-                    <Sparkles className="w-4 h-4 text-chart-2 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="font-medium">Spending Insight</div>
-                      <div className="text-muted-foreground">Dining out up 15% this week</div>
-                    </div>
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.3, delay: 0.5 }}
-                    className="flex items-start gap-2 text-xs"
-                  >
-                    <Shield className="w-4 h-4 text-chart-4 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="font-medium">Cash Flow Alert</div>
-                      <div className="text-muted-foreground">$200 buffer until next payday</div>
-                    </div>
-                  </motion.div>
-                </div>
-              </Card>
-            </motion.div>
-
-            {/* Step 3: Save */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-            >
-              <Card className="p-6 space-y-4 hover-elevate transition-all h-full border-2 border-chart-4/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
-                    <Wallet className="w-6 h-6 text-chart-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted-foreground font-medium">Step 3</div>
-                    <h3 className="text-xl font-bold">Save smarter without thinking about it.</h3>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Our AI offers simple saving suggestions that fit your actual life. Approve with one tap and you're done.
-                </p>
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: 0.6 }}
-                  className="bg-gradient-to-br from-chart-4/5 to-primary/5 rounded-lg p-4 space-y-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="flex-1 text-xs">
-                      <div className="font-medium mb-1">SmartSave™ Suggestion</div>
-                      <div className="text-muted-foreground">Save $75 today — you won't miss it</div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 pt-1">
-                    <Button size="sm" className="flex-1 bg-chart-4 hover:bg-chart-4/90 text-xs h-7">
-                      Approve
-                    </Button>
-                    <Button size="sm" variant="ghost" className="flex-1 text-xs h-7">
-                      Skip
-                    </Button>
-                  </div>
-                </motion.div>
-              </Card>
-            </motion.div>
-          </div>
-
-          {/* Connection Arrow Animation */}
-          <div className="hidden md:flex items-center justify-center gap-4 mt-8">
-            {[1, 2].map((i) => (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {[
+              { icon: Shield, title: 'Bank-Level', subtitle: '256-bit Encryption' },
+              { icon: Lock, title: 'Privacy-First', subtitle: 'Data Protection' },
+              { icon: Check, title: 'GDPR Compliant', subtitle: 'EU Standards' },
+              { icon: Activity, title: 'Read-Only', subtitle: 'Bank Access' },
+            ].map((badge, i) => (
               <motion.div
                 key={i}
-                initial={{ opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{
-                  duration: 0.8,
-                  delay: 0.8 + (i * 0.2),
-                  repeat: Infinity,
-                  repeatDelay: 2
-                }}
+                transition={{ delay: i * 0.1 }}
+                className="flex flex-col items-center gap-3 text-center"
               >
-                <ArrowRight className="w-5 h-5 text-muted-foreground/40" />
+                <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-primary/10 to-chart-2/10 flex items-center justify-center">
+                  <badge.icon className="w-8 h-8 text-primary" />
+                </div>
+                <div className="text-sm font-semibold">{badge.title}</div>
+                <div className="text-xs text-muted-foreground">{badge.subtitle}</div>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Statistics Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5">
+      {/* Interactive Dashboard Demo */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-12"
+          >
+            <h2 className="text-4xl sm:text-5xl font-bold">See your money in motion</h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Switch between forecast views, insights, and savings suggestions in real-time
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
+            <DashboardDemo />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Social Proof with Animated Counters */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-8 text-center">
-            <div className="space-y-2">
-              <div className="text-4xl sm:text-5xl font-bold text-primary">$12M+</div>
-              <div className="text-sm text-muted-foreground">Money Tracked</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl sm:text-5xl font-bold text-chart-4">500+</div>
-              <div className="text-sm text-muted-foreground">Early Access Users</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl sm:text-5xl font-bold text-chart-2">90 Days</div>
-              <div className="text-sm text-muted-foreground">Forecast Range</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl sm:text-5xl font-bold text-foreground">24/7</div>
-              <div className="text-sm text-muted-foreground">Always Available</div>
-            </div>
+            {[
+              { end: 12, prefix: '$', suffix: 'M+', label: 'Money Tracked' },
+              { end: 500, suffix: '+', label: 'Early Access Users' },
+              { end: 4.9, suffix: '', label: 'Star Rating' },
+              { end: 200, prefix: '$', suffix: '+', label: 'Avg Monthly Savings' },
+            ].map((stat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="space-y-2"
+                data-testid={`stat-${i}`}
+              >
+                <div className="text-5xl font-bold gradient-text">
+                  {stat.prefix}
+                  <AnimatedCounter end={stat.end} />
+                  {stat.suffix}
+                </div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Social Proof Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/20">
-        <div className="max-w-5xl mx-auto">
+      {/* Feature Showcase - Proprietary Technologies */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-16"
+          >
+            <h2 className="text-4xl sm:text-5xl font-bold">Powered by proprietary AI</h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              SaverFlow's exclusive technologies work together to give you unmatched financial clarity
+            </p>
+          </motion.div>
+
           <div className="grid md:grid-cols-3 gap-8">
-            <Card className="p-6 space-y-3 hover-elevate transition-all">
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
-              </div>
-              <p className="text-sm leading-relaxed">"Finally understand where my money goes each month. The 90-day forecast is a game changer."</p>
-              <p className="text-xs text-muted-foreground">— Sarah M., Small Business Owner</p>
-            </Card>
-            <Card className="p-6 space-y-3 hover-elevate transition-all">
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
-              </div>
-              <p className="text-sm leading-relaxed">"Saved $850 in 3 months just by following the AI suggestions. No stress, no guilt."</p>
-              <p className="text-xs text-muted-foreground">— Marcus T., Teacher</p>
-            </Card>
-            <Card className="p-6 space-y-3 hover-elevate transition-all">
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <svg key={i} className="w-4 h-4 fill-chart-4 text-chart-4" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
-              </div>
-              <p className="text-sm leading-relaxed">"Love how it shows if I can actually afford something before I buy it. No more regret purchases."</p>
-              <p className="text-xs text-muted-foreground">— Jamie L., Designer</p>
-            </Card>
+            {[
+              {
+                icon: Brain,
+                title: 'FlowIQ™',
+                tagline: 'Predictive Intelligence Engine',
+                description: 'Analyzes 1000+ data points to forecast your cash flow with 92% accuracy. Knows what\'s coming before you do.',
+                color: 'primary',
+              },
+              {
+                icon: Zap,
+                title: 'SmartSave™',
+                tagline: 'Behavioral Savings AI',
+                description: 'Suggests the perfect amount to save at the perfect time based on your spending patterns and upcoming needs.',
+                color: 'chart-2',
+              },
+              {
+                icon: Target,
+                title: 'CashPulse™',
+                tagline: 'Real-time Flow Monitor',
+                description: 'Tracks every dollar movement and alerts you to opportunities and risks before they impact your balance.',
+                color: 'chart-4',
+              },
+            ].map((feature, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+              >
+                <Card className="p-8 space-y-6 hover-elevate transition-all h-full border-2 hover:border-primary/50 group">
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br from-${feature.color}/20 to-${feature.color}/10 flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                    <feature.icon className={`w-8 h-8 text-${feature.color}`} />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-2xl font-bold">{feature.title}</h3>
+                      <p className="text-sm text-primary font-medium">{feature.tagline}</p>
+                    </div>
+                    <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
+                  </div>
+                </Card>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center space-y-3 sm:space-y-4 mb-12 sm:mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold px-4">We built this for people who feel behind</h2>
-            <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-              You're not bad with money. You're just tired of tools that make it harder. Here's what actually helps.
+      {/* Comparison Table */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/20">
+        <div className="max-w-5xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-12"
+          >
+            <h2 className="text-4xl sm:text-5xl font-bold">SaverFlow vs Traditional Banking Apps</h2>
+            <p className="text-xl text-muted-foreground">
+              See why thousands are switching to the future of money management
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+          >
+            <Card className="overflow-hidden">
+              <div className="grid grid-cols-3 gap-0">
+                <div className="p-4 bg-muted/50 font-semibold"></div>
+                <div className="p-4 bg-gradient-to-br from-primary/10 to-chart-2/10 font-semibold text-center border-x">
+                  SaverFlow
+                </div>
+                <div className="p-4 bg-muted/50 font-semibold text-center">Traditional Apps</div>
               </div>
-              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">Answer "Can I afford this?"</h3>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                The question that keeps you up at night. Will you have enough for rent next month? That dinner out? We show you 30, 60, 90 days ahead—so you know before you worry.
-              </p>
-            </Card>
 
-            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-chart-2/10 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-chart-2" />
-              </div>
-              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">Save without the guilt</h3>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                No more "I should be saving more." Our AI finds the money you can actually afford to save right now. Move $25 today. Tap yes. Feel good about it.
-              </p>
+              {[
+                { feature: '90-day cash flow forecast', saverflow: true, traditional: false },
+                { feature: 'AI-powered savings suggestions', saverflow: true, traditional: false },
+                { feature: 'Real-time spending insights', saverflow: true, traditional: true },
+                { feature: 'Behavioral pattern analysis', saverflow: true, traditional: false },
+                { feature: 'Predictive shortage alerts', saverflow: true, traditional: false },
+                { feature: 'Basic transaction tracking', saverflow: true, traditional: true },
+                { feature: 'Gamification & rewards', saverflow: true, traditional: false },
+                { feature: 'SMS-based authentication', saverflow: true, traditional: false },
+              ].map((row, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.05 }}
+                  className={`grid grid-cols-3 gap-0 ${i % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}
+                >
+                  <div className="p-4 text-sm">{row.feature}</div>
+                  <div className="p-4 flex items-center justify-center border-x">
+                    {row.saverflow ? (
+                      <Check className="w-6 h-6 text-chart-4" data-testid={`check-saverflow-${i}`} />
+                    ) : (
+                      <X className="w-6 h-6 text-muted-foreground/30" />
+                    )}
+                  </div>
+                  <div className="p-4 flex items-center justify-center">
+                    {row.traditional ? (
+                      <Check className="w-6 h-6 text-muted-foreground" />
+                    ) : (
+                      <X className="w-6 h-6 text-destructive/50" data-testid={`x-traditional-${i}`} />
+                    )}
+                  </div>
+                </motion.div>
+              ))}
             </Card>
-
-            <Card className="p-6 sm:p-8 space-y-3 sm:space-y-4 hover-elevate transition-all">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
-                <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-chart-4" />
-              </div>
-              <h3 className="text-lg sm:text-xl md:text-2xl font-semibold">We won't judge your spending</h3>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Your coffee habit? That impulse buy? Not our business. We show you patterns, not lectures. Bank-level security, read-only access, zero judgment.
-              </p>
-            </Card>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Mission Section */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <Card className="p-6 sm:p-8 md:p-12 space-y-6 sm:space-y-8 bg-gradient-to-br from-primary/5 to-chart-2/5 border-primary/10">
-            <div className="text-center space-y-4 sm:space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs sm:text-sm font-medium">
-                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Why we exist</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight px-4">
-                Money does not have to feel heavy
-              </h2>
-              <div className="space-y-4 sm:space-y-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-                <p>
-                  You work hard for what you earn. SaverFlow gives you a sense of control not by cutting joy but by removing uncertainty. Because confidence feels better than control.
-                </p>
-                <div className="pt-4 space-y-4">
-                  <p className="text-foreground font-medium">
-                    We built SaverFlow because we were tired of finance tools that made people feel worse, not better.
-                  </p>
-                  <p>
-                    You deserve to know where you stand without stress. You deserve tools that help instead of overwhelm.
-                  </p>
-                  <p>
-                    You deserve to feel secure without sacrificing your life to spreadsheets.
-                  </p>
-                  <p className="text-foreground font-medium">
-                    That is not a luxury. That is peace of mind. And that is what we are building for you.
-                  </p>
-                </div>
-              </div>
+      {/* How It Works - 3 Steps */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-16"
+          >
+            <h2 className="text-4xl sm:text-5xl font-bold">How it works in 3 simple steps</h2>
+            <p className="text-xl text-muted-foreground">
+              Connect your bank, see your future, and save automatically
+            </p>
+          </motion.div>
+
+          <div className="relative">
+            {/* Connecting line for desktop */}
+            <div className="hidden md:block absolute top-20 left-0 right-0 h-1 bg-gradient-to-r from-primary via-chart-2 to-chart-4 opacity-20" />
+
+            <div className="grid md:grid-cols-3 gap-8 relative">
+              {[
+                {
+                  step: 1,
+                  icon: CreditCard,
+                  title: 'Connect in 60 seconds',
+                  description: 'Link your bank with read-only access. We can view but never move your money.',
+                  color: 'primary',
+                },
+                {
+                  step: 2,
+                  icon: BarChart3,
+                  title: 'See your 90-day forecast',
+                  description: 'Our AI analyzes your patterns and shows exactly where your money will be.',
+                  color: 'chart-2',
+                },
+                {
+                  step: 3,
+                  icon: Wallet,
+                  title: 'Save automatically',
+                  description: 'Approve SmartSave™ suggestions with one tap. Watch your savings grow effortlessly.',
+                  color: 'chart-4',
+                },
+              ].map((step, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.2 }}
+                  className="relative"
+                >
+                  <Card className="p-8 space-y-6 hover-elevate transition-all h-full">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-16 h-16 rounded-full bg-gradient-to-br from-${step.color} to-${step.color}/50 flex items-center justify-center text-2xl font-bold text-white`}>
+                        {step.step}
+                      </div>
+                      <div className={`w-12 h-12 rounded-lg bg-${step.color}/10 flex items-center justify-center`}>
+                        <step.icon className={`w-6 h-6 text-${step.color}`} />
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <h3 className="text-2xl font-bold">{step.title}</h3>
+                      <p className="text-muted-foreground leading-relaxed">{step.description}</p>
+                    </div>
+                  </Card>
+                </motion.div>
+              ))}
             </div>
-          </Card>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 bg-muted/30">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold">How it works</h2>
-            <p className="text-xl text-muted-foreground">Three simple steps to financial clarity.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {/* Step 1: Connect */}
-            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-primary/10">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                  1
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold">One minute to connect. Zero risk.</h3>
-                  <p className="text-xs text-muted-foreground">Step 1</p>
-                </div>
-              </div>
-              
-              <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-                <div className="flex items-center gap-3 p-3 bg-background rounded border border-border hover-elevate">
-                  <div className="w-10 h-10 rounded bg-gradient-to-br from-chart-4 to-primary flex items-center justify-center">
-                    <Shield className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">Chase Bank</div>
-                    <div className="text-xs text-muted-foreground">Read-only access</div>
-                  </div>
-                  <Check className="w-5 h-5 text-chart-4" />
-                </div>
-                <div className="text-xs text-center text-muted-foreground">Bank-level encryption • Zero access to funds</div>
-              </div>
-              
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Bank level encryption. Read only access. We can see but never touch your money.
-              </p>
-            </Card>
-
-            {/* Step 2: Forecast */}
-            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-2/10">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                  2
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold">Know exactly where you stand today, 30, 60, and 90 days out.</h3>
-                  <p className="text-xs text-muted-foreground">Step 2</p>
-                </div>
-              </div>
-              
-              <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground font-medium">Next 90 Days</span>
-                  <span className="text-sm font-bold text-chart-4">+$2,340</span>
-                </div>
-                <div className="h-16 flex items-end gap-1">
-                  {[40, 55, 48, 62, 58, 70, 75, 68, 80, 72, 85, 90].map((height, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 bg-gradient-to-t from-chart-2/60 to-chart-4/60 rounded-t"
-                      style={{ height: `${height}%` }}
-                    />
-                  ))}
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Today</span>
-                  <span className="text-muted-foreground">90 days</span>
-                </div>
-              </div>
-              
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                We spot your patterns and project your balance into the future. No charts to build. No math required.
-              </p>
-            </Card>
-
-            {/* Step 3: Save */}
-            <Card className="p-6 space-y-6 hover-elevate transition-all bg-card/50 backdrop-blur border-2 border-chart-4/10">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                  3
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold">Save without thinking about it.</h3>
-                  <p className="text-xs text-muted-foreground">Step 3</p>
-                </div>
-              </div>
-              
-              <div className="bg-gradient-to-br from-primary/5 to-chart-2/5 rounded-lg p-4 border border-primary/20 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm font-medium mb-1">Move $75 to savings today</div>
-                    <div className="text-xs text-muted-foreground">Based on your week</div>
-                  </div>
-                </div>
-                <div className="flex gap-2 pt-2">
-                  <Button size="sm" className="flex-1 bg-chart-4 hover:bg-chart-4/90">Approve</Button>
-                  <Button size="sm" variant="ghost" className="flex-1">Skip</Button>
-                </div>
-              </div>
-              
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Our AI finds small chances to save that fit your actual life. Tap yes. Done.
-              </p>
-            </Card>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/10 via-background to-chart-2/10">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
-            Stop worrying about money. Start knowing.
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Join hundreds of professionals and freelancers who see their next 90 days clearly. No spreadsheets. No stress. Just answers.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-            <a href="/api/login">
-              <Button size="lg" className="text-lg px-10 py-6" data-testid="button-cta-start">
-                Start Free
-                <ArrowRight className="ml-2 w-5 h-5" />
-              </Button>
-            </a>
-          </div>
-          <div className="space-y-2 pt-4">
-            <p className="text-sm font-medium text-foreground">
-              7-day free trial • No credit card • Cancel anytime
+      {/* Testimonials Carousel */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5">
+        <div className="max-w-4xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-12"
+          >
+            <h2 className="text-4xl sm:text-5xl font-bold">Loved by savers everywhere</h2>
+            <p className="text-xl text-muted-foreground">
+              Join hundreds who've transformed their financial lives
             </p>
-            <p className="text-xs text-muted-foreground flex items-center justify-center gap-2">
-              <Shield className="w-3.5 h-3.5" />
-              Bank-level security • Read-only access • Your data stays yours
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+          >
+            <TestimonialsCarousel />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Final CTA Section */}
+      <section className="relative py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-chart-2/20 to-background" />
+        <AnimatedParticles />
+        
+        <div className="max-w-4xl mx-auto relative text-center space-y-12">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="space-y-6"
+          >
+            <h2 className="text-5xl sm:text-6xl font-bold leading-tight">
+              Ready to see where your <span className="gradient-text">money</span> is going?
+            </h2>
+            <p className="text-2xl text-muted-foreground">
+              No passwords, just your phone. Start your 7-day free trial today.
             </p>
-          </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="max-w-md mx-auto"
+          >
+            <PhoneLogin />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.4 }}
+            className="flex flex-wrap items-center justify-center gap-8 text-sm text-muted-foreground"
+          >
+            {[
+              { icon: Shield, text: 'Bank-level encryption' },
+              { icon: Check, text: 'GDPR compliant' },
+              { icon: Clock, text: '2-minute setup' },
+              { icon: Lock, text: 'Read-only access' },
+            ].map((item, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <item.icon className="w-5 h-5 text-chart-4" />
+                <span>{item.text}</span>
+              </div>
+            ))}
+          </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.6 }}
+            className="text-sm text-muted-foreground"
+          >
+            Join <strong className="text-foreground">500+ early access users</strong> who've saved <strong className="text-foreground">$200+ monthly</strong> on average
+          </motion.p>
         </div>
       </section>
 
