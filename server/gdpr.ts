@@ -1,12 +1,193 @@
 /**
  * GDPR Compliance Utilities
  * Implements user data export (Right to Access) and deletion (Right to Erasure)
+ * Includes orchestration with external processors (Stripe, Plaid, OpenAI)
  */
 
 import { storage } from "./storage";
 import { log } from "./vite";
 import type { Request, Response } from "express";
-import { auditLogger, AuditEventType, logDataEvent, getRequestMetadata } from "./audit-log";
+import { auditLogger, AuditEventType, logDataEvent, getRequestMetadata, AuditSeverity } from "./audit-log";
+import Stripe from "stripe";
+import { PlaidApi, Configuration, PlaidEnvironments } from "plaid";
+
+// Initialize external service clients
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2024-11-20.acacia" })
+  : null;
+
+const plaidConfig = new Configuration({
+  basePath: process.env.PLAID_ENV === 'production' 
+    ? PlaidEnvironments.production 
+    : PlaidEnvironments.sandbox,
+  baseOptions: {
+    headers: {
+      'PLAID-CLIENT-ID': process.env.PLAID_CLIENT_ID || '',
+      'PLAID-SECRET': process.env.PLAID_SECRET || '',
+    },
+  },
+});
+const plaidClient = new PlaidApi(plaidConfig);
+
+/**
+ * Helper: Delete user data from Stripe
+ * Cancels subscriptions and deletes customer record
+ */
+async function deleteFromStripe(stripeCustomerId: string | null | undefined, userId: string): Promise<{
+  success: boolean;
+  service: string;
+  action: string;
+  error?: string;
+}> {
+  if (!stripeCustomerId || !stripe) {
+    return {
+      success: true,
+      service: 'Stripe',
+      action: 'No customer ID or Stripe not configured',
+    };
+  }
+
+  try {
+    log(`🗑️  Deleting Stripe customer ${stripeCustomerId}`);
+    
+    // Delete customer (automatically cancels subscriptions)
+    await stripe.customers.del(stripeCustomerId);
+    
+    await auditLogger.log({
+      eventType: AuditEventType.DATA_DELETE,
+      severity: AuditSeverity.INFO,
+      userId,
+      details: {
+        service: 'Stripe',
+        stripeCustomerId,
+        action: 'customer_deleted',
+      },
+      success: true,
+    });
+
+    return {
+      success: true,
+      service: 'Stripe',
+      action: 'Customer and subscriptions deleted',
+    };
+  } catch (error: any) {
+    log(`❌ Failed to delete Stripe customer: ${error.message}`);
+    
+    await auditLogger.log({
+      eventType: AuditEventType.DATA_DELETE,
+      severity: AuditSeverity.ERROR,
+      userId,
+      details: {
+        service: 'Stripe',
+        stripeCustomerId,
+        error: error.message,
+      },
+      success: false,
+    });
+
+    return {
+      success: false,
+      service: 'Stripe',
+      action: 'Failed to delete customer',
+      error: error.message,
+    };
+  }
+}
+
+/**
+ * Helper: Revoke Plaid access tokens
+ * Note: Plaid doesn't have a full user deletion API, but we can revoke access
+ */
+async function deleteFromPlaid(providerAccessToken: string | null | undefined, userId: string): Promise<{
+  success: boolean;
+  service: string;
+  action: string;
+  error?: string;
+}> {
+  if (!providerAccessToken) {
+    return {
+      success: true,
+      service: 'Plaid',
+      action: 'No access token to revoke',
+    };
+  }
+
+  try {
+    log(`🗑️  Revoking Plaid access token`);
+    
+    // Revoke access token (removes SaverFlow's access to user's bank data)
+    await plaidClient.itemRemove({
+      access_token: providerAccessToken,
+    });
+    
+    await auditLogger.log({
+      eventType: AuditEventType.DATA_DELETE,
+      severity: AuditSeverity.INFO,
+      userId,
+      details: {
+        service: 'Plaid',
+        action: 'access_token_revoked',
+      },
+      success: true,
+    });
+
+    return {
+      success: true,
+      service: 'Plaid',
+      action: 'Access token revoked (bank connection removed)',
+    };
+  } catch (error: any) {
+    log(`❌ Failed to revoke Plaid token: ${error.message}`);
+    
+    await auditLogger.log({
+      eventType: AuditEventType.DATA_DELETE,
+      severity: AuditSeverity.ERROR,
+      userId,
+      details: {
+        service: 'Plaid',
+        error: error.message,
+      },
+      success: false,
+    });
+
+    return {
+      success: false,
+      service: 'Plaid',
+      action: 'Failed to revoke access token',
+      error: error.message,
+    };
+  }
+}
+
+/**
+ * Helper: Document OpenAI data handling
+ * OpenAI doesn't store user data as we anonymize all requests
+ */
+function documentOpenAIDeletion(userId: string): {
+  success: boolean;
+  service: string;
+  action: string;
+} {
+  log(`ℹ️  OpenAI: No personal data stored (all requests anonymized)`);
+  
+  auditLogger.log({
+    eventType: AuditEventType.DATA_DELETE,
+    severity: AuditSeverity.INFO,
+    userId,
+    details: {
+      service: 'OpenAI',
+      action: 'no_deletion_needed',
+      reason: 'All API requests are anonymized, no personal data stored',
+    },
+    success: true,
+  });
+
+  return {
+    success: true,
+    service: 'OpenAI',
+    action: 'No personal data stored (requests are anonymized)',
+  };
+}
 
 /**
  * Export all user data in a structured JSON format
@@ -150,7 +331,8 @@ export async function deleteUserData(req: any, res: Response) {
     
     log(`🗑️  GDPR data deletion requested by user ${userId}${confirmation ? ' (with confirmation)' : ' (legacy request)'}`);
     
-    // Get all data IDs to delete (respecting foreign key constraints)
+    // Get user data and accounts for external processor deletion
+    const user = await storage.getUser(userId);
     const [accounts, transactions, goals, suggestions, scenarios, nudges, microGoals] = await Promise.all([
       storage.getAccountsByUserId(userId),
       storage.getTransactionsByUserId(userId),
@@ -161,7 +343,41 @@ export async function deleteUserData(req: any, res: Response) {
       storage.getMicroGoalsByUserId(userId),
     ]);
     
-    // Delete child records first (maintain referential integrity)
+    // STEP 1: Delete from external processors (don't block internal deletion if these fail)
+    log(`🌐 Orchestrating deletion with external processors...`);
+    
+    const externalDeletionResults = await Promise.allSettled([
+      // Delete Stripe customer (cancels subscriptions automatically)
+      deleteFromStripe(user?.stripeCustomerId, userId),
+      
+      // Revoke Plaid access tokens for all accounts
+      ...(accounts || [])
+        .filter(acc => acc.providerAccessToken)
+        .map(acc => deleteFromPlaid(acc.providerAccessToken, userId)),
+      
+      // Document OpenAI (no deletion needed, already anonymized)
+      Promise.resolve(documentOpenAIDeletion(userId)),
+    ]);
+    
+    // Log external deletion summary
+    const externalResults = externalDeletionResults.map((result, idx) => {
+      if (result.status === 'fulfilled') {
+        return result.value;
+      } else {
+        log(`⚠️  External deletion failed for processor ${idx}: ${result.reason}`);
+        return {
+          success: false,
+          service: `Processor ${idx}`,
+          action: 'Failed',
+          error: result.reason?.message || String(result.reason),
+        };
+      }
+    });
+    
+    const externalSuccessCount = externalResults.filter(r => r.success).length;
+    log(`✅ External processors: ${externalSuccessCount}/${externalResults.length} successful`);
+    
+    // STEP 2: Delete internal database records (respecting foreign key constraints)
     if (transactions) {
       await Promise.all(transactions.map(t => storage.deleteTransaction(t.id)));
     }
@@ -219,15 +435,29 @@ export async function deleteUserData(req: any, res: Response) {
     res.json({ 
       message: "Your data has been permanently deleted. Your session will end shortly.",
       deletedAt: new Date().toISOString(),
-      deletedCategories: [
-        "User account",
-        "Bank connections",
-        "Transactions",
-        "Savings goals",
-        "AI suggestions",
-        "Scenarios",
-        "Gamification data",
-      ]
+      internalData: {
+        status: "deleted",
+        categories: [
+          "User account",
+          "Bank connections",
+          "Transactions",
+          "Savings goals",
+          "AI suggestions",
+          "Scenarios",
+          "Gamification data",
+        ],
+      },
+      externalProcessors: externalResults.map(r => ({
+        service: r.service,
+        status: r.success ? 'deleted' : 'failed',
+        action: r.action,
+        error: r.error || undefined,
+      })),
+      summary: {
+        totalProcessors: externalResults.length,
+        successful: externalSuccessCount,
+        failed: externalResults.length - externalSuccessCount,
+      },
     });
     
     log(`✅ GDPR data deletion completed for user ${userId}`);
