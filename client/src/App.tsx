@@ -102,7 +102,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* Simplified Header */}
           <header 
-            className="flex items-center justify-between p-4 h-16 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 sticky top-0 z-30"
+            className="flex items-center justify-between p-4 h-16 bg-slate-950 border-b border-slate-800 sticky top-0 z-30"
             role="banner"
             aria-label="Main navigation"
           >
