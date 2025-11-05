@@ -714,6 +714,76 @@ export type InsertUserSavingsChallenge = z.infer<typeof insertUserSavingsChallen
 export type SavingsMilestone = typeof savingsMilestones.$inferSelect;
 export type InsertSavingsMilestone = z.infer<typeof insertSavingsMilestoneSchema>;
 
+// Security & Compliance Tables
+
+// Audit logs - Security event tracking for compliance
+export const auditLogs = pgTable("audit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }), // Null if system event
+  eventType: text("event_type").notNull(), // login_success, login_failed, data_export, data_delete, etc.
+  severity: text("severity").notNull(), // info, warning, error, critical
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  details: jsonb("details"), // Additional event context
+  success: boolean("success").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_audit_logs_user_id").on(table.userId),
+  index("idx_audit_logs_event_type").on(table.eventType),
+  index("idx_audit_logs_created_at").on(table.createdAt),
+]);
+
+// Account lockouts - Track locked accounts
+export const accountLockouts = pgTable("account_lockouts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  lockedUntil: timestamp("locked_until").notNull(),
+  failedAttempts: integer("failed_attempts").notNull(),
+  lastAttemptIp: text("last_attempt_ip"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_lockouts_email").on(table.email),
+  index("idx_lockouts_locked_until").on(table.lockedUntil),
+]);
+
+// Failed login attempts - Track login attempt history
+export const failedLoginAttempts = pgTable("failed_login_attempts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull(),
+  ipAddress: text("ip_address").notNull(),
+  userAgent: text("user_agent"),
+  attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_failed_attempts_email").on(table.email),
+  index("idx_failed_attempts_attempted_at").on(table.attemptedAt),
+]);
+
+// Audit logs schema
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  createdAt: true,
+});
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// Account lockouts schema
+export const insertAccountLockoutSchema = createInsertSchema(accountLockouts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type AccountLockout = typeof accountLockouts.$inferSelect;
+export type InsertAccountLockout = z.infer<typeof insertAccountLockoutSchema>;
+
+// Failed login attempts schema
+export const insertFailedLoginAttemptSchema = createInsertSchema(failedLoginAttempts).omit({
+  id: true,
+  attemptedAt: true,
+});
+export type FailedLoginAttempt = typeof failedLoginAttempts.$inferSelect;
+export type InsertFailedLoginAttempt = z.infer<typeof insertFailedLoginAttemptSchema>;
+
 // Organization schemas
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({
   id: true,
