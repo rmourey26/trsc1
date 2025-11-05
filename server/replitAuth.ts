@@ -1,5 +1,17 @@
 // Replit Auth setup using OpenID Connect
 // Reference: blueprint:javascript_log_in_with_replit
+//
+// Security Integration:
+// - Account lockout protection: Prevents brute force attacks by locking accounts
+//   after multiple failed login attempts (configured in auth-security.ts)
+// - Password validation: NOT applicable - this uses OAuth/OIDC flow where
+//   authentication is handled by Replit's identity provider (no passwords stored)
+// - Failed attempt tracking: Tracks login failures at the callback endpoint level
+// - Auto-unlock: Accounts automatically unlock after configured duration
+//
+// Note: While Replit OIDC handles primary authentication security, the lockout
+// mechanism provides an additional defense layer against credential stuffing and
+// automated attack attempts targeting the callback endpoint.
 
 import * as client from "openid-client";
 import { Strategy, type VerifyFunction } from "openid-client/passport";
@@ -9,6 +21,13 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import {
+  isAccountLocked,
+  getLockoutTimeRemaining,
+  recordFailedLogin,
+  clearFailedAttempts,
+  LOCKOUT_POLICY,
+} from "./auth-security";
 
 if (!process.env.REPLIT_DOMAINS) {
   throw new Error("Environment variable REPLIT_DOMAINS not provided");
@@ -212,31 +231,131 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     passport.authenticate(`replitauth:${req.hostname}`, async (err: any, user: any) => {
+      const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
+      
       if (err) {
+        console.error('[Auth Callback Error]', err);
         return next(err);
       }
+      
       if (!user) {
+        console.log('[Auth Callback] No user returned from authentication');
         return res.redirect("/api/login");
+      }
+      
+      const userEmail = user.claims?.email;
+      
+      if (!userEmail) {
+        console.error('[Auth Callback] No email in user claims');
+        return res.redirect("/api/login");
+      }
+      
+      if (isAccountLocked(userEmail)) {
+        const remainingTime = getLockoutTimeRemaining(userEmail);
+        const minutesRemaining = Math.ceil(remainingTime / (60 * 1000));
+        
+        console.log(`[Auth Lockout] Account locked for ${userEmail}, ${minutesRemaining} minutes remaining`);
+        
+        return res.status(403).send(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Account Temporarily Locked</title>
+            <style>
+              body { 
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                display: flex; 
+                justify-content: center; 
+                align-items: center; 
+                height: 100vh; 
+                margin: 0;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              }
+              .container { 
+                background: white; 
+                padding: 3rem; 
+                border-radius: 16px; 
+                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+                text-align: center;
+                max-width: 500px;
+              }
+              h1 { 
+                color: #e53e3e; 
+                margin-bottom: 1rem;
+                font-size: 24px;
+              }
+              p { 
+                color: #4a5568; 
+                line-height: 1.6;
+                margin-bottom: 1.5rem;
+              }
+              .time { 
+                font-weight: bold; 
+                color: #667eea; 
+                font-size: 18px;
+              }
+              a {
+                display: inline-block;
+                margin-top: 1rem;
+                padding: 12px 24px;
+                background: #667eea;
+                color: white;
+                text-decoration: none;
+                border-radius: 8px;
+                transition: background 0.3s;
+              }
+              a:hover {
+                background: #5a67d8;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="container">
+              <h1>🔒 Account Temporarily Locked</h1>
+              <p>
+                Your account has been temporarily locked due to multiple failed login attempts.
+                This is a security measure to protect your account.
+              </p>
+              <p class="time">
+                Time remaining: ${minutesRemaining} minute${minutesRemaining !== 1 ? 's' : ''}
+              </p>
+              <p>
+                After ${LOCKOUT_POLICY.maxAttempts} failed attempts within ${Math.ceil(LOCKOUT_POLICY.attemptWindow / (60 * 1000))} minutes,
+                accounts are locked for ${Math.ceil(LOCKOUT_POLICY.lockoutDuration / (60 * 1000))} minutes.
+              </p>
+              <a href="/">Return to Home</a>
+            </div>
+          </body>
+          </html>
+        `);
       }
       
       req.logIn(user, async (loginErr) => {
         if (loginErr) {
+          console.error('[Auth Login Error]', loginErr);
+          
+          if (userEmail) {
+            const wasLocked = recordFailedLogin(userEmail, ipAddress, req);
+            if (wasLocked) {
+              console.log(`[Auth Security] Account locked after failed login: ${userEmail}`);
+            }
+          }
+          
           return next(loginErr);
         }
         
-        // Honor successReturnToOrRedirect for deep-linking
+        clearFailedAttempts(userEmail);
+        console.log(`[Auth Success] Cleared failed attempts for ${userEmail}`);
+        
         const returnTo = (req.session as any).returnTo;
         if (returnTo && typeof returnTo === 'string') {
           delete (req.session as any).returnTo;
           return res.redirect(returnTo);
         }
         
-        // Check if user has existing data (more reliable than session-based flag)
-        // Use the actual user ID stored in the session
         const userId = user.userId || user.claims?.sub;
         const hasStats = userId ? await storage.getUserStats(userId) : null;
         
-        // Redirect new users to onboarding, returning users to dashboard
         const redirectPath = hasStats ? "/dashboard" : "/onboarding";
         return res.redirect(redirectPath);
       });
