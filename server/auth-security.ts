@@ -8,6 +8,14 @@
 
 import { z } from "zod";
 import { auditLogger, AuditEventType, AuditSeverity, logSecurityThreat } from "./audit-log";
+import { db } from "./db";
+import {
+  accountLockouts,
+  failedLoginAttempts,
+  type InsertAccountLockout,
+  type InsertFailedLoginAttempt,
+} from "@shared/schema";
+import { eq, and, gte, count, desc, sql, lt } from "drizzle-orm";
 
 // Password Policy Configuration
 export const PASSWORD_POLICY = {
@@ -25,23 +33,6 @@ export const LOCKOUT_POLICY = {
   lockoutDuration: 15 * 60 * 1000, // 15 minutes in milliseconds
   attemptWindow: 15 * 60 * 1000, // Track attempts within 15 minutes
 };
-
-// In-memory store for failed login attempts
-// In production, this should be stored in Redis or database
-interface LoginAttempt {
-  email: string;
-  timestamp: number;
-  ipAddress: string;
-}
-
-interface AccountLockout {
-  email: string;
-  lockedUntil: number;
-  failedAttempts: number;
-}
-
-const failedAttempts: Map<string, LoginAttempt[]> = new Map();
-const accountLockouts: Map<string, AccountLockout> = new Map();
 
 /**
  * Password strength validator using Zod
@@ -105,179 +96,275 @@ export function validatePassword(password: string): {
 /**
  * Check if account is locked
  */
-export function isAccountLocked(email: string): boolean {
-  const lockout = accountLockouts.get(email.toLowerCase());
-  
-  if (!lockout) return false;
-  
-  // Check if lockout has expired
-  if (Date.now() >= lockout.lockedUntil) {
-    accountLockouts.delete(email.toLowerCase());
-    failedAttempts.delete(email.toLowerCase());
-    return false;
+export async function isAccountLocked(email: string): Promise<boolean> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    const now = new Date();
+    
+    // First, clean up expired lockouts
+    await db
+      .delete(accountLockouts)
+      .where(and(
+        eq(accountLockouts.email, normalizedEmail),
+        lt(accountLockouts.lockedUntil, now)
+      ));
+    
+    // Check for active lockout
+    const lockout = await db
+      .select()
+      .from(accountLockouts)
+      .where(eq(accountLockouts.email, normalizedEmail))
+      .limit(1);
+    
+    return lockout.length > 0;
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error checking account lock:', error);
+    return false; // Safe default - don't lock user out on error
   }
-  
-  return true;
 }
 
 /**
  * Get time remaining for account lockout
  */
-export function getLockoutTimeRemaining(email: string): number {
-  const lockout = accountLockouts.get(email.toLowerCase());
-  
-  if (!lockout) return 0;
-  
-  const remaining = lockout.lockedUntil - Date.now();
-  return remaining > 0 ? remaining : 0;
+export async function getLockoutTimeRemaining(email: string): Promise<number> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    
+    const lockout = await db
+      .select()
+      .from(accountLockouts)
+      .where(eq(accountLockouts.email, normalizedEmail))
+      .limit(1);
+    
+    if (lockout.length === 0) return 0;
+    
+    const remaining = lockout[0].lockedUntil.getTime() - Date.now();
+    return remaining > 0 ? remaining : 0;
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error getting lockout time:', error);
+    return 0;
+  }
 }
 
 /**
  * Record a failed login attempt
  */
-export function recordFailedLogin(email: string, ipAddress: string, req: any): boolean {
-  const normalizedEmail = email.toLowerCase();
-  const now = Date.now();
-  
-  // Get existing attempts
-  let attempts = failedAttempts.get(normalizedEmail) || [];
-  
-  // Remove old attempts outside the window
-  attempts = attempts.filter(
-    attempt => now - attempt.timestamp < LOCKOUT_POLICY.attemptWindow
-  );
-  
-  // Add new attempt
-  attempts.push({
-    email: normalizedEmail,
-    timestamp: now,
-    ipAddress,
-  });
-  
-  failedAttempts.set(normalizedEmail, attempts);
-  
-  // Log security event
-  auditLogger.log({
-    eventType: AuditEventType.LOGIN_FAILED,
-    severity: AuditSeverity.WARNING,
-    ipAddress,
-    userAgent: req.headers?.['user-agent'],
-    details: {
-      email: normalizedEmail,
-      attemptCount: attempts.length,
-    },
-    success: false,
-  });
-  
-  // Check if should lock account
-  if (attempts.length >= LOCKOUT_POLICY.maxAttempts) {
-    const lockedUntil = now + LOCKOUT_POLICY.lockoutDuration;
+export async function recordFailedLogin(email: string, ipAddress: string, req: any): Promise<boolean> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    const now = new Date();
+    const windowStart = new Date(Date.now() - LOCKOUT_POLICY.attemptWindow);
     
-    accountLockouts.set(normalizedEmail, {
+    // Insert failed attempt
+    await db.insert(failedLoginAttempts).values({
       email: normalizedEmail,
-      lockedUntil,
-      failedAttempts: attempts.length,
+      ipAddress,
+      userAgent: req.headers?.['user-agent'] || null,
     });
     
-    // Log critical security event
+    // Clean up old attempts outside the window
+    await db
+      .delete(failedLoginAttempts)
+      .where(and(
+        eq(failedLoginAttempts.email, normalizedEmail),
+        lt(failedLoginAttempts.attemptedAt, windowStart)
+      ));
+    
+    // Count recent attempts
+    const attemptCountResult = await db
+      .select({ count: count() })
+      .from(failedLoginAttempts)
+      .where(and(
+        eq(failedLoginAttempts.email, normalizedEmail),
+        gte(failedLoginAttempts.attemptedAt, windowStart)
+      ));
+    
+    const attemptCount = attemptCountResult[0]?.count || 0;
+    
+    // Log security event
     auditLogger.log({
-      eventType: AuditEventType.SUSPICIOUS_ACTIVITY,
-      severity: AuditSeverity.CRITICAL,
+      eventType: AuditEventType.LOGIN_FAILED,
+      severity: AuditSeverity.WARNING,
       ipAddress,
       userAgent: req.headers?.['user-agent'],
       details: {
         email: normalizedEmail,
-        reason: 'Account locked due to too many failed login attempts',
-        attemptCount: attempts.length,
-        lockedUntil: new Date(lockedUntil).toISOString(),
+        attemptCount,
       },
       success: false,
     });
     
-    return true; // Account is now locked
+    // Check if should lock account
+    if (attemptCount >= LOCKOUT_POLICY.maxAttempts) {
+      const lockedUntil = new Date(Date.now() + LOCKOUT_POLICY.lockoutDuration);
+      
+      // Insert or update lockout
+      const existingLockout = await db
+        .select()
+        .from(accountLockouts)
+        .where(eq(accountLockouts.email, normalizedEmail))
+        .limit(1);
+      
+      if (existingLockout.length > 0) {
+        await db
+          .update(accountLockouts)
+          .set({
+            lockedUntil,
+            failedAttempts: attemptCount,
+            lastAttemptIp: ipAddress,
+            updatedAt: now,
+          })
+          .where(eq(accountLockouts.email, normalizedEmail));
+      } else {
+        await db.insert(accountLockouts).values({
+          email: normalizedEmail,
+          lockedUntil,
+          failedAttempts: attemptCount,
+          lastAttemptIp: ipAddress,
+        });
+      }
+      
+      // Log critical security event
+      auditLogger.log({
+        eventType: AuditEventType.SUSPICIOUS_ACTIVITY,
+        severity: AuditSeverity.CRITICAL,
+        ipAddress,
+        userAgent: req.headers?.['user-agent'],
+        details: {
+          email: normalizedEmail,
+          reason: 'Account locked due to too many failed login attempts',
+          attemptCount,
+          lockedUntil: lockedUntil.toISOString(),
+        },
+        success: false,
+      });
+      
+      return true; // Account is now locked
+    }
+    
+    return false; // Account not locked yet
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error recording failed login:', error);
+    return false; // Safe default
   }
-  
-  return false; // Account not locked yet
 }
 
 /**
  * Clear failed login attempts on successful login
  */
-export function clearFailedAttempts(email: string): void {
-  const normalizedEmail = email.toLowerCase();
-  failedAttempts.delete(normalizedEmail);
-  accountLockouts.delete(normalizedEmail);
+export async function clearFailedAttempts(email: string): Promise<void> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    
+    await Promise.all([
+      db.delete(failedLoginAttempts).where(eq(failedLoginAttempts.email, normalizedEmail)),
+      db.delete(accountLockouts).where(eq(accountLockouts.email, normalizedEmail)),
+    ]);
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error clearing failed attempts:', error);
+  }
 }
 
 /**
  * Get failed login attempt count
  */
-export function getFailedAttemptCount(email: string): number {
-  const normalizedEmail = email.toLowerCase();
-  const attempts = failedAttempts.get(normalizedEmail) || [];
-  const now = Date.now();
-  
-  // Filter to recent attempts only
-  const recentAttempts = attempts.filter(
-    attempt => now - attempt.timestamp < LOCKOUT_POLICY.attemptWindow
-  );
-  
-  return recentAttempts.length;
+export async function getFailedAttemptCount(email: string): Promise<number> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    const windowStart = new Date(Date.now() - LOCKOUT_POLICY.attemptWindow);
+    
+    const result = await db
+      .select({ count: count() })
+      .from(failedLoginAttempts)
+      .where(and(
+        eq(failedLoginAttempts.email, normalizedEmail),
+        gte(failedLoginAttempts.attemptedAt, windowStart)
+      ));
+    
+    return result[0]?.count || 0;
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error getting failed attempt count:', error);
+    return 0;
+  }
 }
 
 /**
  * Get remaining login attempts before lockout
  */
-export function getRemainingAttempts(email: string): number {
-  const failedCount = getFailedAttemptCount(email);
+export async function getRemainingAttempts(email: string): Promise<number> {
+  const failedCount = await getFailedAttemptCount(email);
   return Math.max(0, LOCKOUT_POLICY.maxAttempts - failedCount);
 }
 
 /**
  * Manual unlock (for admin use)
  */
-export function unlockAccount(email: string): void {
-  const normalizedEmail = email.toLowerCase();
-  accountLockouts.delete(normalizedEmail);
-  failedAttempts.delete(normalizedEmail);
-  
-  console.log(`[AUTH-SECURITY] Account manually unlocked: ${normalizedEmail}`);
+export async function unlockAccount(email: string): Promise<void> {
+  try {
+    const normalizedEmail = email.toLowerCase();
+    
+    await Promise.all([
+      db.delete(accountLockouts).where(eq(accountLockouts.email, normalizedEmail)),
+      db.delete(failedLoginAttempts).where(eq(failedLoginAttempts.email, normalizedEmail)),
+    ]);
+    
+    console.log(`[AUTH-SECURITY] Account manually unlocked: ${normalizedEmail}`);
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error unlocking account:', error);
+  }
 }
 
 /**
  * Get security statistics (for monitoring)
  */
-export function getSecurityStats(): {
+export async function getSecurityStats(): Promise<{
   totalLockedAccounts: number;
   totalFailedAttempts: number;
   mostTargetedEmails: Array<{ email: string; attempts: number }>;
-} {
-  const stats = {
-    totalLockedAccounts: accountLockouts.size,
-    totalFailedAttempts: 0,
-    mostTargetedEmails: [] as Array<{ email: string; attempts: number }>,
-  };
-  
-  // Calculate total failed attempts
-  const emailAttempts = new Map<string, number>();
-  
-  failedAttempts.forEach((attempts, email) => {
-    const now = Date.now();
-    const recentAttempts = attempts.filter(
-      attempt => now - attempt.timestamp < LOCKOUT_POLICY.attemptWindow
-    );
+}> {
+  try {
+    const now = new Date();
+    const windowStart = new Date(Date.now() - LOCKOUT_POLICY.attemptWindow);
     
-    if (recentAttempts.length > 0) {
-      emailAttempts.set(email, recentAttempts.length);
-      stats.totalFailedAttempts += recentAttempts.length;
-    }
-  });
-  
-  // Get most targeted emails
-  stats.mostTargetedEmails = Array.from(emailAttempts.entries())
-    .map(([email, attempts]) => ({ email, attempts }))
-    .sort((a, b) => b.attempts - a.attempts)
-    .slice(0, 10);
-  
-  return stats;
+    // Count locked accounts (clean up expired ones first)
+    await db.delete(accountLockouts).where(lt(accountLockouts.lockedUntil, now));
+    
+    const lockedAccountsResult = await db
+      .select({ count: count() })
+      .from(accountLockouts);
+    
+    // Count total recent failed attempts
+    const totalAttemptsResult = await db
+      .select({ count: count() })
+      .from(failedLoginAttempts)
+      .where(gte(failedLoginAttempts.attemptedAt, windowStart));
+    
+    // Get most targeted emails
+    const targetedEmailsResult = await db
+      .select({
+        email: failedLoginAttempts.email,
+        attempts: count(),
+      })
+      .from(failedLoginAttempts)
+      .where(gte(failedLoginAttempts.attemptedAt, windowStart))
+      .groupBy(failedLoginAttempts.email)
+      .orderBy(desc(count()))
+      .limit(10);
+    
+    return {
+      totalLockedAccounts: lockedAccountsResult[0]?.count || 0,
+      totalFailedAttempts: totalAttemptsResult[0]?.count || 0,
+      mostTargetedEmails: targetedEmailsResult.map(row => ({
+        email: row.email,
+        attempts: row.attempts,
+      })),
+    };
+  } catch (error) {
+    console.error('[AUTH-SECURITY] Error getting security stats:', error);
+    return {
+      totalLockedAccounts: 0,
+      totalFailedAttempts: 0,
+      mostTargetedEmails: [],
+    };
+  }
 }

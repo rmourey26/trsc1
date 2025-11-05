@@ -250,8 +250,8 @@ export async function setupAuth(app: Express) {
         return res.redirect("/api/login");
       }
       
-      if (isAccountLocked(userEmail)) {
-        const remainingTime = getLockoutTimeRemaining(userEmail);
+      if (await isAccountLocked(userEmail)) {
+        const remainingTime = await getLockoutTimeRemaining(userEmail);
         const minutesRemaining = Math.ceil(remainingTime / (60 * 1000));
         
         console.log(`[Auth Lockout] Account locked for ${userEmail}, ${minutesRemaining} minutes remaining`);
@@ -335,7 +335,7 @@ export async function setupAuth(app: Express) {
           console.error('[Auth Login Error]', loginErr);
           
           if (userEmail) {
-            const wasLocked = recordFailedLogin(userEmail, ipAddress, req);
+            const wasLocked = await recordFailedLogin(userEmail, ipAddress, req);
             if (wasLocked) {
               console.log(`[Auth Security] Account locked after failed login: ${userEmail}`);
             }
@@ -344,7 +344,7 @@ export async function setupAuth(app: Express) {
           return next(loginErr);
         }
         
-        clearFailedAttempts(userEmail);
+        await clearFailedAttempts(userEmail);
         console.log(`[Auth Success] Cleared failed attempts for ${userEmail}`);
         
         const returnTo = (req.session as any).returnTo;
