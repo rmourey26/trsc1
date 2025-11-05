@@ -192,12 +192,30 @@ export interface IStorage {
   createOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember>;
   updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined>;
   removeOrganizationMember(id: string): Promise<void>;
+
+  // SMS Authentication operations
+  createPhoneVerification(verification: any): Promise<any>;
+  findPhoneVerification(phoneNumber: string, hashedCode: string): Promise<any>;
+  markPhoneVerificationAsVerified(id: string): Promise<void>;
+  getRecentPhoneVerifications(phoneNumber: string, ipAddress: string, minutes: number): Promise<number>;
+  getRecentPhoneVerificationsByPhone(phoneNumber: string, minutes: number): Promise<number>;
+  getRecentPhoneVerificationsByIP(ipAddress: string, minutes: number): Promise<number>;
+  cleanupExpiredPhoneVerifications(): Promise<void>;
+  findUserByPhone(phoneNumber: string): Promise<User | undefined>;
+  createUserWithPhone(data: any): Promise<User>;
+  updateUserPhoneVerification(userId: string, updates: any): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
   // User operations - Replit Auth
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    if (user && user.phoneNumber && isEncrypted(user.phoneNumber)) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
     return user || undefined;
   }
 
@@ -241,11 +259,23 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email!));
+    if (user && user.phoneNumber && isEncrypted(user.phoneNumber)) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
     return user || undefined;
   }
 
   async getUserByStripeId(stripeCustomerId: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, stripeCustomerId));
+    if (user && user.phoneNumber && isEncrypted(user.phoneNumber)) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
     return user || undefined;
   }
 
@@ -255,11 +285,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUser(id: string, updates: Partial<InsertUser>): Promise<User | undefined> {
+    const { hashPhoneNumber } = await import("./sms-service");
+    const encryptedUpdates = { ...updates };
+    if (updates.phoneNumber) {
+      encryptedUpdates.phoneNumber = encrypt(updates.phoneNumber);
+      encryptedUpdates.phoneNumberHash = hashPhoneNumber(updates.phoneNumber);
+    }
     const [user] = await db
       .update(users)
-      .set({ ...updates, updatedAt: new Date() })
+      .set({ ...encryptedUpdates, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning();
+    
+    if (user && user.phoneNumber && isEncrypted(user.phoneNumber)) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
     return user || undefined;
   }
 
@@ -1067,6 +1110,174 @@ export class DatabaseStorage implements IStorage {
 
   async removeOrganizationMember(id: string): Promise<void> {
     await db.delete(organizationMembers).where(eq(organizationMembers.id, id));
+  }
+
+  // SMS Authentication operations
+  async createPhoneVerification(verification: any): Promise<any> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { hashPhoneNumber } = await import("./sms-service");
+    const encryptedData = {
+      ...verification,
+      phoneNumber: encrypt(verification.phoneNumber),
+      phoneNumberHash: hashPhoneNumber(verification.phoneNumber),
+    };
+    const [record] = await db.insert(phoneVerifications).values(encryptedData).returning();
+    return record;
+  }
+
+  async findPhoneVerification(phoneNumber: string, hashedCode: string): Promise<any> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { hashPhoneNumber } = await import("./sms-service");
+    const phoneHash = hashPhoneNumber(phoneNumber);
+    const [record] = await db
+      .select()
+      .from(phoneVerifications)
+      .where(
+        and(
+          eq(phoneVerifications.phoneNumberHash, phoneHash),
+          eq(phoneVerifications.verificationCode, hashedCode)
+        )
+      );
+    
+    if (record && record.phoneNumber) {
+      return {
+        ...record,
+        phoneNumber: decrypt(record.phoneNumber),
+      };
+    }
+    return record || undefined;
+  }
+
+  async markPhoneVerificationAsVerified(id: string): Promise<void> {
+    const { phoneVerifications } = await import("@shared/schema");
+    await db
+      .update(phoneVerifications)
+      .set({ verified: true })
+      .where(eq(phoneVerifications.id, id));
+  }
+
+  async getRecentPhoneVerifications(phoneNumber: string, ipAddress: string, minutes: number): Promise<number> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { gt } = await import("drizzle-orm");
+    const cutoffTime = new Date(Date.now() - minutes * 60 * 1000);
+    
+    const records = await db
+      .select()
+      .from(phoneVerifications)
+      .where(
+        and(
+          eq(phoneVerifications.phoneNumber, phoneNumber),
+          eq(phoneVerifications.ipAddress, ipAddress),
+          gt(phoneVerifications.createdAt, cutoffTime)
+        )
+      );
+    
+    return records.length;
+  }
+
+  async getRecentPhoneVerificationsByPhone(phoneNumber: string, minutes: number): Promise<number> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { gt } = await import("drizzle-orm");
+    const { hashPhoneNumber } = await import("./sms-service");
+    const cutoffTime = new Date(Date.now() - minutes * 60 * 1000);
+    
+    const phoneHash = hashPhoneNumber(phoneNumber);
+    
+    const records = await db
+      .select()
+      .from(phoneVerifications)
+      .where(
+        and(
+          eq(phoneVerifications.phoneNumberHash, phoneHash),
+          gt(phoneVerifications.createdAt, cutoffTime)
+        )
+      );
+    
+    return records.length;
+  }
+
+  async getRecentPhoneVerificationsByIP(ipAddress: string, minutes: number): Promise<number> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { gt } = await import("drizzle-orm");
+    const cutoffTime = new Date(Date.now() - minutes * 60 * 1000);
+    
+    const records = await db
+      .select()
+      .from(phoneVerifications)
+      .where(
+        and(
+          eq(phoneVerifications.ipAddress, ipAddress),
+          gt(phoneVerifications.createdAt, cutoffTime)
+        )
+      );
+    
+    return records.length;
+  }
+
+  async cleanupExpiredPhoneVerifications(): Promise<void> {
+    const { phoneVerifications } = await import("@shared/schema");
+    const { lt } = await import("drizzle-orm");
+    const now = new Date();
+    
+    await db
+      .delete(phoneVerifications)
+      .where(lt(phoneVerifications.expiresAt, now));
+  }
+
+  async findUserByPhone(phoneNumber: string): Promise<User | undefined> {
+    const { hashPhoneNumber } = await import("./sms-service");
+    const phoneHash = hashPhoneNumber(phoneNumber);
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.phoneNumberHash, phoneHash));
+    
+    if (user && user.phoneNumber) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
+    return user || undefined;
+  }
+
+  async createUserWithPhone(data: any): Promise<User> {
+    const { hashPhoneNumber } = await import("./sms-service");
+    const encryptedData = {
+      phoneNumber: encrypt(data.phoneNumber),
+      phoneNumberHash: hashPhoneNumber(data.phoneNumber),
+      phoneNumberVerified: data.phoneNumberVerified,
+      phoneNumberVerifiedAt: data.phoneNumberVerifiedAt,
+      authMethod: data.authMethod,
+    };
+    const [user] = await db
+      .insert(users)
+      .values(encryptedData)
+      .returning();
+    
+    if (user && user.phoneNumber) {
+      return {
+        ...user,
+        phoneNumber: decrypt(user.phoneNumber),
+      };
+    }
+    return user;
+  }
+
+  async updateUserPhoneVerification(userId: string, updates: any): Promise<void> {
+    const { hashPhoneNumber } = await import("./sms-service");
+    const encryptedUpdates = { ...updates };
+    if (updates.phoneNumber) {
+      encryptedUpdates.phoneNumber = encrypt(updates.phoneNumber);
+      encryptedUpdates.phoneNumberHash = hashPhoneNumber(updates.phoneNumber);
+    }
+    await db
+      .update(users)
+      .set({
+        ...encryptedUpdates,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   }
 }
 

@@ -8,12 +8,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Footer } from "@/components/footer";
 import { HamburgerMenu } from "@/components/hamburger-menu";
+import { PhoneLogin } from "@/components/phone-login";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
+  const [showPhoneLogin, setShowPhoneLogin] = useState(false);
   const { toast } = useToast();
   
   // Use the shared useAuth hook instead of making a separate query
@@ -58,11 +60,11 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* Hero Section */}
+      {/* Hero Section with Phone Login */}
       <section className="relative pt-24 sm:pt-32 pb-12 sm:pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background" />
         <div className="max-w-7xl mx-auto relative">
-          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-center">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-start">
             <div className="space-y-8">
               <div className="inline-block">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
@@ -76,14 +78,6 @@ export default function Landing() {
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl">
                 Built for urban professionals and freelancers who make good money but still feel behind. Get AI-powered forecasts that show you what is coming so you can finally relax.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <a href="/api/login" className="w-full sm:w-auto">
-                  <Button size="lg" className="text-sm sm:text-base px-4 sm:px-8 w-full" data-testid="button-get-started">
-                    Start Free
-                    <ArrowRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  </Button>
-                </a>
-              </div>
               <div className="space-y-3 bg-card/50 rounded-2xl p-4 border">
                 <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                   <Shield className="w-4 h-4 text-chart-4" />
@@ -127,68 +121,42 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-            <div className="relative space-y-4 sm:space-y-6 hidden sm:block">
-              <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 to-chart-2/20 rounded-3xl blur-3xl" />
-              
-              {/* Main Flow Card */}
-              <Card className="relative p-4 sm:p-6 space-y-3 sm:space-y-4 bg-card/50 backdrop-blur border-2 border-primary/20 hover-elevate transition-all">
-                <div className="flex items-center justify-between min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-2 h-2 rounded-full bg-chart-4 animate-pulse shrink-0" />
-                    <span className="text-xs sm:text-sm font-medium truncate">Live Balance Flow</span>
-                  </div>
-                  <span className="text-xs sm:text-sm font-bold text-chart-4 shrink-0">+$1,247</span>
-                </div>
-                <div className="h-28 flex items-end gap-1.5">
-                  {[65, 45, 80, 55, 90, 70, 85, 95, 75, 88].map((height, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 bg-gradient-to-t from-primary via-chart-2 to-chart-4 rounded-t transition-all hover:opacity-80 cursor-pointer"
-                      style={{ 
-                        height: `${height}%`,
-                        animation: `slideUp 0.5s ease-out ${i * 0.1}s both`
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t">
-                  <div className="space-y-1">
-                    <span className="text-xs text-muted-foreground">AI Suggested</span>
-                    <div className="flex items-baseline gap-1">
-                      <Sparkles className="w-3 h-3 text-primary" />
-                      <span className="font-bold text-lg text-primary">$325</span>
+            {/* Phone Login Component - PRIMARY Authentication */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative flex items-center justify-center lg:justify-end"
+            >
+              <div className="w-full max-w-md">
+                <PhoneLogin />
+                
+                {/* Alternative OIDC option */}
+                <div className="mt-6 text-center">
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-muted"></div>
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">Or</span>
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-xs text-muted-foreground">90-Day Forecast</span>
-                    <div className="flex items-baseline gap-1">
-                      <TrendingUp className="w-3 h-3 text-chart-4" />
-                      <span className="font-bold text-lg text-chart-4">+$2,100</span>
-                    </div>
-                  </div>
+                  <a href="/api/login" className="mt-4 block">
+                    <Button 
+                      variant="outline" 
+                      size="lg" 
+                      className="w-full"
+                      data-testid="button-replit-login"
+                    >
+                      Sign in with Replit
+                    </Button>
+                  </a>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Already have an account? Use Replit to sign in instantly
+                  </p>
                 </div>
-              </Card>
-
-              {/* Confidence Indicator */}
-              <Card className="relative p-3 sm:p-4 bg-card/50 backdrop-blur">
-                <div className="flex items-center justify-between min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-chart-4/10 flex items-center justify-center shrink-0">
-                      <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-chart-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs text-muted-foreground">Forecast Confidence</div>
-                      <div className="font-semibold text-xs sm:text-sm">87% Accurate</div>
-                    </div>
-                  </div>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="w-1.5 h-6 rounded-full bg-chart-4" style={{ opacity: i * 0.25 }} />
-                    ))}
-                  </div>
-                </div>
-              </Card>
-            </div>
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>

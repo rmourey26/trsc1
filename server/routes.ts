@@ -50,6 +50,8 @@ import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 import { calculateLevel, checkForLevelUp, getLevelUpMessage } from "./utils/level-progression";
 import { exportUserData, deleteUserData, getUserDataSummary } from "./gdpr";
 import { saveConsent } from "./consent";
+import { sendVerificationSMS, generateVerificationCode, hashVerificationCode, validatePhoneNumber } from "./sms-service";
+import { phoneVerifications } from "@shared/schema";
 
 // Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
 const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
@@ -3885,6 +3887,205 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     } catch (error) {
       console.error("Demo error:", error);
       res.status(500).json({ error: "Demo failed" });
+    }
+  });
+
+  // SMS Authentication Endpoints
+  
+  const phoneRequestSchema = z.object({
+    phoneNumber: z.string().refine(validatePhoneNumber, {
+      message: "Phone number must be in E.164 format (e.g., +14155552671)"
+    }),
+  });
+
+  const codeVerificationSchema = z.object({
+    phoneNumber: z.string(),
+    code: z.string().length(6, "Code must be 6 digits"),
+  });
+
+  // Request SMS verification code
+  app.post("/api/auth/request-code", async (req: Request, res: Response) => {
+    try {
+      const validation = phoneRequestSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: "Invalid phone number format",
+          details: validation.error.errors 
+        });
+      }
+
+      const { phoneNumber } = validation.data;
+      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      const userAgent = req.headers['user-agent'] || 'unknown';
+
+      // Rate limiting: Enforce per-phone throttling (prevents IP rotation attacks)
+      const phoneAttempts = await storage.getRecentPhoneVerificationsByPhone(phoneNumber, 10);
+      if (phoneAttempts >= 3) {
+        console.log(`[SMS] Rate limit exceeded for phone ${phoneNumber}`);
+        return res.status(429).json({ 
+          error: "Too many requests for this phone number. Please try again in 10 minutes." 
+        });
+      }
+
+      // Rate limiting: Separate IP-based rate limiting (prevents single IP from spamming multiple phones)
+      const ipAttempts = await storage.getRecentPhoneVerificationsByIP(ipAddress, 10);
+      if (ipAttempts >= 5) {
+        console.log(`[SMS] Rate limit exceeded for IP ${ipAddress}`);
+        return res.status(429).json({ 
+          error: "Too many requests from this IP address. Please try again in 10 minutes." 
+        });
+      }
+
+      // Clean up old verifications
+      await storage.cleanupExpiredPhoneVerifications();
+
+      // Generate and send code
+      const code = generateVerificationCode();
+      const hashedCode = hashVerificationCode(code);
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+      // Store verification record
+      await storage.createPhoneVerification({
+        phoneNumber,
+        verificationCode: hashedCode,
+        expiresAt,
+        attempts: 0,
+        verified: false,
+        ipAddress,
+        userAgent,
+      });
+
+      // Send SMS
+      const sent = await sendVerificationSMS(phoneNumber, code);
+      
+      if (!sent) {
+        return res.status(500).json({ 
+          error: "Failed to send verification code. Please try again." 
+        });
+      }
+
+      console.log(`[SMS] Verification code sent to ${phoneNumber}`);
+      res.json({ 
+        success: true,
+        message: "Verification code sent",
+        expiresIn: 300 // seconds
+      });
+
+    } catch (error) {
+      console.error("[SMS] Request code error:", error);
+      res.status(500).json({ error: "Failed to send verification code" });
+    }
+  });
+
+  // Verify SMS code and create session
+  app.post("/api/auth/verify-code", async (req: Request, res: Response) => {
+    try {
+      const validation = codeVerificationSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: "Invalid request",
+          details: validation.error.errors 
+        });
+      }
+
+      const { phoneNumber, code } = validation.data;
+      const hashedCode = hashVerificationCode(code);
+
+      // Find valid, unexpired verification
+      const verification = await storage.findPhoneVerification(phoneNumber, hashedCode);
+      
+      if (!verification) {
+        console.log(`[SMS] Invalid or expired code for ${phoneNumber}`);
+        return res.status(401).json({ 
+          error: "Invalid or expired verification code" 
+        });
+      }
+
+      // Check if already verified
+      if (verification.verified) {
+        return res.status(400).json({ 
+          error: "This code has already been used" 
+        });
+      }
+
+      // Check expiration
+      if (new Date() > new Date(verification.expiresAt)) {
+        return res.status(401).json({ 
+          error: "Verification code has expired" 
+        });
+      }
+
+      // Check attempts (max 3)
+      if (verification.attempts >= 3) {
+        return res.status(429).json({ 
+          error: "Too many failed attempts. Request a new code." 
+        });
+      }
+
+      // Mark as verified
+      await storage.markPhoneVerificationAsVerified(verification.id);
+
+      // Find or create user with this phone number
+      let user = await storage.findUserByPhone(phoneNumber);
+      
+      if (!user) {
+        // Create new user with SMS auth
+        user = await storage.createUserWithPhone({
+          phoneNumber,
+          authMethod: "sms",
+          phoneNumberVerified: true,
+          phoneNumberVerifiedAt: new Date(),
+        });
+        console.log(`[SMS] Created new user with phone ${phoneNumber}: ${user.id}`);
+      } else {
+        // Update existing user
+        await storage.updateUserPhoneVerification(user.id, {
+          phoneNumberVerified: true,
+          phoneNumberVerifiedAt: new Date(),
+          authMethod: user.authMethod === 'oidc' ? 'both' : 'sms',
+        });
+        console.log(`[SMS] Updated user ${user.id} with verified phone`);
+      }
+
+      // Create session
+      (req as any).session.passport = {
+        user: {
+          userId: user.id,
+          claims: {
+            sub: user.id,
+            email: user.email,
+            phone_number: phoneNumber,
+            phone_verified: true,
+            first_name: user.firstName,
+            last_name: user.lastName,
+          }
+        }
+      };
+
+      await new Promise((resolve, reject) => {
+        (req as any).session.save((err: any) => {
+          if (err) reject(err);
+          else resolve(true);
+        });
+      });
+
+      console.log(`[SMS] User ${user.id} authenticated via SMS`);
+      
+      res.json({
+        success: true,
+        user: {
+          id: user.id,
+          phoneNumber: user.phoneNumber,
+          phoneNumberVerified: user.phoneNumberVerified,
+          authMethod: user.authMethod,
+        }
+      });
+
+    } catch (error) {
+      console.error("[SMS] Verify code error:", error);
+      res.status(500).json({ error: "Verification failed" });
     }
   });
 

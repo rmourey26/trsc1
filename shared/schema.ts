@@ -46,6 +46,12 @@ export const users = pgTable("users", {
   nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
   lastNudgeSent: timestamp("last_nudge_sent"),
   nudgeEngagementScore: integer("nudge_engagement_score").default(50).notNull(), // 0-100
+  // SMS Authentication fields
+  phoneNumber: text("phone_number"), // Encrypted phone number
+  phoneNumberHash: text("phone_number_hash"), // SHA-256 hash for deterministic queries
+  phoneNumberVerified: boolean("phone_number_verified").default(false).notNull(),
+  phoneNumberVerifiedAt: timestamp("phone_number_verified_at"),
+  authMethod: text("auth_method").default("oidc").notNull(), // oidc, sms, both
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -783,6 +789,30 @@ export const insertFailedLoginAttemptSchema = createInsertSchema(failedLoginAtte
 });
 export type FailedLoginAttempt = typeof failedLoginAttempts.$inferSelect;
 export type InsertFailedLoginAttempt = z.infer<typeof insertFailedLoginAttemptSchema>;
+
+// Phone verification - SMS authentication
+export const phoneVerifications = pgTable("phone_verifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  phoneNumber: text("phone_number").notNull(), // Encrypted
+  phoneNumberHash: text("phone_number_hash").notNull(), // SHA-256 hash for deterministic queries
+  verificationCode: text("verification_code").notNull(), // Hashed
+  expiresAt: timestamp("expires_at").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  verified: boolean("verified").notNull().default(false),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_phone_verifications_phone_hash").on(table.phoneNumberHash),
+  index("idx_phone_verifications_expires_at").on(table.expiresAt),
+]);
+
+export const insertPhoneVerificationSchema = createInsertSchema(phoneVerifications).omit({
+  id: true,
+  createdAt: true,
+});
+export type PhoneVerification = typeof phoneVerifications.$inferSelect;
+export type InsertPhoneVerification = z.infer<typeof insertPhoneVerificationSchema>;
 
 // Organization schemas
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({
