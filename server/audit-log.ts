@@ -11,6 +11,9 @@
  */
 
 import { Response } from "express";
+import { db } from "./db";
+import { auditLogs, type InsertAuditLog } from "@shared/schema";
+import { desc, eq, and, gte, lte, sql } from "drizzle-orm";
 
 export enum AuditEventType {
   // Authentication
@@ -83,13 +86,11 @@ interface AuditLogEntry {
 }
 
 class AuditLogger {
-  private logs: AuditLogEntry[] = [];
-  private maxInMemoryLogs = 10000; // Keep last 10k logs in memory
-
   /**
    * Log an audit event
+   * Persists to database for compliance and incident response
    */
-  log(entry: Partial<AuditLogEntry> & { eventType: AuditEventType }): void {
+  async log(entry: Partial<AuditLogEntry> & { eventType: AuditEventType }): Promise<void> {
     const fullEntry: AuditLogEntry = {
       timestamp: new Date().toISOString(),
       severity: entry.severity || AuditSeverity.INFO,
@@ -97,15 +98,7 @@ class AuditLogger {
       ...entry,
     };
 
-    // Add to in-memory store
-    this.logs.push(fullEntry);
-    
-    // Trim old logs
-    if (this.logs.length > this.maxInMemoryLogs) {
-      this.logs = this.logs.slice(-this.maxInMemoryLogs);
-    }
-
-    // Log to console based on severity
+    // Log to console based on severity (immediate feedback)
     const logMessage = this.formatLogMessage(fullEntry);
     switch (fullEntry.severity) {
       case AuditSeverity.CRITICAL:
@@ -119,8 +112,25 @@ class AuditLogger {
         console.log(logMessage);
     }
 
-    // In production, you would also:
-    // - Write to database for long-term storage
+    // Persist to database asynchronously (don't block request)
+    try {
+      const insertData: InsertAuditLog = {
+        userId: entry.userId || null,
+        eventType: entry.eventType,
+        severity: entry.severity || AuditSeverity.INFO,
+        ipAddress: entry.ipAddress || null,
+        userAgent: entry.userAgent || null,
+        details: entry.details || null,
+        success: entry.success !== false,
+      };
+
+      await db.insert(auditLogs).values(insertData);
+    } catch (error) {
+      // Don't let audit logging failures break the application
+      console.error('[AUDIT-LOG-ERROR] Failed to persist audit log:', error);
+    }
+
+    // In production, you can also:
     // - Send to external logging service (Datadog, Sentry, etc.)
     // - Trigger alerts for critical events
     // - Send to SIEM for security monitoring
@@ -146,67 +156,124 @@ class AuditLogger {
   /**
    * Get recent audit logs (for admin dashboard)
    */
-  getRecentLogs(limit: number = 100): AuditLogEntry[] {
-    return this.logs.slice(-limit).reverse();
+  async getRecentLogs(limit: number = 100): Promise<AuditLogEntry[]> {
+    try {
+      const logs = await db
+        .select()
+        .from(auditLogs)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(limit);
+
+      return logs.map(log => ({
+        timestamp: log.createdAt.toISOString(),
+        eventType: log.eventType as AuditEventType,
+        severity: log.severity as AuditSeverity,
+        userId: log.userId || undefined,
+        ipAddress: log.ipAddress || undefined,
+        userAgent: log.userAgent || undefined,
+        details: log.details as Record<string, any> || undefined,
+        success: log.success,
+      }));
+    } catch (error) {
+      console.error('[AUDIT-LOG-ERROR] Failed to fetch recent logs:', error);
+      return [];
+    }
   }
 
   /**
    * Search audit logs
    */
-  searchLogs(filters: {
+  async searchLogs(filters: {
     userId?: string;
     eventType?: AuditEventType;
     severity?: AuditSeverity;
     startDate?: Date;
     endDate?: Date;
-  }): AuditLogEntry[] {
-    let results = this.logs;
+  }): Promise<AuditLogEntry[]> {
+    try {
+      const conditions = [];
 
-    if (filters.userId) {
-      results = results.filter(log => log.userId === filters.userId);
+      if (filters.userId) {
+        conditions.push(eq(auditLogs.userId, filters.userId));
+      }
+
+      if (filters.eventType) {
+        conditions.push(eq(auditLogs.eventType, filters.eventType));
+      }
+
+      if (filters.severity) {
+        conditions.push(eq(auditLogs.severity, filters.severity));
+      }
+
+      if (filters.startDate) {
+        conditions.push(gte(auditLogs.createdAt, filters.startDate));
+      }
+
+      if (filters.endDate) {
+        conditions.push(lte(auditLogs.createdAt, filters.endDate));
+      }
+
+      const logs = await db
+        .select()
+        .from(auditLogs)
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(1000); // Prevent unbounded queries
+
+      return logs.map(log => ({
+        timestamp: log.createdAt.toISOString(),
+        eventType: log.eventType as AuditEventType,
+        severity: log.severity as AuditSeverity,
+        userId: log.userId || undefined,
+        ipAddress: log.ipAddress || undefined,
+        userAgent: log.userAgent || undefined,
+        details: log.details as Record<string, any> || undefined,
+        success: log.success,
+      }));
+    } catch (error) {
+      console.error('[AUDIT-LOG-ERROR] Failed to search logs:', error);
+      return [];
     }
-
-    if (filters.eventType) {
-      results = results.filter(log => log.eventType === filters.eventType);
-    }
-
-    if (filters.severity) {
-      results = results.filter(log => log.severity === filters.severity);
-    }
-
-    if (filters.startDate) {
-      results = results.filter(log => new Date(log.timestamp) >= filters.startDate!);
-    }
-
-    if (filters.endDate) {
-      results = results.filter(log => new Date(log.timestamp) <= filters.endDate!);
-    }
-
-    return results;
   }
 
   /**
    * Get security summary (for monitoring dashboard)
    */
-  getSecuritySummary(hours: number = 24): {
+  async getSecuritySummary(hours: number = 24): Promise<{
     totalEvents: number;
     failedLogins: number;
     rateLimitHits: number;
     suspiciousActivity: number;
     dataExports: number;
     dataDeletes: number;
-  } {
-    const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
-    const recentLogs = this.logs.filter(log => new Date(log.timestamp) >= cutoff);
+  }> {
+    try {
+      const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
 
-    return {
-      totalEvents: recentLogs.length,
-      failedLogins: recentLogs.filter(log => log.eventType === AuditEventType.LOGIN_FAILED).length,
-      rateLimitHits: recentLogs.filter(log => log.eventType === AuditEventType.RATE_LIMIT_HIT).length,
-      suspiciousActivity: recentLogs.filter(log => log.eventType === AuditEventType.SUSPICIOUS_ACTIVITY).length,
-      dataExports: recentLogs.filter(log => log.eventType === AuditEventType.DATA_EXPORT).length,
-      dataDeletes: recentLogs.filter(log => log.eventType === AuditEventType.DATA_DELETE).length,
-    };
+      const logs = await db
+        .select()
+        .from(auditLogs)
+        .where(gte(auditLogs.createdAt, cutoff));
+
+      return {
+        totalEvents: logs.length,
+        failedLogins: logs.filter(log => log.eventType === AuditEventType.LOGIN_FAILED).length,
+        rateLimitHits: logs.filter(log => log.eventType === AuditEventType.RATE_LIMIT_HIT).length,
+        suspiciousActivity: logs.filter(log => log.eventType === AuditEventType.SUSPICIOUS_ACTIVITY).length,
+        dataExports: logs.filter(log => log.eventType === AuditEventType.DATA_EXPORT).length,
+        dataDeletes: logs.filter(log => log.eventType === AuditEventType.DATA_DELETE).length,
+      };
+    } catch (error) {
+      console.error('[AUDIT-LOG-ERROR] Failed to get security summary:', error);
+      return {
+        totalEvents: 0,
+        failedLogins: 0,
+        rateLimitHits: 0,
+        suspiciousActivity: 0,
+        dataExports: 0,
+        dataDeletes: 0,
+      };
+    }
   }
 }
 
