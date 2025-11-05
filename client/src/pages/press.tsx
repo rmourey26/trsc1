@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export default function Press() {
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="fixed top-0 left-0 right-0 z-50 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-slate-950 dark:bg-slate-950 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
