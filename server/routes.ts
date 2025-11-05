@@ -49,6 +49,7 @@ import { analyzeSavingsOpportunities } from "./utils/microgoals";
 import { generateSmartNudges, shouldSendNudge } from "./utils/nudges";
 import { calculateLevel, checkForLevelUp, getLevelUpMessage } from "./utils/level-progression";
 import { exportUserData, deleteUserData, getUserDataSummary } from "./gdpr";
+import { saveConsent } from "./consent";
 
 // Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
 const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
@@ -656,6 +657,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // GDPR Article 17: Right to Erasure - Delete all user data
   app.delete("/api/user/account", isAuthenticated, deleteUserData);
+  
+  // Cookie Consent - Save user preferences (server-side enforcement)
+  app.post("/api/consent", saveConsent);
 
   // ===== SUBSCRIPTION MANAGEMENT ROUTES =====
 
