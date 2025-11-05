@@ -6,6 +6,7 @@
 import { storage } from "./storage";
 import { log } from "./vite";
 import type { Request, Response } from "express";
+import { auditLogger, AuditEventType, logDataEvent, getRequestMetadata } from "./audit-log";
 
 /**
  * Export all user data in a structured JSON format
@@ -108,6 +109,12 @@ export async function exportUserData(req: any, res: Response) {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="saverflow-data-export-${userId}-${Date.now()}.json"`);
     
+    // Log audit event
+    logDataEvent(AuditEventType.DATA_EXPORT, userId, {
+      totalRecords: exportData.metadata.totalAccounts + exportData.metadata.totalTransactions + exportData.metadata.totalSavingsGoals,
+      ...getRequestMetadata(req),
+    });
+    
     res.json(exportData);
     
     log(`✅ GDPR data export completed for user ${userId}`);
@@ -201,6 +208,14 @@ export async function deleteUserData(req: any, res: Response) {
       });
     }
     
+    // Log audit event
+    logDataEvent(AuditEventType.DATA_DELETE, userId, {
+      confirmation: !!confirmation,
+      accountsDeleted: accounts?.length || 0,
+      transactionsDeleted: transactions?.length || 0,
+      ...getRequestMetadata(req),
+    });
+    
     res.json({ 
       message: "Your data has been permanently deleted. Your session will end shortly.",
       deletedAt: new Date().toISOString(),
@@ -279,6 +294,11 @@ export async function getUserDataSummary(req: any, res: Response) {
         ccpa: "California Consumer Privacy Act (US)",
         framework: "Privacy by Design"
       }
+    });
+    
+    // Log audit event
+    logDataEvent(AuditEventType.DATA_SUMMARY, userId, {
+      ...getRequestMetadata(req),
     });
   } catch (error) {
     log(`❌ Failed to get data summary: ${error}`);

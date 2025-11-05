@@ -21,6 +21,7 @@ import { PWAUpdateNotification } from "@/components/pwa-update-notification";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { PlatformIndicator } from "@/components/platform-indicator";
 import { useIsInstalled } from "@/hooks/use-platform";
+import { CookieConsent } from "@/components/cookie-consent";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Onboarding from "@/pages/onboarding";
@@ -260,6 +261,7 @@ function App() {
             <Router />
             <PWAInstallPrompt />
             <PWAUpdateNotification />
+            <CookieConsent />
           </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>
