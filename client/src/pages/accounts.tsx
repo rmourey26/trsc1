@@ -118,6 +118,13 @@ export default function Accounts() {
     if (!isAuthenticated) {
       console.log("[Plaid] Skipping link token fetch - user not authenticated");
       setLinkMethod("selection");
+      toast({
+        title: "Session Expired",
+        description: "Please sign in again to connect your bank account.",
+        variant: "destructive",
+      });
+      // Redirect to login
+      window.location.href = "/";
       return;
     }
     
@@ -140,11 +147,26 @@ export default function Accounts() {
       
       const errorMessage = error instanceof Error ? error.message : 'Please try again.';
       
-      toast({
-        title: "Error",
-        description: `Failed to initialize Plaid Link: ${errorMessage}`,
-        variant: "destructive",
-      });
+      // Check if it's a 401 authentication error
+      if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+        toast({
+          title: "Session Expired",
+          description: "Your session has expired. Please sign in again.",
+          variant: "destructive",
+        });
+        // Close the dialog and redirect to login
+        setOpen(false);
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 1500);
+      } else {
+        toast({
+          title: "Error",
+          description: `Failed to initialize Plaid Link: ${errorMessage}`,
+          variant: "destructive",
+        });
+      }
+      
       setLinkMethod("selection");
       setLinkToken(null);
     } finally {
