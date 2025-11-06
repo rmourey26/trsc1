@@ -52,6 +52,10 @@ export function getSession() {
     ttl: sessionTtl,
     tableName: "sessions",
   });
+  
+  const isProduction = process.env.NODE_ENV === 'production';
+  console.log(`[Session Config] Environment: ${process.env.NODE_ENV}, secure cookie: ${isProduction}`);
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -59,7 +63,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: isProduction,
       sameSite: 'lax', // CSRF protection: prevents cookie from being sent in cross-site requests
       maxAge: sessionTtl,
     },
