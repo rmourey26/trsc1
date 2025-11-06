@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw, Building, PenLine, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Account, Transaction } from "@shared/schema";
 import CashPulseSync from "@/components/CashPulseSync";
@@ -25,6 +26,7 @@ export default function Accounts() {
   const [institution, setInstitution] = useState("");
   const [lastFour, setLastFour] = useState("");
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
 
   // Plaid state
   const [linkToken, setLinkToken] = useState<string | null>(null);
@@ -112,6 +114,13 @@ export default function Accounts() {
   };
 
   const fetchLinkToken = async () => {
+    // Don't fetch if not authenticated
+    if (!isAuthenticated) {
+      console.log("[Plaid] Skipping link token fetch - user not authenticated");
+      setLinkMethod("selection");
+      return;
+    }
+    
     console.log("[Plaid] Fetching link token...");
     setIsLoadingLinkToken(true);
     setHasAttemptedPlaidOpen(false);

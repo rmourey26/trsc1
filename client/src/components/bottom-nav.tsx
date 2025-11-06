@@ -103,9 +103,8 @@ export function BottomNav() {
         
         // Unregister service worker for clean reload
         if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistrations().then(registrations => {
-            registrations.forEach(registration => registration.unregister());
-          });
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map(reg => reg.unregister()));
         }
         
         // Force full page reload to landing page

@@ -149,9 +149,10 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                       
                       // Unregister service worker if present to ensure clean reload
                       if ('serviceWorker' in navigator) {
-                        navigator.serviceWorker.getRegistrations().then(registrations => {
-                          registrations.forEach(registration => registration.unregister());
-                        });
+                        console.log("[Header Logout] Unregistering service workers...");
+                        const registrations = await navigator.serviceWorker.getRegistrations();
+                        await Promise.all(registrations.map(reg => reg.unregister()));
+                        console.log("[Header Logout] Service workers unregistered");
                       }
                       
                       // Force full page reload to landing page (replace prevents back button)
