@@ -21,12 +21,24 @@ export const profileUpdateSchema = z.object({
   newPassword: z.string().min(6, "Password must be at least 6 characters").optional(),
   nudgePreferences: z.object({
     enabled: z.boolean(),
-    frequency: z.enum(['daily', 'weekly', 'monthly']),
+    frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
     types: z.object({
       savings: z.boolean(),
       spending: z.boolean(),
       goals: z.boolean(),
-    }),
+    }).optional(),
+  }).optional(),
+  notificationPreferences: z.object({
+    // Settings page fields
+    alerts: z.boolean().optional(),
+    achievements: z.boolean().optional(),
+    insights: z.boolean().optional(),
+    system: z.boolean().optional(),
+    // Onboarding flow fields
+    email: z.boolean().optional(),
+    push: z.boolean().optional(),
+    sms: z.boolean().optional(),
+    weeklyDigest: z.boolean().optional(),
   }).optional(),
 }).refine(
   (data) => {

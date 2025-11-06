@@ -647,6 +647,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.nudgePreferences = validatedData.nudgePreferences;
       }
 
+      if (validatedData.notificationPreferences !== undefined) {
+        updates.notificationPreferences = validatedData.notificationPreferences;
+      }
+
       const updatedUser = await storage.updateUser(userId, updates);
       
       if (!updatedUser) {
