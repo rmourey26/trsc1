@@ -24,7 +24,7 @@ export default function Cookies() {
             </div>
             <div className="flex items-center gap-4">
               <Link href="/">
-                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-home">
+                <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-home">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back to Home
                 </Button>

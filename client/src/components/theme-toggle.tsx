@@ -11,7 +11,7 @@ export function ThemeToggle() {
       size="icon"
       onClick={() => setMode(mode === "light" ? "dark" : "light")}
       data-testid="button-theme-toggle"
-      className="h-9 w-9 border-2"
+      className="h-9 w-9 border-2 border-white/30 text-white hover:border-white/50 hover:bg-white/10"
     >
       {mode === "light" ? (
         <Moon className="h-[1.1rem] w-[1.1rem]" />

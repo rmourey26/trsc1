@@ -23,7 +23,7 @@ export default function Press() {
             </div>
             <div className="flex items-center gap-4">
               <Link href="/pricing">
-                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-pricing">Pricing</Button>
+                <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="button-pricing">Pricing</Button>
               </Link>
               <a href="/api/login">
                 <Button data-testid="button-signin">Sign In</Button>

@@ -41,7 +41,7 @@ export default function HowItWorks() {
             </div>
             <div className="flex items-center gap-4">
               <a href="/api/login">
-                <Button variant="ghost" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="link-login">
+                <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-login">
                   Sign In
                 </Button>
               </a>

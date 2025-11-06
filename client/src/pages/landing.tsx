@@ -361,11 +361,11 @@ export default function Landing() {
             <div className="flex items-center gap-4">
               {user ? (
                 <a href="/api/logout">
-                  <Button variant="ghost" data-testid="link-logout">Sign Out</Button>
+                  <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-logout">Sign Out</Button>
                 </a>
               ) : (
                 <a href="/api/login">
-                  <Button variant="ghost" data-testid="link-login">Sign In</Button>
+                  <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-login">Sign In</Button>
                 </a>
               )}
               <ThemeToggle />
