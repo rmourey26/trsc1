@@ -16,6 +16,7 @@ import { PhoneLogin } from "@/components/phone-login";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { queryClient } from "@/lib/queryClient";
 
 // Animated particles background component
 function AnimatedParticles() {
@@ -367,10 +368,19 @@ export default function Landing() {
                   className="text-white hover:text-white hover:bg-white/10" 
                   data-testid="link-logout"
                   onClick={async () => {
-                    // Call logout endpoint to destroy session
-                    await fetch("/api/logout", { method: "GET", credentials: "include" });
-                    // Navigate to landing page
-                    window.location.href = "/";
+                    try {
+                      // Call logout endpoint to destroy session
+                      await fetch("/api/logout", { method: "GET", credentials: "include" });
+                      // Immediately clear the user query cache to prevent showing stale data
+                      queryClient.setQueryData(["/api/auth/user"], null);
+                      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+                      // Navigate to landing page
+                      window.location.href = "/";
+                    } catch (error) {
+                      console.error("Logout error:", error);
+                      // Still navigate away even if logout fails
+                      window.location.href = "/";
+                    }
                   }}
                 >
                   Sign Out

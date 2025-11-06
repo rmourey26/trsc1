@@ -94,7 +94,7 @@ export function PWAInstallPrompt() {
           >
             {isIOS ? 'Close' : 'Later'}
           </Button>
-          {!isIOS && isInstallable && (
+          {!isIOS && canInstall && (
             <Button
               variant="default"
               onClick={handleInstall}
