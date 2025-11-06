@@ -347,11 +347,13 @@ export default function Landing() {
       />
 
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 dark:border-slate-800">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-900 dark:bg-slate-950 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <HamburgerMenu />
+              <div className="text-white">
+                <HamburgerMenu />
+              </div>
               <Link href="/">
                 <div className="cursor-pointer">
                   <Logo size="lg" />
@@ -378,7 +380,9 @@ export default function Landing() {
                   <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-login">Sign In</Button>
                 </a>
               )}
-              <ThemeToggle />
+              <div className="text-white">
+                <ThemeToggle />
+              </div>
             </div>
           </div>
         </div>
