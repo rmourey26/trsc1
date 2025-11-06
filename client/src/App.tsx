@@ -177,6 +177,9 @@ function Home() {
     if (isLoading || redirectedRef.current) return;
     
     if (isAuthenticated) {
+      // User is logged in - clear the logout flag so PWA features work
+      console.log("[Home] User authenticated - clearing logout flag");
+      sessionStorage.removeItem('skipSWRegistration');
       redirectedRef.current = true;
       setLocation("/dashboard");
     } else if (isInstalled && location === "/") {
@@ -187,7 +190,7 @@ function Home() {
         redirectedRef.current = true;
         window.location.href = "/api/login";
       } else {
-        // User just logged out - clear the flag but don't auto-login
+        // User just logged out - don't auto-login
         console.log("[PWA] Skipping auto-login after logout");
       }
     }
