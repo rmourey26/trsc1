@@ -206,9 +206,16 @@ function Home() {
       redirectedRef.current = true;
       setLocation("/dashboard");
     } else if (isInstalled && location === "/") {
-      // Only redirect installed PWAs from the root path
-      redirectedRef.current = true;
-      window.location.href = "/api/login";
+      // Check if we just logged out - if so, don't auto-login
+      const justLoggedOut = sessionStorage.getItem('skipSWRegistration') === 'true';
+      if (!justLoggedOut) {
+        // Only redirect installed PWAs from the root path to auto-login
+        redirectedRef.current = true;
+        window.location.href = "/api/login";
+      } else {
+        // User just logged out - clear the flag but don't auto-login
+        console.log("[PWA] Skipping auto-login after logout");
+      }
     }
   }, [isAuthenticated, isLoading, isInstalled, location, setLocation]);
 
