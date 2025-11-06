@@ -169,6 +169,7 @@ export const alertSchema = z.object({
   severity: z.enum(['low', 'medium', 'high', 'critical'], {
     errorMap: () => ({ message: "Severity must be low, medium, high, or critical" }),
   }),
+  recommendations: z.any(),
   actionRequired: z.boolean().optional(),
 });
 

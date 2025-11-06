@@ -52,7 +52,7 @@ export function getSession() {
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
+    createTableIfMissing: true, // Auto-create sessions table if missing
     ttl: sessionTtl,
     tableName: "sessions",
   });
@@ -173,7 +173,27 @@ async function createSampleData(userId: string): Promise<void> {
 
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
-  app.use(getSession());
+  
+  // Session middleware with debugging
+  const sessionMiddleware = getSession();
+  app.use((req, res, next) => {
+    sessionMiddleware(req, res, (err) => {
+      if (err) {
+        console.error('[Session Middleware Error]', err);
+      }
+      // Only log for API routes to avoid flooding with static asset requests
+      if (req.path.startsWith('/api/')) {
+        console.log(`[Session Debug] ${req.method} ${req.path}:`, {
+          hasSession: !!req.session,
+          sessionID: req.sessionID,
+          hasCookie: !!req.headers.cookie,
+          cookieHeader: req.headers.cookie?.substring(0, 50) + '...',
+        });
+      }
+      next(err);
+    });
+  });
+  
   app.use(passport.initialize());
   app.use(passport.session());
 
@@ -239,8 +259,15 @@ export async function setupAuth(app: Express) {
     passport.use(strategy);
   }
 
-  passport.serializeUser((user: Express.User, cb) => cb(null, user));
-  passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+  passport.serializeUser((user: Express.User, cb) => {
+    console.log('[Passport] Serializing user:', { userId: (user as any)?.userId, hasClaims: !!(user as any)?.claims });
+    cb(null, user);
+  });
+  
+  passport.deserializeUser((user: Express.User, cb) => {
+    console.log('[Passport] Deserializing user:', { userId: (user as any)?.userId, hasClaims: !!(user as any)?.claims });
+    cb(null, user);
+  });
 
   app.get("/api/login", (req, res, next) => {
     passport.authenticate(`replitauth:${req.hostname}`, {
@@ -364,23 +391,51 @@ export async function setupAuth(app: Express) {
           return next(loginErr);
         }
         
+        console.log('[Auth Success] User logged in, session state:', {
+          sessionID: req.sessionID,
+          userId: user.userId,
+          hasPassport: !!(req.session as any)?.passport,
+          passportUser: !!(req.session as any)?.passport?.user,
+        });
+        
         await clearFailedAttempts(userEmail);
         console.log(`[Auth Success] Cleared failed attempts for ${userEmail}`);
         
-        const returnTo = (req.session as any).returnTo;
-        if (returnTo && typeof returnTo === 'string') {
-          delete (req.session as any).returnTo;
-          return res.redirect(returnTo);
-        }
-        
-        // Fetch user from database to check onboarding status
-        const userId = user.userId || user.claims?.sub;
-        const dbUser = userId ? await storage.getUser(userId) : null;
-        
-        // Redirect based on onboarding completion (matches client-side logic)
-        const redirectPath = dbUser?.onboardingCompleted ? "/dashboard" : "/onboarding";
-        console.log(`[Auth Success] Redirecting to ${redirectPath} (onboardingCompleted: ${dbUser?.onboardingCompleted})`);
-        return res.redirect(redirectPath);
+        // CRITICAL FIX: Explicitly save session before redirecting
+        // Without this, session may not persist in some cases
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error('[Auth Session Save Error]', saveErr);
+            return next(saveErr);
+          }
+          
+          console.log('[Auth Success] Session saved successfully:', {
+            sessionID: req.sessionID,
+            userId: user.userId,
+          });
+          
+          const returnTo = (req.session as any).returnTo;
+          if (returnTo && typeof returnTo === 'string') {
+            delete (req.session as any).returnTo;
+            // Save again after modifying session
+            return req.session.save((err) => {
+              if (err) console.error('[Auth Session Save Error after returnTo]', err);
+              return res.redirect(returnTo);
+            });
+          }
+          
+          // Fetch user from database to check onboarding status
+          const userId = user.userId || user.claims?.sub;
+          storage.getUser(userId).then(dbUser => {
+            // Redirect based on onboarding completion (matches client-side logic)
+            const redirectPath = dbUser?.onboardingCompleted ? "/dashboard" : "/onboarding";
+            console.log(`[Auth Success] Redirecting to ${redirectPath} (onboardingCompleted: ${dbUser?.onboardingCompleted})`);
+            return res.redirect(redirectPath);
+          }).catch(err => {
+            console.error('[Auth User Lookup Error]', err);
+            return res.redirect("/onboarding");
+          });
+        });
       });
     })(req, res, next);
   });
@@ -416,7 +471,23 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  console.log(`[isAuthenticated] ${req.method} ${req.path}:`, {
+    isAuthenticated: req.isAuthenticated(),
+    hasUser: !!req.user,
+    userId: user?.userId,
+    hasClaims: !!user?.claims,
+    hasExpiresAt: !!user?.expires_at,
+    hasSession: !!req.session,
+    sessionPassport: !!(req.session as any)?.passport,
+    sessionUser: !!(req.session as any)?.passport?.user,
+  });
+
+  if (!req.isAuthenticated() || !user?.expires_at) {
+    console.log(`[isAuthenticated] UNAUTHORIZED:`, {
+      reason: !req.isAuthenticated() ? 'not authenticated' : 'no expires_at',
+      isAuthenticated: req.isAuthenticated(),
+      hasExpiresAt: !!user?.expires_at,
+    });
     return res.status(401).json({ message: "Unauthorized" });
   }
 

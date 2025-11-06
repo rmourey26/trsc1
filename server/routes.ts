@@ -104,13 +104,7 @@ async function awardPoints(
     
     // Log for debugging
     if (levelInfo.leveledUp) {
-      console.log(`[Level Up!] User ${userId} reached Level ${levelInfo.newLevel}!`, {
-        context,
-        oldLevel: levelInfo.oldLevel,
-        newLevel: levelInfo.newLevel,
-        pointsAdded: pointsToAdd,
-        totalPoints: newTotalPoints,
-      });
+      console.log(`[Level Up!] User ${userId} reached Level ${levelInfo.newLevel}! Context: ${context}, Old Level: ${levelInfo.oldLevel}, New Level: ${levelInfo.newLevel}, Points Added: ${pointsToAdd}, Total Points: ${newTotalPoints}`);
     }
     
     return {
@@ -427,16 +421,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const daysRemaining = Math.ceil(unusedTime / (24 * 60 * 60));
             const daysUsed = Math.ceil(usedTime / (24 * 60 * 60));
             
-            console.log(`[Stripe Webhook] Prorated calculation for ${tierInfo.displayName} (${tierInfo.billingCycle}):`, {
-              totalPeriod,
-              usedTime,
-              unusedTime,
-              daysUsed,
-              daysRemaining,
-              priceAmount,
-              proratedAmount,
-              proratedAmountUSD: (proratedAmount / 100).toFixed(2),
-            });
+            console.log(`[Stripe Webhook] Prorated calculation for ${tierInfo.displayName} (${tierInfo.billingCycle}): totalPeriod=${totalPeriod}, usedTime=${usedTime}, unusedTime=${unusedTime}, daysUsed=${daysUsed}, daysRemaining=${daysRemaining}, priceAmount=${priceAmount}, proratedAmount=${proratedAmount}, proratedAmountUSD=$${(proratedAmount / 100).toFixed(2)}`);
             
             // Only issue credit if there's unused time and valid amount
             if (proratedAmount > 0 && stripe) {
@@ -539,7 +524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.error(`[Stripe Webhook] Failed to delete organization ${org.id}:`, error);
               }
 
-              console.log(`[Stripe Webhook] Business Plan termination complete. Results:`, terminationResults);
+              console.log(`[Stripe Webhook] Business Plan termination complete. Results: ${JSON.stringify(terminationResults)}`);
             } else {
               console.warn(`[Stripe Webhook] Organization ${user.organizationId} not found`);
             }
@@ -1138,7 +1123,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`[Subscribe] Created Stripe customer ${stripeCustomer.id}`);
           }
 
-          const priceId = getStripePriceId(tier, cycle);
+          const priceId = getStripePriceId(tier, billingCycle || 'monthly');
 
           // Check if user has existing subscription
           if (user.stripeSubscriptionId) {
@@ -1191,7 +1176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isUpgradingToBusiness) {
         console.log(`[Subscribe] Upgrading to Business Plan - creating organization`);
         
-        const orgSetup = await setupBusinessOrganization(userId, user.subscriptionTier, organizationName, cycle);
+        const orgSetup = await setupBusinessOrganization(userId, user.subscriptionTier, organizationName || 'My Organization', billingCycle || 'monthly');
         
         if (!orgSetup.success) {
           // Rollback Stripe subscription if org setup fails
@@ -1238,7 +1223,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userUpdates: any = {
         subscriptionTier: tier,
         subscriptionStatus: "active",
-        billingCycle: cycle,
+        billingCycle: billingCycle || 'monthly',
         subscriptionStartedAt: user.subscriptionStartedAt || now,
         subscriptionCancelledAt: null,
         subscriptionPausedAt: null,
@@ -2204,12 +2189,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
           // Update stats with suggestion points and achievement bonus
           const totalPoints = pointsEarned + achievementPoints;
-          console.log('[GAMIFICATION DEBUG] Suggestion approved:', {
-            currentPoints: stats.totalPointsEarned,
-            suggestionPoints: pointsEarned,
-            achievementPoints,
-            totalPointsToAward: totalPoints,
-          });
+          console.log(`[GAMIFICATION DEBUG] Suggestion approved: currentPoints=${stats.totalPointsEarned}, suggestionPoints=${pointsEarned}, achievementPoints=${achievementPoints}, totalPointsToAward=${totalPoints}`);
           
           await storage.updateUserStats(userId, {
             totalSugggestionsApproved: newTotal,
@@ -3453,7 +3433,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       // Validate request body with Zod schema
       const validatedData = challengeSaveSchema.parse(req.body);
-      const amount = typeof validatedData.amount === 'number' ? validatedData.amount : parseFloat(validatedData.amount.toString());
+      const amount = validatedData.amount;
 
       const userChallenge = await storage.getUserSavingsChallenge(id);
       if (!userChallenge || userChallenge.userId !== userId) {
@@ -3514,7 +3494,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const currentHistory = (userChallenge.progressHistory as any[]) || [];
       const newHistoryEntry = {
         date: new Date().toISOString(),
-        amount: parseFloat(amount),
+        amount: amount,
         totalAmount: newAmount,
         pointsEarned,
         streakDay: hotStreakDays,
