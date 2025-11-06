@@ -374,12 +374,12 @@ export default function Landing() {
                       // Immediately clear the user query cache to prevent showing stale data
                       queryClient.setQueryData(["/api/auth/user"], null);
                       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-                      // Navigate to landing page
-                      window.location.href = "/";
+                      // Navigate to landing page with logout parameter
+                      window.location.href = "/?logout=success";
                     } catch (error) {
                       console.error("Logout error:", error);
                       // Still navigate away even if logout fails
-                      window.location.href = "/";
+                      window.location.href = "/?logout=success";
                     }
                   }}
                 >

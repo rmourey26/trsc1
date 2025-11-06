@@ -114,14 +114,24 @@ export function AppSidebar() {
   const [location, navigate] = useLocation();
   const { user } = useAuth() as { user: UserData | undefined; isLoading: boolean; isAuthenticated: boolean };
 
-  const handleLogout = () => {
-    console.log("[Sidebar Logout] Navigating to logout endpoint...");
-    // Clear React Query cache
-    queryClient.clear();
-    // Set flag to prevent service worker re-registration after logout
-    sessionStorage.setItem('skipSWRegistration', 'true');
-    // Navigate to logout - server will redirect to landing page
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    console.log("[Sidebar Logout] Starting logout...");
+    try {
+      // Call logout API
+      await fetch("/api/logout", { method: "GET", credentials: "include" });
+      // Immediately clear auth state
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      sessionStorage.setItem('skipSWRegistration', 'true');
+      // Client-side navigation (not hard redirect)
+      window.location.href = "/?logout=success";
+    } catch (error) {
+      console.error("Logout error:", error);
+      // Still clear and navigate even if API fails
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      window.location.href = "/?logout=success";
+    }
   };
 
   // Filter account menu items based on user's organization

@@ -365,10 +365,13 @@ export async function setupAuth(app: Express) {
           return res.redirect(returnTo);
         }
         
+        // Fetch user from database to check onboarding status
         const userId = user.userId || user.claims?.sub;
-        const hasStats = userId ? await storage.getUserStats(userId) : null;
+        const dbUser = userId ? await storage.getUser(userId) : null;
         
-        const redirectPath = hasStats ? "/dashboard" : "/onboarding";
+        // Redirect based on onboarding completion (matches client-side logic)
+        const redirectPath = dbUser?.onboardingCompleted ? "/dashboard" : "/onboarding";
+        console.log(`[Auth Success] Redirecting to ${redirectPath} (onboardingCompleted: ${dbUser?.onboardingCompleted})`);
         return res.redirect(redirectPath);
       });
     })(req, res, next);

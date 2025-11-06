@@ -89,14 +89,24 @@ export function BottomNav() {
   const [location, navigate] = useLocation();
   const [open, setOpen] = useState(false);
 
-  const handleLogout = () => {
-    console.log("[Mobile Logout] Navigating to logout endpoint...");
-    // Clear React Query cache
-    queryClient.clear();
-    // Set flag to prevent service worker re-registration after logout
-    sessionStorage.setItem('skipSWRegistration', 'true');
-    // Navigate to logout - server will redirect to landing page
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    console.log("[Mobile Logout] Starting logout...");
+    try {
+      // Call logout API
+      await fetch("/api/logout", { method: "GET", credentials: "include" });
+      // Immediately clear auth state
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      sessionStorage.setItem('skipSWRegistration', 'true');
+      // Client-side navigation (not hard redirect)
+      window.location.href = "/?logout=success";
+    } catch (error) {
+      console.error("Logout error:", error);
+      // Still clear and navigate even if API fails
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      window.location.href = "/?logout=success";
+    }
   };
 
   const isMoreActive = 
@@ -169,23 +179,34 @@ export function BottomNav() {
                       const isActive = location === item.url;
                       
                       return (
-                        <Link key={item.url} href={item.url}>
-                          <div
-                            className={cn(
-                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
-                              isActive
-                                ? "bg-primary/10 text-primary"
-                                : "hover-elevate"
-                            )}
-                            onClick={() => setOpen(false)}
-                            data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
-                            aria-label={`Navigate to ${item.title}`}
-                            aria-current={isActive ? "page" : undefined}
-                          >
-                            <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                            <span className="font-medium">{item.title}</span>
-                          </div>
-                        </Link>
+                        <div
+                          key={item.url}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "hover-elevate"
+                          )}
+                          onClick={() => {
+                            navigate(item.url);
+                            setOpen(false);
+                          }}
+                          data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                          aria-label={`Navigate to ${item.title}`}
+                          aria-current={isActive ? "page" : undefined}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              navigate(item.url);
+                              setOpen(false);
+                            }
+                          }}
+                        >
+                          <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                          <span className="font-medium">{item.title}</span>
+                        </div>
                       );
                     })}
                   </div>
@@ -200,23 +221,34 @@ export function BottomNav() {
                       const isActive = location === item.url;
                       
                       return (
-                        <Link key={item.url} href={item.url}>
-                          <div
-                            className={cn(
-                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
-                              isActive
-                                ? "bg-primary/10 text-primary"
-                                : "hover-elevate"
-                            )}
-                            onClick={() => setOpen(false)}
-                            data-testid={`link-${item.title.toLowerCase()}`}
-                            aria-label={`Navigate to ${item.title}`}
-                            aria-current={isActive ? "page" : undefined}
-                          >
-                            <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                            <span className="font-medium">{item.title}</span>
-                          </div>
-                        </Link>
+                        <div
+                          key={item.url}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "hover-elevate"
+                          )}
+                          onClick={() => {
+                            navigate(item.url);
+                            setOpen(false);
+                          }}
+                          data-testid={`link-${item.title.toLowerCase()}`}
+                          aria-label={`Navigate to ${item.title}`}
+                          aria-current={isActive ? "page" : undefined}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              navigate(item.url);
+                              setOpen(false);
+                            }
+                          }}
+                        >
+                          <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                          <span className="font-medium">{item.title}</span>
+                        </div>
                       );
                     })}
                     

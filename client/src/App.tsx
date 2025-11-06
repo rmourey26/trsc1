@@ -135,14 +135,24 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                 className="text-sidebar-foreground hover:text-sidebar-foreground" 
                 data-testid="button-logout-header" 
                 aria-label="Sign out of your account"
-                onClick={() => {
-                  console.log("[Header Logout] Navigating to logout endpoint...");
-                  // Clear React Query cache
-                  queryClient.clear();
-                  // Set flag to prevent service worker re-registration after logout
-                  sessionStorage.setItem('skipSWRegistration', 'true');
-                  // Navigate to logout - server will redirect to landing page
-                  window.location.href = "/api/logout";
+                onClick={async () => {
+                  console.log("[Header Logout] Starting logout...");
+                  try {
+                    // Call logout API
+                    await fetch("/api/logout", { method: "GET", credentials: "include" });
+                    // Immediately clear auth state
+                    queryClient.setQueryData(['/api/auth/user'], null);
+                    queryClient.clear();
+                    sessionStorage.setItem('skipSWRegistration', 'true');
+                    // Client-side navigation (not hard redirect)
+                    window.location.href = "/?logout=success";
+                  } catch (error) {
+                    console.error("Logout error:", error);
+                    // Still clear and navigate even if API fails
+                    queryClient.setQueryData(['/api/auth/user'], null);
+                    queryClient.clear();
+                    window.location.href = "/?logout=success";
+                  }
                 }}
               >
                 Sign Out
@@ -167,8 +177,8 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Home() {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [location, setLocation] = useLocation();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const [location, navigate] = useLocation();
   const isInstalled = useIsInstalled();
   const redirectedRef = useRef(false);
 
@@ -192,20 +202,25 @@ function Home() {
     
     if (isLoading) return;
     
-    // REMOVED AUTO-REDIRECT TO DASHBOARD
-    // Authenticated users can now view the landing page
-    // They will only be redirected if they explicitly click "Get Started" or navigate to /dashboard
-    
-    if (isAuthenticated) {
+    // AUTO-REDIRECT AUTHENTICATED USERS TO DASHBOARD
+    if (isAuthenticated && user) {
       // User is logged in - clear the logout flag so PWA features work
-      console.log("[Home] User authenticated - staying on landing page");
       sessionStorage.removeItem('skipSWRegistration');
+      
+      // Check if user has completed onboarding
+      const hasCompletedOnboarding = (user as any).onboardingCompleted;
+      
+      if (hasCompletedOnboarding) {
+        console.log("[Home] User authenticated - redirecting to dashboard");
+        navigate("/dashboard");
+      } else {
+        console.log("[Home] User authenticated - redirecting to onboarding");
+        navigate("/onboarding");
+      }
+      
+      redirectedRef.current = true;
     }
-    
-    // REMOVED PWA AUTO-LOGIN
-    // PWA users must explicitly click "Login" button to sign in
-    // This prevents unwanted auto-redirects when clicking the logo
-  }, [isAuthenticated, isLoading, isInstalled, location, setLocation]);
+  }, [isAuthenticated, isLoading, user, navigate]);
 
   return <Landing />;
 }
