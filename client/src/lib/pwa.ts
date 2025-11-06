@@ -79,17 +79,26 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function setupInstallPrompt(onPromptAvailable: (event: BeforeInstallPromptEvent) => void) {
-  window.addEventListener('beforeinstallprompt', (e: Event) => {
+  const handleBeforeInstallPrompt = (e: Event) => {
     e.preventDefault();
     const event = e as BeforeInstallPromptEvent;
     setInstallPromptEvent(event);
     onPromptAvailable(event);
-  });
+  };
 
-  window.addEventListener('appinstalled', () => {
+  const handleAppInstalled = () => {
     console.log('[PWA] App installed successfully');
     setInstallPromptEvent(null);
-  });
+  };
+
+  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  window.addEventListener('appinstalled', handleAppInstalled);
+
+  // Return cleanup function to remove event listeners
+  return () => {
+    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', handleAppInstalled);
+  };
 }
 
 export async function showInstallPrompt(): Promise<'accepted' | 'dismissed' | 'unavailable'> {

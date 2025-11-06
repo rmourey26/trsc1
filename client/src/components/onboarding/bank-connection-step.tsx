@@ -54,19 +54,43 @@ export function BankConnectionStep({ onConnected, onSkip, onUseSampleData }: Ban
       const { accounts: linkedAccounts } = linkResponse;
 
       if (linkedAccounts && linkedAccounts.length > 0) {
-        // Sync each account
+        // Sync each account with individual error handling
+        let syncedCount = 0;
+        const syncErrors: string[] = [];
+        
         for (const account of linkedAccounts) {
-          await apiRequest("POST", "/api/banking/sync", {
-            accountId: account.id,
-            provider: "plaid",
+          try {
+            await apiRequest("POST", "/api/banking/sync", {
+              accountId: account.id,
+              provider: "plaid",
+            });
+            syncedCount++;
+          } catch (syncError) {
+            console.error(`[Plaid] Error syncing account ${account.id}:`, syncError);
+            syncErrors.push(account.accountName || account.id);
+          }
+        }
+
+        // Show appropriate toast based on results
+        if (syncedCount === linkedAccounts.length) {
+          toast({
+            title: "Bank Connected!",
+            description: `Successfully connected ${linkedAccounts.length} account${linkedAccounts.length > 1 ? 's' : ''}`,
+          });
+        } else if (syncedCount > 0) {
+          toast({
+            title: "Partially Connected",
+            description: `Connected ${syncedCount} of ${linkedAccounts.length} accounts. Some accounts failed to sync.`,
+          });
+        } else {
+          toast({
+            title: "Connection Issue",
+            description: "Accounts linked but failed to sync transactions. You can retry from settings.",
+            variant: "destructive",
           });
         }
 
-        toast({
-          title: "Bank Connected!",
-          description: `Successfully connected ${linkedAccounts.length} account${linkedAccounts.length > 1 ? 's' : ''}`,
-        });
-
+        // Call onConnected even if some syncs failed (accounts are still linked)
         onConnected(linkedAccounts.length);
       }
     } catch (error) {

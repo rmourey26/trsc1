@@ -4,18 +4,19 @@ import { Download, X, Share } from "lucide-react";
 import { usePWAInstall } from "@/hooks/use-pwa";
 import { usePlatform } from "@/hooks/use-platform";
 import { useState } from "react";
-import { getInstallInstructions, getPlatformDisplayName } from "@/lib/platform";
+import { getInstallInstructions } from "@/lib/platform";
 
 export function PWAInstallPrompt() {
   const { isInstallable, isInstalled, install } = usePWAInstall();
-  const { platform, canInstall } = usePlatform();
+  const { platform } = usePlatform();
   const [dismissed, setDismissed] = useState(false);
 
-  if (isInstalled || dismissed || !canInstall) {
+  const isIOS = platform === 'ios';
+
+  if (isInstalled || dismissed || (!isInstallable && !isIOS)) {
     return null;
   }
 
-  const isIOS = platform === 'ios';
   const instructions = getInstallInstructions(platform);
 
   const handleInstall = async () => {
@@ -94,7 +95,7 @@ export function PWAInstallPrompt() {
           >
             {isIOS ? 'Close' : 'Later'}
           </Button>
-          {!isIOS && canInstall && (
+          {!isIOS && isInstallable && (
             <Button
               variant="default"
               onClick={handleInstall}

@@ -562,14 +562,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async contributeToGoal(id: string, amount: string): Promise<SavingsGoal | undefined> {
-    const goal = await this.getGoal(id);
-    if (!goal) return undefined;
-    
-    const currentAmount = parseFloat(goal.currentAmount);
-    const contributionAmount = parseFloat(amount);
-    const newAmount = (currentAmount + contributionAmount).toFixed(2);
-    
-    return this.updateGoal(id, newAmount);
+    // Use atomic SQL UPDATE to prevent race conditions
+    // This ensures concurrent contributions are properly handled
+    const [goal] = await db
+      .update(savingsGoals)
+      .set({ 
+        currentAmount: sql`CAST(${savingsGoals.currentAmount} AS DECIMAL) + CAST(${amount} AS DECIMAL)`
+      })
+      .where(eq(savingsGoals.id, id))
+      .returning();
+    return goal || undefined;
   }
 
   async deleteGoal(id: string): Promise<void> {
@@ -1082,34 +1084,42 @@ export class DatabaseStorage implements IStorage {
    * - usedSeats never exceeds maxSeats
    */
   async incrementOrganizationSeats(id: string, delta: number): Promise<Organization | undefined> {
-    const org = await this.getOrganization(id);
-    if (!org) {
-      return undefined;
-    }
-
-    const newUsedSeats = org.usedSeats + delta;
-
-    // Validate: usedSeats cannot go below 1 (owner always counts)
-    if (newUsedSeats < 1) {
-      throw new Error("Cannot reduce seats below 1 - organization must have at least the owner");
-    }
-
-    // Validate: usedSeats cannot exceed maxSeats
-    if (newUsedSeats > org.maxSeats) {
-      throw new Error(`Cannot exceed maximum seats (${org.maxSeats})`);
-    }
-
-    // Perform atomic update using SQL
+    // Use atomic SQL operation with WHERE clause validation to prevent race conditions
+    // This ensures concurrent seat changes are properly handled
     const [updated] = await db
       .update(organizations)
       .set({ 
-        usedSeats: newUsedSeats,
+        usedSeats: sql`GREATEST(1, LEAST(${organizations.maxSeats}, ${organizations.usedSeats} + ${delta}))`,
         updatedAt: new Date() 
       })
-      .where(eq(organizations.id, id))
+      .where(
+        and(
+          eq(organizations.id, id),
+          // Ensure usedSeats stays within bounds after the operation
+          sql`${organizations.usedSeats} + ${delta} >= 1`,
+          sql`${organizations.usedSeats} + ${delta} <= ${organizations.maxSeats}`
+        )
+      )
       .returning();
 
-    return updated || undefined;
+    // If update failed, check why and provide clear error
+    if (!updated) {
+      const org = await this.getOrganization(id);
+      if (!org) {
+        return undefined;
+      }
+      
+      const newUsedSeats = org.usedSeats + delta;
+      if (newUsedSeats < 1) {
+        throw new Error("Cannot reduce seats below 1 - organization must have at least the owner");
+      }
+      if (newUsedSeats > org.maxSeats) {
+        throw new Error(`Cannot exceed maximum seats (${org.maxSeats})`);
+      }
+      throw new Error("Seat increment operation failed - concurrent modification detected");
+    }
+
+    return updated;
   }
 
   // Organization member operations
@@ -1207,14 +1217,18 @@ export class DatabaseStorage implements IStorage {
   async getRecentPhoneVerifications(phoneNumber: string, ipAddress: string, minutes: number): Promise<number> {
     const { phoneVerifications } = await import("@shared/schema");
     const { gt } = await import("drizzle-orm");
+    const { hashPhoneNumber } = await import("./sms-service");
     const cutoffTime = new Date(Date.now() - minutes * 60 * 1000);
+    
+    // Use phoneNumberHash instead of encrypted phoneNumber for querying
+    const phoneHash = hashPhoneNumber(phoneNumber);
     
     const records = await db
       .select()
       .from(phoneVerifications)
       .where(
         and(
-          eq(phoneVerifications.phoneNumber, phoneNumber),
+          eq(phoneVerifications.phoneNumberHash, phoneHash),
           eq(phoneVerifications.ipAddress, ipAddress),
           gt(phoneVerifications.createdAt, cutoffTime)
         )

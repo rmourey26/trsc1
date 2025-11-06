@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,9 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
   const totalSteps = 5;
   const progress = (currentStep / totalSteps) * 100;
 
+  // Ref for auto-advance timeouts (to clean them up on unmount)
+  const autoAdvanceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   // Load saved progress from localStorage
   useEffect(() => {
     const savedProgress = localStorage.getItem("onboarding_progress");
@@ -91,8 +94,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
     }
   }, []);
 
-  // Save progress to localStorage
-  const saveProgress = () => {
+  // Save progress to localStorage (memoized to prevent recreating on every render)
+  const saveProgress = useCallback(() => {
     const progress = {
       currentStep,
       goals,
@@ -105,11 +108,20 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       nudgesEnabled,
     };
     localStorage.setItem("onboarding_progress", JSON.stringify(progress));
-  };
+  }, [currentStep, goals, bankConnected, emailNotifications, pushNotifications, smsNotifications, weeklyDigest, analyticsTracking, nudgesEnabled]);
 
   useEffect(() => {
     saveProgress();
-  }, [currentStep, goals, bankConnected, emailNotifications, pushNotifications, smsNotifications, weeklyDigest, analyticsTracking, nudgesEnabled]);
+  }, [saveProgress]);
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimeoutRef.current) {
+        clearTimeout(autoAdvanceTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Create goals mutation
   const createGoalsMutation = useMutation({
@@ -157,36 +169,45 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
   });
 
   const handleNext = async () => {
-    if (currentStep === 2) {
-      const validGoals = goals.filter(g => g.name && g.targetAmount);
-      if (validGoals.length > 0) {
-        await createGoalsMutation.mutateAsync(validGoals);
+    try {
+      if (currentStep === 2) {
+        const validGoals = goals.filter(g => g.name && g.targetAmount);
+        if (validGoals.length > 0) {
+          await createGoalsMutation.mutateAsync(validGoals);
+        }
       }
-    }
 
-    if (currentStep === 4) {
-      await updatePreferencesMutation.mutateAsync({
-        notificationPreferences: {
-          email: emailNotifications,
-          push: pushNotifications,
-          sms: smsNotifications,
-          weeklyDigest,
-        },
+      if (currentStep === 4) {
+        await updatePreferencesMutation.mutateAsync({
+          notificationPreferences: {
+            email: emailNotifications,
+            push: pushNotifications,
+            sms: smsNotifications,
+            weeklyDigest,
+          },
+        });
+      }
+
+      if (currentStep === 5) {
+        await updatePreferencesMutation.mutateAsync({
+          nudgePreferences: {
+            enabled: nudgesEnabled,
+          },
+        });
+      }
+
+      if (currentStep === totalSteps) {
+        await completeOnboardingMutation.mutateAsync();
+      } else {
+        setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+      }
+    } catch (error) {
+      console.error("Error in onboarding step:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save your progress. Please try again.",
+        variant: "destructive",
       });
-    }
-
-    if (currentStep === 5) {
-      await updatePreferencesMutation.mutateAsync({
-        nudgePreferences: {
-          enabled: nudgesEnabled,
-        },
-      });
-    }
-
-    if (currentStep === totalSteps) {
-      await completeOnboardingMutation.mutateAsync();
-    } else {
-      setCurrentStep(prev => Math.min(prev + 1, totalSteps));
     }
   };
 
@@ -194,11 +215,20 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
     setCurrentStep(prev => Math.max(prev - 1, 1));
   };
 
-  const handleSkipAll = () => {
-    if (onSkip) {
-      onSkip();
-    } else {
-      completeOnboardingMutation.mutate();
+  const handleSkipAll = async () => {
+    try {
+      if (onSkip) {
+        onSkip();
+      } else {
+        await completeOnboardingMutation.mutateAsync();
+      }
+    } catch (error) {
+      console.error("Error skipping onboarding:", error);
+      toast({
+        title: "Error",
+        description: "Failed to complete setup. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -227,9 +257,13 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       title: "Bank Connected!",
       description: `${count} account${count > 1 ? 's' : ''} connected successfully`,
     });
-    // Auto-advance to next step
-    setTimeout(() => {
+    // Auto-advance to next step with cleanup
+    if (autoAdvanceTimeoutRef.current) {
+      clearTimeout(autoAdvanceTimeoutRef.current);
+    }
+    autoAdvanceTimeoutRef.current = setTimeout(() => {
       setCurrentStep(4);
+      autoAdvanceTimeoutRef.current = null;
     }, 1000);
   };
 
@@ -240,9 +274,13 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
         title: "Sample Data Loaded",
         description: "3 months of realistic transactions have been added",
       });
-      // Auto-advance to next step
-      setTimeout(() => {
+      // Auto-advance to next step with cleanup
+      if (autoAdvanceTimeoutRef.current) {
+        clearTimeout(autoAdvanceTimeoutRef.current);
+      }
+      autoAdvanceTimeoutRef.current = setTimeout(() => {
         setCurrentStep(4);
+        autoAdvanceTimeoutRef.current = null;
       }, 1000);
     } catch (error) {
       toast({

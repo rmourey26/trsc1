@@ -32,7 +32,9 @@ export function detectPlatform(): PlatformInfo {
   
   const platform: PlatformType = isIOS ? 'ios' : isAndroid ? 'android' : 'web';
   
-  const canInstall = !isInstalled && (isIOS || isAndroid);
+  // Let browser's beforeinstallprompt event be the source of truth for actual installability
+  // This just indicates if the app isn't already installed
+  const canInstall = !isInstalled;
   
   return {
     platform,

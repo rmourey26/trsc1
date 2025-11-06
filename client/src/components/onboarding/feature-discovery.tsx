@@ -8,6 +8,13 @@ import { X, Lightbulb, TrendingUp, Target, Sparkles, Zap, Brain, Calendar, Chevr
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import type { User } from "@shared/schema";
+
+interface FeatureDiscoveryProgress {
+  discoveredFeatures: string[];
+  lastShownAt?: string;
+}
 
 interface Feature {
   id: string;
@@ -107,10 +114,11 @@ interface FeatureDiscoveryProps {
 
 export function FeatureDiscovery({ onFeatureDiscovered }: FeatureDiscoveryProps) {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [currentFeature, setCurrentFeature] = useState<Feature | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<User>({
     queryKey: ["/api/auth/user"],
   });
 
@@ -126,7 +134,8 @@ export function FeatureDiscovery({ onFeatureDiscovered }: FeatureDiscoveryProps)
   useEffect(() => {
     if (!user) return;
 
-    const discoveredFeatures = user.featureDiscoveryProgress?.discoveredFeatures || [];
+    const progress = user.featureDiscoveryProgress as FeatureDiscoveryProgress | null;
+    const discoveredFeatures = progress?.discoveredFeatures || [];
     const accountCreatedAt = new Date(user.createdAt);
     const daysSinceCreation = Math.floor(
       (Date.now() - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)
@@ -190,9 +199,9 @@ export function FeatureDiscovery({ onFeatureDiscovered }: FeatureDiscoveryProps)
   const handleTryNow = () => {
     if (currentFeature) {
       handleGotIt();
-      // Navigate to the feature if actionPath exists
+      // Navigate to the feature if actionPath exists (using SPA navigation)
       if (currentFeature.actionPath) {
-        window.location.href = currentFeature.actionPath;
+        navigate(currentFeature.actionPath);
       }
     }
   };
@@ -225,7 +234,8 @@ export function FeatureDiscovery({ onFeatureDiscovered }: FeatureDiscoveryProps)
     }
   };
 
-  const discoveredCount = (user?.featureDiscoveryProgress?.discoveredFeatures || []).length;
+  const progress = user?.featureDiscoveryProgress as FeatureDiscoveryProgress | null | undefined;
+  const discoveredCount = (progress?.discoveredFeatures || []).length;
   const totalFeatures = features.length;
   const progressPercentage = (discoveredCount / totalFeatures) * 100;
 

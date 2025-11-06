@@ -8,7 +8,23 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { requirePremiumAccess } from "./subscription-middleware";
 import { requireOrganizationMember, type OrganizationRequest } from "./middleware/organization-auth";
 import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
-import { suggestionUpdateSchema, profileUpdateSchema } from "@shared/validation";
+import { 
+  suggestionUpdateSchema, 
+  profileUpdateSchema, 
+  transactionReviewSchema,
+  nudgeStatusUpdateSchema,
+  subscribeSchema,
+  goalContributeSchema,
+  weeklySummaryPreferencesSchema,
+  paymentMethodSchema,
+  challengeEnrollSchema,
+  challengeSaveSchema,
+  accountSyncSchema,
+  bankLinkSchema,
+  conversationMessageSchema,
+  alertSchema,
+  suggestionSchema,
+} from "@shared/validation";
 import { z } from "zod";
 import Stripe from "stripe";
 import { calculateProratedRefund } from "./refund-calculator";
@@ -20,14 +36,6 @@ const scenarioCreateSchema = z.object({
     incomeChange: z.number(),
     expenseChange: z.number(),
   }),
-});
-
-const nudgeStatusUpdateSchema = z.object({
-  status: z.enum(["pending", "seen", "acted", "dismissed"]),
-});
-
-const transactionReviewSchema = z.object({
-  reviewStatus: z.enum(["pending", "approved", "rejected"]),
 });
 
 // Organization validation schemas
@@ -686,7 +694,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/user/weekly-summary/preferences", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const { enabled, deliveryTime, includeSpending, includeSavings, includeGoals, includeInsights } = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = weeklySummaryPreferencesSchema.parse(req.body);
+      const { enabled, deliveryTime, includeSpending, includeSavings, includeGoals, includeInsights } = validatedData;
       
       const user = await storage.getUser(userId);
       if (!user) {
@@ -1054,11 +1065,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/user/subscription/payment-method", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const { last4, brand } = req.body;
       
-      if (!last4 || !brand) {
-        return res.status(400).json({ error: "Payment method details required" });
-      }
+      // Validate request body with Zod schema
+      const validatedData = paymentMethodSchema.parse(req.body);
+      const { last4, brand } = validatedData;
 
       const updatedUser = await storage.updateUser(userId, {
         paymentMethodLast4: last4,
@@ -1076,24 +1086,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/subscribe", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const { tier, billingCycle, organizationName } = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = subscribeSchema.parse(req.body);
+      const { tier, billingCycle, organizationName } = validatedData;
       
       console.log(`[Subscribe] User ${userId} subscribing to ${tier} (${billingCycle || 'monthly'})`);
-
-      // Validate tier  
-      if (!tier || !["plus", "pro", "business"].includes(tier)) {
-        return res.status(400).json({ error: "Valid subscription tier required (plus, pro, business)" });
-      }
-
-      const cycle = billingCycle || "monthly";
-      if (!["monthly", "yearly"].includes(cycle)) {
-        return res.status(400).json({ error: "Valid billing cycle required (monthly, yearly)" });
-      }
-
-      // Validate organization name for business plan BEFORE any operations
-      if (tier === "business" && !organizationName) {
-        return res.status(400).json({ error: "Organization name required for Business Plan" });
-      }
 
       // Get current user
       const user = await storage.getUser(userId);
@@ -2002,11 +2000,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const userId = req.user.claims.sub;
-      const { amount } = req.body;
-
-      if (!amount || parseFloat(amount) <= 0) {
-        return res.status(400).json({ error: "Valid contribution amount required" });
-      }
+      
+      // Validate request body with Zod schema
+      const validatedData = goalContributeSchema.parse(req.body);
+      const amount = validatedData.amount.toString();
 
       // Verify goal belongs to user
       const goal = await storage.getGoal(id);
@@ -2552,8 +2549,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const userId = req.user.claims.sub;
       const { id } = req.params;
       
-      const transactions = await storage.getTransactionsByUserId(userId);
-      const transaction = transactions.find(t => t.id === id);
+      // Direct lookup instead of loading all transactions
+      const transaction = await storage.getTransaction(id);
       
       if (!transaction || transaction.userId !== userId) {
         return res.status(404).json({ error: "Transaction not found" });
@@ -2581,8 +2578,8 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const { id } = req.params;
       const { reviewStatus } = transactionReviewSchema.parse(req.body);
       
-      const transactions = await storage.getTransactionsByUserId(userId);
-      const transaction = transactions.find(t => t.id === id);
+      // Direct lookup instead of loading all transactions
+      const transaction = await storage.getTransaction(id);
       
       if (!transaction || transaction.userId !== userId) {
         return res.status(404).json({ error: "Transaction not found" });
@@ -3422,7 +3419,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     try {
       const userId = req.user.claims.sub;
       const { challengeId } = req.params;
-      const { targetAmount } = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = challengeEnrollSchema.parse(req.body);
+      const targetAmount = validatedData.targetAmount;
 
       const challenge = await storage.getSavingsChallenge(challengeId);
       if (!challenge) {
@@ -3434,7 +3434,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         challengeId,
         status: "active",
         currentAmount: "0",
-        targetAmount: targetAmount || challenge.targetAmount || "0",
+        targetAmount: targetAmount?.toString() || challenge.targetAmount || "0",
         endDate: new Date(Date.now() + (challenge.durationDays || 30) * 24 * 60 * 60 * 1000),
       });
 
@@ -3450,7 +3450,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
     try {
       const userId = req.user.claims.sub;
       const { id } = req.params;
-      const { amount } = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = challengeSaveSchema.parse(req.body);
+      const amount = typeof validatedData.amount === 'number' ? validatedData.amount : parseFloat(validatedData.amount.toString());
 
       const userChallenge = await storage.getUserSavingsChallenge(id);
       if (!userChallenge || userChallenge.userId !== userId) {
@@ -3458,7 +3461,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       }
 
       const currentAmount = parseFloat(userChallenge.currentAmount.toString());
-      const newAmount = currentAmount + parseFloat(amount);
+      const newAmount = currentAmount + amount;
 
       const stats = await storage.getUserStats(userId);
       const today = new Date().toISOString().split("T")[0];
@@ -3870,11 +3873,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // Exchange auth code for access token
   app.post("/api/banking/link", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const { provider, code, institutionId } = req.body;
-      
-      if (!provider || !code) {
-        return res.status(400).json({ error: "Provider and code are required" });
-      }
+      // Validate request body with Zod schema
+      const validatedData = bankLinkSchema.parse(req.body);
+      const { provider, code, institutionId } = validatedData;
       
       const userId = req.user.claims.sub;
       
@@ -3932,11 +3933,9 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // Sync transactions from provider
   app.post("/api/banking/sync", isAuthenticated, requirePremiumAccess, async (req: any, res: Response) => {
     try {
-      const { accountId } = req.body;
-      
-      if (!accountId) {
-        return res.status(400).json({ error: "accountId is required" });
-      }
+      // Validate request body with Zod schema
+      const validatedData = accountSyncSchema.parse(req.body);
+      const { accountId } = validatedData;
       
       const userId = req.user.claims.sub;
       
@@ -4019,7 +4018,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       }
       
       // Validate session is still active
-      if (!req.session || !req.isAuthenticated || !req.isAuthenticated()) {
+      if (!req.session || !req.isAuthenticated()) {
         console.error("[Plaid] Session validation failed - user not authenticated");
         return res.status(401).json({ 
           error: "Authentication required",
@@ -4140,7 +4139,15 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       }
 
       const { phoneNumber } = validation.data;
-      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      
+      // SEC-2 fix: Reject request if IP cannot be determined (prevent spoofing)
+      const ipAddress = req.ip || req.connection.remoteAddress;
+      if (!ipAddress) {
+        return res.status(400).json({ 
+          error: "Unable to determine request origin. Please try again." 
+        });
+      }
+      
       const userAgent = req.headers['user-agent'] || 'unknown';
 
       // Rate limiting: Enforce per-phone throttling (prevents IP rotation attacks)
@@ -4330,11 +4337,10 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   app.post("/api/insights/conversation", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const { message } = req.body;
-
-      if (!message || typeof message !== 'string') {
-        return res.status(400).json({ error: "Message is required" });
-      }
+      
+      // Validate request body with Zod schema (SEC-1 fix: max 1000 chars)
+      const validatedData = conversationMessageSchema.parse(req.body);
+      const { message } = validatedData;
 
       // Save user message
       await storage.createConversationMessage({
@@ -4434,11 +4440,13 @@ User question: ${message}`;
   app.post("/api/insights/alerts", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const alertData = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = alertSchema.parse(req.body);
 
       const alert = await storage.createPredictiveAlert({
         userId,
-        ...alertData,
+        ...validatedData,
       });
 
       // Add to insights history
@@ -4491,11 +4499,13 @@ User question: ${message}`;
   app.post("/api/insights/suggestions", isAuthenticated, async (req: any, res: Response) => {
     try {
       const userId = req.user.claims.sub;
-      const suggestionData = req.body;
+      
+      // Validate request body with Zod schema
+      const validatedData = suggestionSchema.parse(req.body);
 
       const suggestion = await storage.createSmartSuggestion({
         userId,
-        ...suggestionData,
+        ...validatedData,
       });
 
       // Add to insights history

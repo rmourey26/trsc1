@@ -104,6 +104,11 @@ export function InteractiveTutorial({ onComplete, onSkip }: InteractiveTutorialP
   useEffect(() => {
     if (!currentStep) return;
 
+    let retryCount = 0;
+    const maxRetries = 20; // Max 2 seconds of retries (20 * 100ms)
+    let timeoutId: NodeJS.Timeout | null = null;
+    let cleanupFn: (() => void) | null = null;
+
     const findElement = () => {
       const element = document.querySelector(currentStep.targetSelector) as HTMLElement;
       if (element) {
@@ -121,19 +126,33 @@ export function InteractiveTutorial({ onComplete, onSkip }: InteractiveTutorialP
           element.addEventListener("mouseenter", handleActionComplete);
         }
 
-        return () => {
+        // Store cleanup function
+        cleanupFn = () => {
           element.classList.remove("tutorial-spotlight");
           element.removeEventListener("click", handleActionComplete);
           element.removeEventListener("mouseenter", handleActionComplete);
         };
-      } else {
+      } else if (retryCount < maxRetries) {
         // Retry finding element after a short delay
-        setTimeout(findElement, 100);
+        retryCount++;
+        timeoutId = setTimeout(findElement, 100);
+      } else {
+        console.warn(`[Tutorial] Could not find element: ${currentStep.targetSelector}`);
       }
     };
 
     findElement();
     setActionCompleted(false);
+
+    // Cleanup function
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      if (cleanupFn) {
+        cleanupFn();
+      }
+    };
   }, [currentStep]);
 
   // Update tooltip position on scroll/resize

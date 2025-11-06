@@ -41,7 +41,7 @@ export const users = pgTable("users", {
   currentPeriodEnd: timestamp("current_period_end"),
   subscriptionPrice: decimal("subscription_price", { precision: 10, scale: 2 }), // Monthly price in dollars
   // Business plan fields
-  organizationId: varchar("organization_id"), // Links to organization for business plan users
+  organizationId: varchar("organization_id").references(() => organizations.id, { onDelete: "set null" }), // Links to organization for business plan users
   // AI Nudges System™ fields
   nudgePreferences: jsonb("nudge_preferences"), // {enabled: boolean, frequency: string}
   lastNudgeSent: timestamp("last_nudge_sent"),
@@ -75,7 +75,11 @@ export const users = pgTable("users", {
   pushNotificationsEnabled: boolean("push_notifications_enabled").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_users_stripe_customer_id").on(table.stripeCustomerId),
+  index("idx_users_phone_number_hash").on(table.phoneNumberHash),
+  index("idx_users_organization_id").on(table.organizationId),
+]);
 
 // Organizations table for Business Plan
 export const organizations = pgTable("organizations", {
@@ -111,7 +115,11 @@ export const organizationMembers = pgTable("organization_members", {
   joinedAt: timestamp("joined_at"),
   status: text("status").notNull().default("active"), // active, invited, removed
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_organization_members_org_id").on(table.organizationId),
+  index("idx_organization_members_user_id").on(table.userId),
+  index("idx_organization_members_org_status").on(table.organizationId, table.status),
+]);
 
 // Bank accounts table (mocked for MVP)
 export const accounts = pgTable("accounts", {
@@ -133,7 +141,9 @@ export const accounts = pgTable("accounts", {
   providerAccountId: text("provider_account_id"), // Account ID from the provider
   providerAccessToken: text("provider_access_token"), // Access token (AES-256-GCM encrypted at rest)
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_accounts_user_id").on(table.userId),
+]);
 
 // Transactions table
 export const transactions = pgTable("transactions", {
@@ -150,7 +160,12 @@ export const transactions = pgTable("transactions", {
   categorySource: text("category_source").default("manual").notNull(), // auto, manual
   reviewStatus: text("review_status").default("approved").notNull(), // pending, approved, rejected
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_transactions_user_id").on(table.userId),
+  index("idx_transactions_account_id").on(table.accountId),
+  index("idx_transactions_date_desc").on(table.date.desc()),
+  index("idx_transactions_user_date").on(table.userId, table.date.desc()),
+]);
 
 // Savings goals table
 export const savingsGoals = pgTable("savings_goals", {
@@ -161,7 +176,9 @@ export const savingsGoals = pgTable("savings_goals", {
   currentAmount: decimal("current_amount", { precision: 12, scale: 2 }).default("0").notNull(),
   deadline: timestamp("deadline"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_savings_goals_user_id").on(table.userId),
+]);
 
 // AI suggestions table
 export const aiSuggestions = pgTable("ai_suggestions", {
@@ -172,7 +189,9 @@ export const aiSuggestions = pgTable("ai_suggestions", {
   goalId: varchar("goal_id").references(() => savingsGoals.id, { onDelete: "set null" }),
   status: text("status").notNull().default("pending"), // pending, approved, dismissed
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_ai_suggestions_user_id").on(table.userId),
+]);
 
 // User stats for gamification
 export const userStats = pgTable("user_stats", {
@@ -197,7 +216,9 @@ export const userStats = pgTable("user_stats", {
   challengesEnabled: boolean("challenges_enabled").default(true).notNull(), // opt-in for challenges
   totalChallengesCompleted: integer("total_challenges_completed").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_user_stats_user_id").on(table.userId),
+]);
 
 // Achievements table
 export const achievements = pgTable("achievements", {
@@ -209,7 +230,9 @@ export const achievements = pgTable("achievements", {
   icon: text("icon").notNull(),
   pointsAwarded: integer("points_awarded").default(0).notNull(),
   unlockedAt: timestamp("unlocked_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_achievements_user_id").on(table.userId),
+]);
 
 // MicroGoal™ Automation table
 export const microGoals = pgTable("micro_goals", {
@@ -225,7 +248,9 @@ export const microGoals = pgTable("micro_goals", {
   timesTriggered: integer("times_triggered").default(0).notNull(),
   totalSaved: decimal("total_saved", { precision: 12, scale: 2 }).default("0").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_micro_goals_user_id").on(table.userId),
+]);
 
 // Scenario Builder 2.0™ table
 export const scenarios = pgTable("scenarios", {
@@ -241,7 +266,9 @@ export const scenarios = pgTable("scenarios", {
   flowScoreImpact: integer("flow_score_impact"), // -20 to +20
   confidenceLevel: integer("confidence_level").default(75).notNull(), // 0-100
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_scenarios_user_id").on(table.userId),
+]);
 
 // AI Nudges System™ table
 export const nudges = pgTable("nudges", {
@@ -257,7 +284,10 @@ export const nudges = pgTable("nudges", {
   sentAt: timestamp("sent_at"),
   actedAt: timestamp("acted_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_nudges_user_id").on(table.userId),
+  index("idx_nudges_user_status_sendat").on(table.userId, table.status, table.sendAt),
+]);
 
 // Payday predictions table
 export const paydayPredictions = pgTable("payday_predictions", {
@@ -271,7 +301,9 @@ export const paydayPredictions = pgTable("payday_predictions", {
   paymentHistory: jsonb("payment_history").default([]).notNull(), // [{date, amount}]
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_payday_predictions_user_id").on(table.userId),
+]);
 
 // Shortage alerts table
 export const shortageAlerts = pgTable("shortage_alerts", {
@@ -283,7 +315,9 @@ export const shortageAlerts = pgTable("shortage_alerts", {
   reason: text("reason").notNull(), // "Rent payment due on 3/15, projected balance: -$200"
   status: text("status").default("active").notNull(), // active, dismissed, resolved
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_shortage_alerts_user_id").on(table.userId),
+]);
 
 // Spending patterns table
 export const spendingPatterns = pgTable("spending_patterns", {
@@ -298,7 +332,9 @@ export const spendingPatterns = pgTable("spending_patterns", {
   topMerchantAmount: decimal("top_merchant_amount", { precision: 12, scale: 2 }),
   lastUpdated: timestamp("last_updated").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_spending_patterns_user_id").on(table.userId),
+]);
 
 // Category forecasts table
 export const categoryForecasts = pgTable("category_forecasts", {
@@ -310,7 +346,10 @@ export const categoryForecasts = pgTable("category_forecasts", {
   confidence: integer("confidence").default(0).notNull(), // 0-100
   comparisonToAverage: decimal("comparison_to_average", { precision: 5, scale: 2 }), // +12.5 or -5.3
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_category_forecasts_user_id").on(table.userId),
+  index("idx_category_forecasts_user_month").on(table.userId, table.forecastMonth),
+]);
 
 // Spending Habits™ challenges table
 export const spendingHabitChallenges = pgTable("spending_habit_challenges", {
@@ -332,7 +371,9 @@ export const spendingHabitChallenges = pgTable("spending_habit_challenges", {
   pointsAwarded: integer("points_awarded").default(0).notNull(),
   completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_spending_habit_challenges_user_id").on(table.userId),
+]);
 
 // Spending Habits™ progress tracking
 export const spendingHabitProgress = pgTable("spending_habit_progress", {
@@ -344,7 +385,10 @@ export const spendingHabitProgress = pgTable("spending_habit_progress", {
   isSuccess: boolean("is_success").default(true).notNull(), // did they meet daily goal?
   notes: text("notes"), // AI-generated encouragement or insight
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_spending_habit_progress_challenge_id").on(table.challengeId),
+  index("idx_spending_habit_progress_user_id").on(table.userId),
+]);
 
 // Savings Challenges™ - Master challenge templates
 export const savingsChallenges = pgTable("savings_challenges", {
@@ -380,7 +424,10 @@ export const userSavingsChallenges = pgTable("user_savings_challenges", {
   completedAt: timestamp("completed_at"),
   progressHistory: jsonb("progress_history").default([]).notNull(), // [{date, amount, success}]
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_user_savings_challenges_user_id").on(table.userId),
+  index("idx_user_savings_challenges_challenge_id").on(table.challengeId),
+]);
 
 // Savings Milestones - Achievement milestones for savings
 export const savingsMilestones = pgTable("savings_milestones", {
@@ -395,7 +442,9 @@ export const savingsMilestones = pgTable("savings_milestones", {
   pointsAwarded: integer("points_awarded").default(0).notNull(),
   completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_savings_milestones_user_id").on(table.userId),
+]);
 
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({

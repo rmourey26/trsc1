@@ -48,8 +48,11 @@ const authLimiter = rateLimit({
 });
 
 // Apply rate limiting to API routes
-// CRITICAL: Apply auth limiter BEFORE general API limiter so stricter limits apply to auth routes
+// CRITICAL: Apply auth limiter to ALL authentication endpoints for stricter rate limiting
 app.use('/api/auth', authLimiter);
+app.use('/api/callback', authLimiter);
+app.use('/api/login', authLimiter);
+app.use('/api/logout', authLimiter);
 app.use('/api', apiLimiter);
 
 // Apply log redaction middleware
