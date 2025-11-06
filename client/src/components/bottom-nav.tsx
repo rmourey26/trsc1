@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { TrendingUp, Sparkles, LinkIcon, Calculator, User, CreditCard, Settings, LogOut, Trophy, Accessibility } from "lucide-react";
 import { useState } from "react";
+import { queryClient } from "@/lib/queryClient";
 
 const primaryNavItems = [
   {
@@ -89,11 +90,30 @@ export function BottomNav() {
   const [open, setOpen] = useState(false);
 
   const handleLogout = async () => {
-    // Call logout endpoint to destroy session
-    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-    if (response.ok) {
-      // Navigate to landing page using wouter
-      navigate("/");
+    try {
+      console.log("[Mobile Logout] Starting logout...");
+      // Call logout endpoint to destroy session
+      const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+      console.log("[Mobile Logout] Response:", response.status);
+      
+      if (response.ok) {
+        // Remove auth query immediately to clear cached user data
+        console.log("[Mobile Logout] Removing auth cache...");
+        queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+        
+        // Unregister service worker for clean reload
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(registrations => {
+            registrations.forEach(registration => registration.unregister());
+          });
+        }
+        
+        // Force full page reload to landing page
+        console.log("[Mobile Logout] Redirecting to / with full reload");
+        window.location.replace("/");
+      }
+    } catch (error) {
+      console.error("[Mobile Logout] Error:", error);
     }
   };
 
@@ -222,7 +242,7 @@ export function BottomNav() {
                     <button
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left hover-elevate text-destructive"
                       onClick={handleLogout}
-                      data-testid="button-logout"
+                      data-testid="button-logout-mobile"
                       aria-label="Sign out of your account"
                     >
                       <LogOut className="w-5 h-5 flex-shrink-0" aria-hidden="true" />

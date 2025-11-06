@@ -15,6 +15,7 @@ import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { useAuth } from "@/hooks/useAuth";
+import { queryClient } from "@/lib/queryClient";
 
 const mainMenuItems = [
   {
@@ -114,11 +115,30 @@ export function AppSidebar() {
   const { user } = useAuth() as { user: UserData | undefined; isLoading: boolean; isAuthenticated: boolean };
 
   const handleLogout = async () => {
-    // Call logout endpoint to destroy session
-    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-    if (response.ok) {
-      // Navigate to landing page using wouter
-      navigate("/");
+    try {
+      console.log("[Sidebar Logout] Starting logout...");
+      // Call logout endpoint to destroy session
+      const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+      console.log("[Sidebar Logout] Response:", response.status);
+      
+      if (response.ok) {
+        // Remove auth query immediately to clear cached user data
+        console.log("[Sidebar Logout] Removing auth cache...");
+        queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+        
+        // Unregister service worker for clean reload
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(registrations => {
+            registrations.forEach(registration => registration.unregister());
+          });
+        }
+        
+        // Force full page reload to landing page
+        console.log("[Sidebar Logout] Redirecting to / with full reload");
+        window.location.replace("/");
+      }
+    } catch (error) {
+      console.error("[Sidebar Logout] Error:", error);
     }
   };
 
@@ -190,7 +210,7 @@ export function AppSidebar() {
           variant="ghost"
           className="w-full justify-start"
           onClick={handleLogout}
-          data-testid="button-logout"
+          data-testid="button-logout-sidebar"
           aria-label="Sign out of your account"
         >
           <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />

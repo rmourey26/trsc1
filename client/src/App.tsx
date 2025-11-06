@@ -133,14 +133,35 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                 variant="ghost" 
                 size="default" 
                 className="text-sidebar-foreground hover:text-sidebar-foreground" 
-                data-testid="button-logout" 
+                data-testid="button-logout-header" 
                 aria-label="Sign out of your account"
                 onClick={async () => {
-                  // Call logout endpoint to destroy session
-                  const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-                  if (response.ok) {
-                    // Navigate to landing page using wouter
-                    navigate("/");
+                  try {
+                    console.log("[Header Logout] Starting logout process...");
+                    // Call logout endpoint to destroy session
+                    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+                    console.log("[Header Logout] Server response:", response.status, response.ok);
+                    
+                    if (response.ok) {
+                      // Remove auth query immediately to clear cached user data
+                      console.log("[Header Logout] Removing auth query cache...");
+                      queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+                      
+                      // Unregister service worker if present to ensure clean reload
+                      if ('serviceWorker' in navigator) {
+                        navigator.serviceWorker.getRegistrations().then(registrations => {
+                          registrations.forEach(registration => registration.unregister());
+                        });
+                      }
+                      
+                      // Force full page reload to landing page (replace prevents back button)
+                      console.log("[Header Logout] Redirecting to / with full reload");
+                      window.location.replace("/");
+                    } else {
+                      console.error("[Header Logout] Logout failed with status:", response.status);
+                    }
+                  } catch (error) {
+                    console.error("[Header Logout] Error during logout:", error);
                   }
                 }}
               >
