@@ -89,36 +89,14 @@ export function BottomNav() {
   const [location, navigate] = useLocation();
   const [open, setOpen] = useState(false);
 
-  const handleLogout = async () => {
-    try {
-      console.log("[Mobile Logout] Starting logout...");
-      // Call logout endpoint to destroy session
-      const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-      console.log("[Mobile Logout] Response:", response.status);
-      
-      if (response.ok) {
-        // Remove auth query immediately to clear cached user data
-        console.log("[Mobile Logout] Removing auth cache...");
-        queryClient.clear(); // Clear ALL queries
-        
-        // Unregister service worker for clean reload
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(registrations.map(reg => reg.unregister()));
-          // Wait for service worker to fully unregister
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        
-        // Set flag to prevent service worker re-registration
-        sessionStorage.setItem('skipSWRegistration', 'true');
-        
-        // Force full page reload to landing page
-        console.log("[Mobile Logout] Redirecting to / with full reload");
-        window.location.href = "/";
-      }
-    } catch (error) {
-      console.error("[Mobile Logout] Error:", error);
-    }
+  const handleLogout = () => {
+    console.log("[Mobile Logout] Navigating to logout endpoint...");
+    // Clear React Query cache
+    queryClient.clear();
+    // Set flag to prevent service worker re-registration after logout
+    sessionStorage.setItem('skipSWRegistration', 'true');
+    // Navigate to logout - server will redirect to landing page
+    window.location.href = "/api/logout";
   };
 
   const isMoreActive = 

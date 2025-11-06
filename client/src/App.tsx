@@ -135,41 +135,14 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                 className="text-sidebar-foreground hover:text-sidebar-foreground" 
                 data-testid="button-logout-header" 
                 aria-label="Sign out of your account"
-                onClick={async () => {
-                  try {
-                    console.log("[Header Logout] Starting logout process...");
-                    // Call logout endpoint to destroy session
-                    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-                    console.log("[Header Logout] Server response:", response.status, response.ok);
-                    
-                    if (response.ok) {
-                      // Remove auth query immediately to clear cached user data
-                      console.log("[Header Logout] Removing auth query cache...");
-                      queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
-                      queryClient.clear(); // Clear ALL queries
-                      
-                      // Unregister service worker if present to ensure clean reload
-                      if ('serviceWorker' in navigator) {
-                        console.log("[Header Logout] Unregistering service workers...");
-                        const registrations = await navigator.serviceWorker.getRegistrations();
-                        await Promise.all(registrations.map(reg => reg.unregister()));
-                        console.log("[Header Logout] Service workers unregistered");
-                        // Wait for service worker to fully unregister
-                        await new Promise(resolve => setTimeout(resolve, 100));
-                      }
-                      
-                      // Set flag to prevent service worker re-registration
-                      sessionStorage.setItem('skipSWRegistration', 'true');
-                      
-                      // Force full page reload to landing page using href (more forceful than replace)
-                      console.log("[Header Logout] Redirecting to / with full reload");
-                      window.location.href = "/";
-                    } else {
-                      console.error("[Header Logout] Logout failed with status:", response.status);
-                    }
-                  } catch (error) {
-                    console.error("[Header Logout] Error during logout:", error);
-                  }
+                onClick={() => {
+                  console.log("[Header Logout] Navigating to logout endpoint...");
+                  // Clear React Query cache
+                  queryClient.clear();
+                  // Set flag to prevent service worker re-registration after logout
+                  sessionStorage.setItem('skipSWRegistration', 'true');
+                  // Navigate to logout - server will redirect to landing page
+                  window.location.href = "/api/logout";
                 }}
               >
                 Sign Out

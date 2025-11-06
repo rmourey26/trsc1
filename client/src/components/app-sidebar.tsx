@@ -114,36 +114,14 @@ export function AppSidebar() {
   const [location, navigate] = useLocation();
   const { user } = useAuth() as { user: UserData | undefined; isLoading: boolean; isAuthenticated: boolean };
 
-  const handleLogout = async () => {
-    try {
-      console.log("[Sidebar Logout] Starting logout...");
-      // Call logout endpoint to destroy session
-      const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
-      console.log("[Sidebar Logout] Response:", response.status);
-      
-      if (response.ok) {
-        // Remove auth query immediately to clear cached user data
-        console.log("[Sidebar Logout] Removing auth cache...");
-        queryClient.clear(); // Clear ALL queries
-        
-        // Unregister service worker for clean reload
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(registrations.map(reg => reg.unregister()));
-          // Wait for service worker to fully unregister
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        
-        // Set flag to prevent service worker re-registration
-        sessionStorage.setItem('skipSWRegistration', 'true');
-        
-        // Force full page reload to landing page
-        console.log("[Sidebar Logout] Redirecting to / with full reload");
-        window.location.href = "/";
-      }
-    } catch (error) {
-      console.error("[Sidebar Logout] Error:", error);
-    }
+  const handleLogout = () => {
+    console.log("[Sidebar Logout] Navigating to logout endpoint...");
+    // Clear React Query cache
+    queryClient.clear();
+    // Set flag to prevent service worker re-registration after logout
+    sessionStorage.setItem('skipSWRegistration', 'true');
+    // Navigate to logout - server will redirect to landing page
+    window.location.href = "/api/logout";
   };
 
   // Filter account menu items based on user's organization

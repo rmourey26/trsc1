@@ -790,8 +790,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "User not found" });
       }
       
-      const currentProgress = user.featureDiscoveryProgress || { discoveredFeatures: [] };
-      const discoveredFeatures = currentProgress.discoveredFeatures || [];
+      const currentProgress = user.featureDiscoveryProgress as { discoveredFeatures: string[]; lastShownAt?: string } | undefined;
+      const discoveredFeatures = currentProgress?.discoveredFeatures || [];
       
       if (!discoveredFeatures.includes(featureId)) {
         discoveredFeatures.push(featureId);

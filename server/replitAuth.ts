@@ -379,19 +379,19 @@ export async function setupAuth(app: Express) {
     req.logout((err) => {
       if (err) {
         console.error("Logout error:", err);
-        return res.status(500).json({ success: false, error: "Logout failed" });
+        return res.status(500).send("Logout failed");
       }
       // Destroy the session completely
       req.session.destroy((destroyErr) => {
         if (destroyErr) {
           console.error("Session destroy error:", destroyErr);
-          return res.status(500).json({ success: false, error: "Session destroy failed" });
+          return res.status(500).send("Session destroy failed");
         }
         // Clear the session cookie
         res.clearCookie('connect.sid');
-        console.log("[Auth] Session destroyed successfully");
-        // Return success - let client handle navigation
-        res.json({ success: true, message: "Logged out successfully" });
+        console.log("[Auth] Session destroyed successfully - redirecting to /");
+        // Server-side redirect to landing page - this CANNOT be prevented by client code
+        res.redirect("/");
       });
     });
   });
