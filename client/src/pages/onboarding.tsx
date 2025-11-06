@@ -11,10 +11,10 @@ export default function Onboarding() {
     retry: false,
   });
 
-  // Redirect to login if not authenticated
+  // Redirect to landing page if not authenticated
   useEffect(() => {
     if (!userLoading && !user) {
-      navigate("/login");
+      navigate("/");
     }
   }, [user, userLoading, navigate]);
 

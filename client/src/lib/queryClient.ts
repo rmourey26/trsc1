@@ -34,6 +34,10 @@ export const getQueryFn: <T>(options: {
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+      // Set auth data to null immediately
+      queryClient.setQueryData(queryKey, null);
+      // DO NOT invalidate - that causes infinite refetch loop
+      // Just return null to satisfy the query
       return null;
     }
 

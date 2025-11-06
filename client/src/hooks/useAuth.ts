@@ -7,6 +7,9 @@ export function useAuth() {
     queryKey: ["/api/auth/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: true,
   });
 
   return {

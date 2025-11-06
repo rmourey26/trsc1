@@ -184,11 +184,21 @@ function Home() {
 
   // Only redirect once per component mount
   useEffect(() => {
-    if (redirectedRef.current) return;
-    
     // Check if we just logged out via URL parameter
     const urlParams = new URLSearchParams(window.location.search);
     const justLoggedOut = urlParams.has('logout');
+    
+    console.log("[Home] Auth state check:", { 
+      isLoading, 
+      isAuthenticated, 
+      hasUser: !!user,
+      userEmail: (user as any)?.email,
+      onboardingCompleted: (user as any)?.onboardingCompleted,
+      justLoggedOut,
+      redirectedRef: redirectedRef.current
+    });
+    
+    if (redirectedRef.current) return;
     
     if (justLoggedOut) {
       console.log("[Home] Logout detected - setting flag and staying on landing");
@@ -200,7 +210,10 @@ function Home() {
       return;
     }
     
-    if (isLoading) return;
+    if (isLoading) {
+      console.log("[Home] Still loading auth state, waiting...");
+      return;
+    }
     
     // AUTO-REDIRECT AUTHENTICATED USERS TO DASHBOARD
     if (isAuthenticated && user) {
@@ -219,6 +232,8 @@ function Home() {
       }
       
       redirectedRef.current = true;
+    } else {
+      console.log("[Home] User NOT authenticated - staying on landing page");
     }
   }, [isAuthenticated, isLoading, user, navigate]);
 
