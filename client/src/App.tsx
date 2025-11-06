@@ -174,7 +174,23 @@ function Home() {
 
   // Only redirect once per component mount
   useEffect(() => {
-    if (isLoading || redirectedRef.current) return;
+    if (redirectedRef.current) return;
+    
+    // Check if we just logged out via URL parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const justLoggedOut = urlParams.has('logout');
+    
+    if (justLoggedOut) {
+      console.log("[Home] Logout detected - setting flag and staying on landing");
+      // Set flag to prevent auto-login
+      sessionStorage.setItem('skipSWRegistration', 'true');
+      // Clean up URL without reload
+      window.history.replaceState({}, '', '/');
+      redirectedRef.current = true;
+      return;
+    }
+    
+    if (isLoading) return;
     
     if (isAuthenticated) {
       // User is logged in - clear the logout flag so PWA features work
@@ -184,8 +200,8 @@ function Home() {
       setLocation("/dashboard");
     } else if (isInstalled && location === "/") {
       // Check if we just logged out - if so, don't auto-login
-      const justLoggedOut = sessionStorage.getItem('skipSWRegistration') === 'true';
-      if (!justLoggedOut) {
+      const skipAutoLogin = sessionStorage.getItem('skipSWRegistration') === 'true';
+      if (!skipAutoLogin) {
         // Only redirect installed PWAs from the root path to auto-login
         redirectedRef.current = true;
         window.location.href = "/api/login";

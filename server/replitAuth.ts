@@ -387,11 +387,16 @@ export async function setupAuth(app: Express) {
           console.error("Session destroy error:", destroyErr);
           return res.status(500).send("Session destroy failed");
         }
-        // Clear the session cookie
-        res.clearCookie('connect.sid');
-        console.log("[Auth] Session destroyed successfully - redirecting to /");
-        // Server-side redirect to landing page - this CANNOT be prevented by client code
-        res.redirect("/");
+        // Clear the session cookie with all options to ensure it's removed
+        res.clearCookie('connect.sid', { 
+          path: '/',
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax'
+        });
+        console.log("[Auth] Session destroyed successfully - redirecting to /?logout=success");
+        // Server-side redirect to landing page with logout flag
+        res.redirect("/?logout=success");
       });
     });
   });
