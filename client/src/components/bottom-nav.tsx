@@ -99,7 +99,7 @@ export function BottomNav() {
       if (response.ok) {
         // Remove auth query immediately to clear cached user data
         console.log("[Mobile Logout] Removing auth cache...");
-        queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+        queryClient.clear(); // Clear ALL queries
         
         // Unregister service worker for clean reload
         if ('serviceWorker' in navigator) {
@@ -114,7 +114,7 @@ export function BottomNav() {
         
         // Force full page reload to landing page
         console.log("[Mobile Logout] Redirecting to / with full reload");
-        window.location.replace("/");
+        window.location.href = "/";
       }
     } catch (error) {
       console.error("[Mobile Logout] Error:", error);

@@ -146,6 +146,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                       // Remove auth query immediately to clear cached user data
                       console.log("[Header Logout] Removing auth query cache...");
                       queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+                      queryClient.clear(); // Clear ALL queries
                       
                       // Unregister service worker if present to ensure clean reload
                       if ('serviceWorker' in navigator) {
@@ -160,9 +161,9 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                       // Set flag to prevent service worker re-registration
                       sessionStorage.setItem('skipSWRegistration', 'true');
                       
-                      // Force full page reload to landing page (replace prevents back button)
+                      // Force full page reload to landing page using href (more forceful than replace)
                       console.log("[Header Logout] Redirecting to / with full reload");
-                      window.location.replace("/");
+                      window.location.href = "/";
                     } else {
                       console.error("[Header Logout] Logout failed with status:", response.status);
                     }
