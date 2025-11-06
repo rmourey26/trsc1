@@ -85,11 +85,16 @@ const accountMenuItems = [
 ];
 
 export function BottomNav() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [open, setOpen] = useState(false);
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    // Call logout endpoint to destroy session
+    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+    if (response.ok) {
+      // Navigate to landing page using wouter
+      navigate("/");
+    }
   };
 
   const isMoreActive = 

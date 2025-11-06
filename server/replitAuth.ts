@@ -375,24 +375,23 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/logout", (req, res) => {
+    console.log("[Auth] Logout requested");
     req.logout((err) => {
       if (err) {
         console.error("Logout error:", err);
+        return res.status(500).json({ success: false, error: "Logout failed" });
       }
       // Destroy the session completely
       req.session.destroy((destroyErr) => {
         if (destroyErr) {
           console.error("Session destroy error:", destroyErr);
+          return res.status(500).json({ success: false, error: "Session destroy failed" });
         }
         // Clear the session cookie
         res.clearCookie('connect.sid');
-        // Redirect to OIDC logout and then back to homepage
-        res.redirect(
-          client.buildEndSessionUrl(config, {
-            client_id: process.env.REPL_ID!,
-            post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
-          }).href
-        );
+        console.log("[Auth] Session destroyed successfully");
+        // Return success - let client handle navigation
+        res.json({ success: true, message: "Logged out successfully" });
       });
     });
   });

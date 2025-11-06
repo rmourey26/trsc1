@@ -360,9 +360,19 @@ export default function Landing() {
             </div>
             <div className="flex items-center gap-4">
               {user ? (
-                <a href="/api/logout">
-                  <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-logout">Sign Out</Button>
-                </a>
+                <Button 
+                  variant="ghost" 
+                  className="text-white hover:text-white hover:bg-white/10" 
+                  data-testid="link-logout"
+                  onClick={async () => {
+                    // Call logout endpoint to destroy session
+                    await fetch("/api/logout", { method: "GET", credentials: "include" });
+                    // Navigate to landing page
+                    window.location.href = "/";
+                  }}
+                >
+                  Sign Out
+                </Button>
               ) : (
                 <a href="/api/login">
                   <Button variant="ghost" className="text-white hover:text-white hover:bg-white/10" data-testid="link-login">Sign In</Button>

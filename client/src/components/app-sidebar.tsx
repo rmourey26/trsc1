@@ -110,12 +110,16 @@ interface UserData {
 }
 
 export function AppSidebar() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { user } = useAuth() as { user: UserData | undefined; isLoading: boolean; isAuthenticated: boolean };
 
-  const handleLogout = () => {
-    // The logout endpoint is a GET request that handles session destruction and redirect
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    // Call logout endpoint to destroy session
+    const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+    if (response.ok) {
+      // Navigate to landing page using wouter
+      navigate("/");
+    }
   };
 
   // Filter account menu items based on user's organization

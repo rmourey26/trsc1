@@ -63,12 +63,14 @@ import { useEffect, useRef, useState } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
+  const [location, navigate] = useLocation();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      window.location.href = "/api/login";
+      // Redirect to landing page when not authenticated
+      navigate("/");
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, navigate]);
 
   if (isLoading) {
     return (
@@ -127,11 +129,23 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
               <TextSizeControls />
               <HighContrastToggle />
               <ThemeToggle />
-              <a href="/api/logout">
-                <Button variant="ghost" size="default" className="text-sidebar-foreground hover:text-sidebar-foreground" data-testid="button-logout" aria-label="Sign out of your account">
-                  Sign Out
-                </Button>
-              </a>
+              <Button 
+                variant="ghost" 
+                size="default" 
+                className="text-sidebar-foreground hover:text-sidebar-foreground" 
+                data-testid="button-logout" 
+                aria-label="Sign out of your account"
+                onClick={async () => {
+                  // Call logout endpoint to destroy session
+                  const response = await fetch("/api/logout", { method: "GET", credentials: "include" });
+                  if (response.ok) {
+                    // Navigate to landing page using wouter
+                    navigate("/");
+                  }
+                }}
+              >
+                Sign Out
+              </Button>
             </div>
           </header>
           
