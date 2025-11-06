@@ -130,7 +130,12 @@ export function AppSidebar() {
         if ('serviceWorker' in navigator) {
           const registrations = await navigator.serviceWorker.getRegistrations();
           await Promise.all(registrations.map(reg => reg.unregister()));
+          // Wait for service worker to fully unregister
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
+        
+        // Set flag to prevent service worker re-registration
+        sessionStorage.setItem('skipSWRegistration', 'true');
         
         // Force full page reload to landing page
         console.log("[Sidebar Logout] Redirecting to / with full reload");

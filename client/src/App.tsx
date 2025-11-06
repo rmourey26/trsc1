@@ -153,7 +153,12 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                         const registrations = await navigator.serviceWorker.getRegistrations();
                         await Promise.all(registrations.map(reg => reg.unregister()));
                         console.log("[Header Logout] Service workers unregistered");
+                        // Wait for service worker to fully unregister
+                        await new Promise(resolve => setTimeout(resolve, 100));
                       }
+                      
+                      // Set flag to prevent service worker re-registration
+                      sessionStorage.setItem('skipSWRegistration', 'true');
                       
                       // Force full page reload to landing page (replace prevents back button)
                       console.log("[Header Logout] Redirecting to / with full reload");

@@ -1,6 +1,13 @@
 export function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
+      // Check if we should skip registration (after logout)
+      if (sessionStorage.getItem('skipSWRegistration') === 'true') {
+        console.log('[PWA] Skipping service worker registration (post-logout)');
+        sessionStorage.removeItem('skipSWRegistration');
+        return;
+      }
+      
       navigator.serviceWorker
         .register('/sw.js')
         .then((registration) => {

@@ -89,9 +89,7 @@ export function usePWA() {
   const update = usePWAUpdate();
   const online = useOnlineStatus();
 
-  useEffect(() => {
-    registerServiceWorker();
-  }, []);
+  // Service worker registration is handled in main.tsx - don't register twice
 
   return {
     ...install,
