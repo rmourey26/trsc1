@@ -147,11 +147,26 @@ export default function Accounts() {
       
       const errorMessage = error instanceof Error ? error.message : 'Please try again.';
       
+      // Try to parse backend error message from response
+      let backendMessage = errorMessage;
+      try {
+        // Extract message from error string if it contains JSON
+        const jsonMatch = errorMessage.match(/\{.*\}/);
+        if (jsonMatch) {
+          const errorData = JSON.parse(jsonMatch[0]);
+          backendMessage = errorData.message || errorData.error || errorMessage;
+        }
+      } catch (e) {
+        // If parsing fails, use the original error message
+      }
+      
       // Check if it's a 401 authentication error
-      if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+      if (errorMessage.includes('401') || errorMessage.includes('Unauthorized') || errorMessage.includes('Session')) {
         toast({
           title: "Session Expired",
-          description: "Your session has expired. Please sign in again.",
+          description: backendMessage.includes('session') || backendMessage.includes('sign in') 
+            ? backendMessage 
+            : "Your session has expired. Please sign in again to connect your bank account.",
           variant: "destructive",
         });
         // Close the dialog and redirect to login
@@ -162,7 +177,7 @@ export default function Accounts() {
       } else {
         toast({
           title: "Error",
-          description: `Failed to initialize Plaid Link: ${errorMessage}`,
+          description: `Failed to initialize Plaid Link: ${backendMessage}`,
           variant: "destructive",
         });
       }

@@ -839,65 +839,72 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Final CTA Section */}
-      <section className="relative py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-chart-2/20 to-background" />
-        <AnimatedParticles />
-        
-        <div className="max-w-4xl mx-auto relative text-center space-y-12">
+      {/* Final CTA Section - Simplified */}
+      <section className="relative py-24 px-4 sm:px-6 lg:px-8 overflow-hidden bg-gradient-to-br from-primary/10 via-chart-2/10 to-background">
+        <div className="max-w-4xl mx-auto relative text-center space-y-8">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="space-y-6"
+            className="space-y-4"
           >
-            <h2 className="text-5xl sm:text-6xl font-bold leading-tight">
-              Ready to see where your <span className="gradient-text">money</span> is going?
+            <h2 className="text-4xl sm:text-5xl font-bold leading-tight">
+              Ready to take control of your finances?
             </h2>
-            <p className="text-2xl text-muted-foreground">
-              No passwords, just your phone. Start your 7-day free trial today.
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Start your free trial today. No credit card required.
             </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="max-w-md mx-auto"
-          >
-            <PhoneLogin />
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+          >
+            <Button 
+              asChild
+              size="lg" 
+              className="w-full sm:w-auto text-lg px-8 py-6"
+              data-testid="button-cta-signup"
+            >
+              <a href="/api/login">
+                Get Started Free
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </a>
+            </Button>
+            <Button 
+              asChild
+              variant="outline" 
+              size="lg" 
+              className="w-full sm:w-auto text-lg px-8 py-6"
+              data-testid="button-cta-learn-more"
+            >
+              <Link href="/how-it-works">
+                Learn More
+              </Link>
+            </Button>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
             transition={{ delay: 0.4 }}
-            className="flex flex-wrap items-center justify-center gap-8 text-sm text-muted-foreground"
+            className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground"
           >
             {[
-              { icon: Shield, text: 'Bank-level encryption' },
-              { icon: Check, text: 'GDPR compliant' },
-              { icon: Clock, text: '2-minute setup' },
+              { icon: Shield, text: 'Bank-level security' },
+              { icon: Check, text: 'Free 7-day trial' },
               { icon: Lock, text: 'Read-only access' },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-2">
-                <item.icon className="w-5 h-5 text-chart-4" />
+                <item.icon className="w-4 h-4 text-chart-4" />
                 <span>{item.text}</span>
               </div>
             ))}
           </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.6 }}
-            className="text-sm text-muted-foreground"
-          >
-            Join <strong className="text-foreground">500+ early access users</strong> who've saved <strong className="text-foreground">$200+ monthly</strong> on average
-          </motion.p>
         </div>
       </section>
 

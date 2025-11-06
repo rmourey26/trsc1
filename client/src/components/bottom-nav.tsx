@@ -170,9 +170,9 @@ export function BottomNav() {
                       
                       return (
                         <Link key={item.url} href={item.url}>
-                          <a
+                          <div
                             className={cn(
-                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left",
+                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
                               isActive
                                 ? "bg-primary/10 text-primary"
                                 : "hover-elevate"
@@ -184,7 +184,7 @@ export function BottomNav() {
                           >
                             <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                             <span className="font-medium">{item.title}</span>
-                          </a>
+                          </div>
                         </Link>
                       );
                     })}
@@ -201,9 +201,9 @@ export function BottomNav() {
                       
                       return (
                         <Link key={item.url} href={item.url}>
-                          <a
+                          <div
                             className={cn(
-                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left",
+                              "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left cursor-pointer",
                               isActive
                                 ? "bg-primary/10 text-primary"
                                 : "hover-elevate"
@@ -215,7 +215,7 @@ export function BottomNav() {
                           >
                             <Icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                             <span className="font-medium">{item.title}</span>
-                          </a>
+                          </div>
                         </Link>
                       );
                     })}

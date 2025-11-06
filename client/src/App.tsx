@@ -192,24 +192,19 @@ function Home() {
     
     if (isLoading) return;
     
+    // REMOVED AUTO-REDIRECT TO DASHBOARD
+    // Authenticated users can now view the landing page
+    // They will only be redirected if they explicitly click "Get Started" or navigate to /dashboard
+    
     if (isAuthenticated) {
       // User is logged in - clear the logout flag so PWA features work
-      console.log("[Home] User authenticated - clearing logout flag");
+      console.log("[Home] User authenticated - staying on landing page");
       sessionStorage.removeItem('skipSWRegistration');
-      redirectedRef.current = true;
-      setLocation("/dashboard");
-    } else if (isInstalled && location === "/") {
-      // Check if we just logged out - if so, don't auto-login
-      const skipAutoLogin = sessionStorage.getItem('skipSWRegistration') === 'true';
-      if (!skipAutoLogin) {
-        // Only redirect installed PWAs from the root path to auto-login
-        redirectedRef.current = true;
-        window.location.href = "/api/login";
-      } else {
-        // User just logged out - don't auto-login
-        console.log("[PWA] Skipping auto-login after logout");
-      }
     }
+    
+    // REMOVED PWA AUTO-LOGIN
+    // PWA users must explicitly click "Login" button to sign in
+    // This prevents unwanted auto-redirects when clicking the logo
   }, [isAuthenticated, isLoading, isInstalled, location, setLocation]);
 
   return <Landing />;

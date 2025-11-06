@@ -4005,6 +4005,24 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
   // Create Plaid Link token (Plaid-specific endpoint)
   app.post("/api/banking/plaid/link-token", isAuthenticated, async (req: any, res: Response) => {
     try {
+      // Enhanced session validation
+      if (!req.user || !req.user.claims || !req.user.claims.sub) {
+        console.error("[Plaid] Session validation failed - invalid user session");
+        return res.status(401).json({ 
+          error: "Session invalid or expired",
+          message: "Your session has expired. Please sign in again to connect your bank account."
+        });
+      }
+      
+      // Validate session is still active
+      if (!req.session || !req.isAuthenticated || !req.isAuthenticated()) {
+        console.error("[Plaid] Session validation failed - user not authenticated");
+        return res.status(401).json({ 
+          error: "Authentication required",
+          message: "Please sign in again to connect your bank account."
+        });
+      }
+      
       console.log("[Plaid] Creating link token for user:", req.user.claims.sub);
       const userId = req.user.claims.sub;
       const { redirectUri } = req.body;
