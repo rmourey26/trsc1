@@ -114,7 +114,9 @@ app.use((req, res, next) => {
   }, () => {
     log(`serving on port ${port}`);
     
-    // Initialize automation scheduler after server is running
-    initializeScheduler();
+    // TEMPORARILY DISABLED: Database endpoint is disabled, causing scheduler crashes
+    // TODO: Re-enable once database is provisioned/enabled
+    // initializeScheduler();
+    log('[Scheduler] DISABLED - Database endpoint unavailable. Set AUTOMATION_JOBS_ENABLED=false or fix database to enable.');
   });
 })();

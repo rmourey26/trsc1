@@ -229,9 +229,20 @@ async function runShortageAlertCheck() {
 /**
  * Initialize all scheduled jobs
  */
-export function initializeScheduler() {
+export async function initializeScheduler() {
   if (!JOBS_ENABLED) {
     console.log('[Scheduler] Automation jobs disabled (set AUTOMATION_JOBS_ENABLED=true to enable)');
+    return;
+  }
+  
+  // Test database connectivity before starting scheduler
+  try {
+    console.log('[Scheduler] Testing database connectivity...');
+    await storage.getAllUsers();
+    console.log('[Scheduler] Database connection successful');
+  } catch (error) {
+    console.error('[Scheduler] Database connection failed - scheduler will not start:', error);
+    console.error('[Scheduler] Please provision database or fix connection before enabling scheduler');
     return;
   }
   

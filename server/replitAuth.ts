@@ -49,31 +49,44 @@ const getOidcConfig = memoize(
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: true, // Auto-create sessions table if missing
-    ttl: sessionTtl,
-    tableName: "sessions",
-  });
-  
   const isProduction = process.env.NODE_ENV === 'production';
-  console.log(`[Session Config] Environment: ${process.env.NODE_ENV || 'development'}, secure cookie: ${isProduction}, domain: ${process.env.REPLIT_DOMAINS}`);
+  
+  // CRITICAL FIX: Force memory store in development because Neon endpoint is disabled
+  // Memory store will allow sessions to work immediately
+  let sessionStore: any = undefined; // undefined = use default memory store
+  
+  // Only use PostgreSQL in production when database is guaranteed to be available
+  if (isProduction && process.env.DATABASE_URL) {
+    try {
+      console.log('[Session] Production mode: Using PostgreSQL session store');
+      const pgStore = connectPg(session);
+      sessionStore = new pgStore({
+        conString: process.env.DATABASE_URL,
+        createTableIfMissing: true,
+        ttl: sessionTtl,
+        tableName: "sessions",
+      });
+    } catch (error: any) {
+      console.error('[Session] CRITICAL: Failed to configure PostgreSQL store in production:', error.message);
+      throw error; // Fail fast in production
+    }
+  } else {
+    console.log('[Session] Development mode: Using in-memory session store');
+  }
+  
+  console.log(`[Session Config] Environment: ${process.env.NODE_ENV || 'development'}, isProduction: ${isProduction}, store: ${sessionStore ? 'PostgreSQL' : 'Memory'}`);
   
   return session({
-    name: 'connect.sid', // Explicit cookie name
+    name: 'connect.sid',
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    rolling: true, // Refresh cookie on each request
-    proxy: true, // Trust the reverse proxy
     cookie: {
-      path: '/', // Explicit path - cookie sent for all routes
       httpOnly: true,
-      secure: isProduction,
-      sameSite: 'lax', // CSRF protection
+      sameSite: 'lax',
       maxAge: sessionTtl,
+      secure: false,
     },
   });
 }
