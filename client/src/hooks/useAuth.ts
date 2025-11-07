@@ -4,8 +4,11 @@ import { getQueryFn } from "@/lib/queryClient";
 import { useEffect } from "react";
 
 export function useAuth() {
+  // Use dev auth endpoint in development, regular auth in production
+  const authEndpoint = import.meta.env.DEV ? "/api/dev/auth" : "/api/auth/user";
+  
   const { data: user, isLoading, error } = useQuery({
-    queryKey: ["/api/auth/user"],
+    queryKey: [authEndpoint],
     queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
     staleTime: 5 * 60 * 1000,

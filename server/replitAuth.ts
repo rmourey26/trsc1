@@ -598,6 +598,18 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  // DEV MODE BYPASS: Skip auth check completely in development with x-dev-mode header
+  if (process.env.NODE_ENV === 'development' && req.headers['x-dev-mode'] === 'true') {
+    console.log(`[isAuthenticated] DEV MODE BYPASS for ${req.method} ${req.path}`);
+    // Attach dev user to request for downstream handlers
+    (req as any).user = { 
+      userId: 'dev-user-1',
+      claims: { sub: 'dev-user-1' },
+      expires_at: Math.floor(Date.now() / 1000) + 86400, // 24 hours from now
+    };
+    return next();
+  }
+
   const user = req.user as any;
 
   console.log(`[isAuthenticated] ${req.method} ${req.path}:`, {

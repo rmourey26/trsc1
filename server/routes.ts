@@ -308,6 +308,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Replit Auth
   await setupAuth(app);
 
+  // ===== DEV MODE AUTH ENDPOINT =====
+  // Returns dev user directly without session/cookie requirement
+  if (process.env.NODE_ENV === 'development') {
+    app.get('/api/dev/auth', async (_req, res) => {
+      try {
+        console.log('[DEV AUTH] Returning dev user for development mode');
+        const devUser = await storage.getUser('dev-user-1');
+        
+        if (!devUser) {
+          return res.status(500).json({ 
+            error: 'Dev user not found in MemStorage. Server may not have initialized correctly.' 
+          });
+        }
+
+        res.json({
+          id: devUser.id,
+          email: devUser.email,
+          firstName: devUser.firstName,
+          lastName: devUser.lastName,
+          profileImageUrl: devUser.profileImageUrl,
+          subscriptionTier: devUser.subscriptionTier,
+          subscriptionStatus: devUser.subscriptionStatus,
+          onboardingCompleted: devUser.onboardingCompleted,
+          hasSampleData: devUser.hasSampleData,
+        });
+      } catch (error: any) {
+        console.error('[DEV AUTH] Error:', error);
+        res.status(500).json({ error: 'Failed to get dev user', details: error.message });
+      }
+    });
+  }
+
   // ===== HEALTH CHECK =====
   app.get('/api/health', async (_req, res) => {
     try {

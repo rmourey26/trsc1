@@ -1570,4 +1570,1223 @@ export class DatabaseStorage implements IStorage {
   }
 }
 
-export const storage = new DatabaseStorage();
+export class MemStorage implements IStorage {
+  private users: Map<string, User> = new Map();
+  private accounts: Map<string, Account> = new Map();
+  private transactions: Map<string, Transaction> = new Map();
+  private savingsGoals: Map<string, SavingsGoal> = new Map();
+  private aiSuggestions: Map<string, AiSuggestion> = new Map();
+  private userStatsMap: Map<string, UserStats> = new Map();
+  private achievements: Map<string, Achievement> = new Map();
+  private microGoals: Map<string, MicroGoal> = new Map();
+  private scenarios: Map<string, Scenario> = new Map();
+  private nudges: Map<string, Nudge> = new Map();
+  private paydayPredictions: Map<string, PaydayPrediction> = new Map();
+  private shortageAlerts: Map<string, ShortageAlert> = new Map();
+  private spendingPatterns: Map<string, SpendingPattern> = new Map();
+  private categoryForecasts: Map<string, CategoryForecast> = new Map();
+  private spendingHabitChallenges: Map<string, SpendingHabitChallenge> = new Map();
+  private spendingHabitProgress: Map<string, SpendingHabitProgress> = new Map();
+  private savingsChallenges: Map<string, SavingsChallenge> = new Map();
+  private userSavingsChallenges: Map<string, UserSavingsChallenge> = new Map();
+  private savingsMilestones: Map<string, SavingsMilestone> = new Map();
+  private organizations: Map<string, Organization> = new Map();
+  private organizationMembers: Map<string, OrganizationMember> = new Map();
+  private conversationMessages: Map<string, ConversationMessage> = new Map();
+  private predictiveAlerts: Map<string, PredictiveAlert> = new Map();
+  private smartSuggestions: Map<string, SmartSuggestion> = new Map();
+  private insightsHistory: Map<string, InsightHistory> = new Map();
+  private notifications: Map<string, Notification> = new Map();
+  private searchAnalytics: Map<string, SearchAnalytics> = new Map();
+  private phoneVerifications: Map<string, any> = new Map();
+  
+  private idCounter = 0;
+
+  constructor() {
+    this.seedSampleData();
+  }
+
+  private generateId(): string {
+    return `mem-${++this.idCounter}`;
+  }
+
+  private seedSampleData() {
+    const now = new Date();
+    const devUserId = 'dev-user-1';
+    
+    // Create dev user
+    const devUser: User = {
+      id: devUserId,
+      email: 'dev@saverflow.com',
+      firstName: 'Dev',
+      lastName: 'User',
+      profileImageUrl: null,
+      subscriptionTier: 'pro',
+      subscriptionStatus: 'active',
+      trialEndsAt: null,
+      subscriptionStartedAt: now,
+      subscriptionPausedAt: null,
+      subscriptionCancelledAt: null,
+      billingCycle: 'monthly',
+      paymentMethodLast4: '4242',
+      paymentMethodBrand: 'visa',
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      currentPeriodStart: now,
+      currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      subscriptionPrice: '9.99',
+      organizationId: null,
+      nudgePreferences: { enabled: true, frequency: 'daily' },
+      lastNudgeSent: null,
+      nudgeEngagementScore: 75,
+      phoneNumber: null,
+      phoneNumberHash: null,
+      phoneNumberVerified: false,
+      phoneNumberVerifiedAt: null,
+      authMethod: 'oidc',
+      onboardingCompleted: true,
+      onboardingCompletedAt: now,
+      tutorialCompleted: true,
+      tutorialCompletedAt: now,
+      onboardingProgress: { currentStep: 5, completedSteps: ['welcome', 'connect', 'goals', 'insights', 'complete'] },
+      featureDiscoveryProgress: { discoveredFeatures: [], lastShownAt: null },
+      hasSampleData: true,
+      displayName: 'Dev User',
+      customAvatarUrl: null,
+      favoriteEmoji: '🚀',
+      birthday: null,
+      seasonalTheme: 'auto',
+      notificationPreferences: { alerts: true, achievements: true, insights: true, system: true },
+      quietHoursStart: 22,
+      quietHoursEnd: 7,
+      notificationFrequency: 'immediate',
+      emailNotificationsEnabled: true,
+      pushNotificationsEnabled: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.users.set(devUserId, devUser);
+
+    // Create user stats
+    const userStats: UserStats = {
+      id: this.generateId(),
+      userId: devUserId,
+      currentStreak: 7,
+      longestStreak: 12,
+      lastCheckIn: now,
+      totalSugggestionsApproved: 15,
+      totalGoalsCompleted: 3,
+      totalPointsEarned: 2500,
+      level: 5,
+      flowScore: 78,
+      flowScoreHistory: [],
+      lastFlowScoreUpdate: now,
+      hotStreakActive: true,
+      hotStreakDays: 5,
+      longestHotStreak: 8,
+      lastSavingsAction: now,
+      challengesEnabled: true,
+      totalChallengesCompleted: 4,
+      createdAt: now,
+    };
+    this.userStatsMap.set(devUserId, userStats);
+
+    // Create accounts
+    const account1: Account = {
+      id: 'account-1',
+      userId: devUserId,
+      accountName: 'Main Checking',
+      accountType: 'checking',
+      balance: '3247.82',
+      institution: 'Chase Bank',
+      lastFour: '4321',
+      isConnected: true,
+      lastSyncedAt: now,
+      syncStatus: 'synced',
+      syncLatencyMs: 250,
+      syncErrorReason: null,
+      providerName: 'mock',
+      providerAccountId: null,
+      providerAccessToken: null,
+      createdAt: now,
+    };
+
+    const account2: Account = {
+      id: 'account-2',
+      userId: devUserId,
+      accountName: 'Savings Account',
+      accountType: 'savings',
+      balance: '8542.15',
+      institution: 'Chase Bank',
+      lastFour: '8765',
+      isConnected: true,
+      lastSyncedAt: now,
+      syncStatus: 'synced',
+      syncLatencyMs: 180,
+      syncErrorReason: null,
+      providerName: 'mock',
+      providerAccountId: null,
+      providerAccessToken: null,
+      createdAt: now,
+    };
+
+    this.accounts.set(account1.id, account1);
+    this.accounts.set(account2.id, account2);
+
+    // Create sample transactions
+    const categories = ['Food & Dining', 'Transportation', 'Shopping', 'Entertainment', 'Utilities', 'Healthcare', 'Income'];
+    const descriptions = [
+      'Starbucks Coffee', 'Uber Ride', 'Amazon Purchase', 'Netflix Subscription',
+      'Electric Bill', 'Pharmacy', 'Salary Deposit', 'Grocery Store',
+      'Gas Station', 'Restaurant Dinner', 'Movie Tickets', 'Water Bill'
+    ];
+
+    for (let i = 0; i < 20; i++) {
+      const isIncome = i % 7 === 0;
+      const transaction: Transaction = {
+        id: `transaction-${i + 1}`,
+        accountId: i % 2 === 0 ? account1.id : account2.id,
+        userId: devUserId,
+        amount: isIncome ? '2500.00' : (Math.random() * 150 + 10).toFixed(2),
+        description: isIncome ? 'Salary Deposit' : descriptions[i % descriptions.length],
+        category: isIncome ? 'Income' : categories[i % (categories.length - 1)],
+        type: isIncome ? 'income' : 'expense',
+        date: new Date(now.getTime() - i * 24 * 60 * 60 * 1000),
+        categoryConfidence: 95,
+        categorySource: 'auto',
+        reviewStatus: 'approved',
+        createdAt: now,
+      };
+      this.transactions.set(transaction.id, transaction);
+    }
+
+    // Create savings goals
+    const goal1: SavingsGoal = {
+      id: 'goal-1',
+      userId: devUserId,
+      name: 'Emergency Fund',
+      targetAmount: '10000.00',
+      currentAmount: '4250.00',
+      deadline: new Date(now.getTime() + 180 * 24 * 60 * 60 * 1000),
+      createdAt: now,
+    };
+
+    const goal2: SavingsGoal = {
+      id: 'goal-2',
+      userId: devUserId,
+      name: 'Vacation to Hawaii',
+      targetAmount: '5000.00',
+      currentAmount: '1875.00',
+      deadline: new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000),
+      createdAt: now,
+    };
+
+    const goal3: SavingsGoal = {
+      id: 'goal-3',
+      userId: devUserId,
+      name: 'New Laptop',
+      targetAmount: '2000.00',
+      currentAmount: '850.00',
+      deadline: new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000),
+      createdAt: now,
+    };
+
+    this.savingsGoals.set(goal1.id, goal1);
+    this.savingsGoals.set(goal2.id, goal2);
+    this.savingsGoals.set(goal3.id, goal3);
+
+    // Create AI suggestions
+    const suggestion1: AiSuggestion = {
+      id: 'suggestion-1',
+      userId: devUserId,
+      suggestion: 'You spent $85 less on dining this week. Save this extra amount!',
+      amount: '85.00',
+      goalId: goal1.id,
+      status: 'pending',
+      createdAt: now,
+    };
+
+    const suggestion2: AiSuggestion = {
+      id: 'suggestion-2',
+      userId: devUserId,
+      suggestion: 'Your income arrives soon. Consider saving 10% for your vacation goal.',
+      amount: '250.00',
+      goalId: goal2.id,
+      status: 'pending',
+      createdAt: now,
+    };
+
+    this.aiSuggestions.set(suggestion1.id, suggestion1);
+    this.aiSuggestions.set(suggestion2.id, suggestion2);
+
+    console.log('[MemStorage] Sample data seeded successfully');
+    console.log(`[MemStorage] Users: ${this.users.size}, Accounts: ${this.accounts.size}, Transactions: ${this.transactions.size}, Goals: ${this.savingsGoals.size}`);
+  }
+
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
+  async upsertUser(user: UpsertUser): Promise<User> {
+    const existingUser = user.email ? await this.getUserByEmail(user.email) : undefined;
+    
+    if (existingUser) {
+      const updated = { ...existingUser, ...user, updatedAt: new Date() };
+      this.users.set(existingUser.id, updated);
+      return updated;
+    }
+    
+    const newUser: User = {
+      ...user,
+      id: user.id || this.generateId(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as User;
+    this.users.set(newUser.id, newUser);
+    return newUser;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.email === email);
+  }
+
+  async getUserByStripeId(stripeCustomerId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.stripeCustomerId === stripeCustomerId);
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const newUser: User = {
+      ...user,
+      id: this.generateId(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as User;
+    this.users.set(newUser.id, newUser);
+    return newUser;
+  }
+
+  async updateUser(id: string, updates: Partial<InsertUser>): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (!user) return undefined;
+    const updated = { ...user, ...updates, updatedAt: new Date() };
+    this.users.set(id, updated);
+    return updated;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    this.users.delete(id);
+  }
+
+  // Account operations
+  async getAccountsByUserId(userId: string): Promise<Account[]> {
+    return Array.from(this.accounts.values()).filter(a => a.userId === userId);
+  }
+
+  async getAccount(id: string): Promise<Account | undefined> {
+    return this.accounts.get(id);
+  }
+
+  async createAccount(account: InsertAccount): Promise<Account> {
+    const newAccount: Account = {
+      ...account,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as Account;
+    this.accounts.set(newAccount.id, newAccount);
+    return newAccount;
+  }
+
+  async updateAccount(id: string, updates: Partial<InsertAccount>): Promise<Account | undefined> {
+    const account = this.accounts.get(id);
+    if (!account) return undefined;
+    const updated = { ...account, ...updates };
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
+  async updateAccountSyncStatus(id: string, status: string, latencyMs?: number, errorReason?: string): Promise<Account | undefined> {
+    const account = this.accounts.get(id);
+    if (!account) return undefined;
+    const updated = { 
+      ...account, 
+      syncStatus: status as any, 
+      lastSyncedAt: new Date(),
+      syncLatencyMs: latencyMs || null,
+      syncErrorReason: errorReason || null,
+    };
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
+  async disconnectAccount(id: string): Promise<Account | undefined> {
+    const account = this.accounts.get(id);
+    if (!account) return undefined;
+    const updated = { ...account, isConnected: false, syncStatus: 'never' as any };
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
+  async deleteAccount(id: string): Promise<void> {
+    this.accounts.delete(id);
+  }
+
+  // Transaction operations
+  async getTransactionsByUserId(userId: string): Promise<Transaction[]> {
+    return Array.from(this.transactions.values())
+      .filter(t => t.userId === userId)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+  }
+
+  async getTransactionsByAccountId(accountId: string): Promise<Transaction[]> {
+    return Array.from(this.transactions.values())
+      .filter(t => t.accountId === accountId)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+  }
+
+  async getTransaction(id: string): Promise<Transaction | undefined> {
+    return this.transactions.get(id);
+  }
+
+  async getUncategorizedTransactions(userId: string): Promise<Transaction[]> {
+    return Array.from(this.transactions.values())
+      .filter(t => t.userId === userId && t.reviewStatus === 'pending');
+  }
+
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    const newTransaction: Transaction = {
+      ...transaction,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as Transaction;
+    this.transactions.set(newTransaction.id, newTransaction);
+    return newTransaction;
+  }
+
+  async updateTransaction(id: string, updates: Partial<InsertTransaction>): Promise<Transaction | undefined> {
+    const transaction = this.transactions.get(id);
+    if (!transaction) return undefined;
+    const updated = { ...transaction, ...updates };
+    this.transactions.set(id, updated);
+    return updated;
+  }
+
+  async updateTransactionCategory(id: string, category: string, confidence: number, source: string): Promise<Transaction | undefined> {
+    const transaction = this.transactions.get(id);
+    if (!transaction) return undefined;
+    const updated = { ...transaction, category, categoryConfidence: confidence, categorySource: source };
+    this.transactions.set(id, updated);
+    return updated;
+  }
+
+  async updateTransactionReviewStatus(id: string, reviewStatus: string): Promise<Transaction | undefined> {
+    const transaction = this.transactions.get(id);
+    if (!transaction) return undefined;
+    const updated = { ...transaction, reviewStatus };
+    this.transactions.set(id, updated);
+    return updated;
+  }
+
+  async deleteTransaction(id: string): Promise<void> {
+    this.transactions.delete(id);
+  }
+
+  // Savings Goal operations
+  async getGoalsByUserId(userId: string): Promise<SavingsGoal[]> {
+    return Array.from(this.savingsGoals.values()).filter(g => g.userId === userId);
+  }
+
+  async getGoal(id: string): Promise<SavingsGoal | undefined> {
+    return this.savingsGoals.get(id);
+  }
+
+  async createGoal(goal: InsertSavingsGoal): Promise<SavingsGoal> {
+    const newGoal: SavingsGoal = {
+      ...goal,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SavingsGoal;
+    this.savingsGoals.set(newGoal.id, newGoal);
+    return newGoal;
+  }
+
+  async updateGoal(id: string, currentAmount: string): Promise<SavingsGoal | undefined> {
+    const goal = this.savingsGoals.get(id);
+    if (!goal) return undefined;
+    const updated = { ...goal, currentAmount };
+    this.savingsGoals.set(id, updated);
+    return updated;
+  }
+
+  async updateGoalDetails(id: string, updates: Partial<InsertSavingsGoal>): Promise<SavingsGoal | undefined> {
+    const goal = this.savingsGoals.get(id);
+    if (!goal) return undefined;
+    const updated = { ...goal, ...updates };
+    this.savingsGoals.set(id, updated);
+    return updated;
+  }
+
+  async contributeToGoal(id: string, amount: string): Promise<SavingsGoal | undefined> {
+    const goal = this.savingsGoals.get(id);
+    if (!goal) return undefined;
+    const currentAmount = parseFloat(goal.currentAmount);
+    const contribution = parseFloat(amount);
+    const newAmount = (currentAmount + contribution).toFixed(2);
+    const updated = { ...goal, currentAmount: newAmount };
+    this.savingsGoals.set(id, updated);
+    return updated;
+  }
+
+  async deleteGoal(id: string): Promise<void> {
+    this.savingsGoals.delete(id);
+  }
+
+  // AI Suggestion operations
+  async getSuggestionsByUserId(userId: string): Promise<AiSuggestion[]> {
+    return Array.from(this.aiSuggestions.values()).filter(s => s.userId === userId);
+  }
+
+  async getSuggestion(id: string): Promise<AiSuggestion | undefined> {
+    return this.aiSuggestions.get(id);
+  }
+
+  async createSuggestion(suggestion: InsertAiSuggestion): Promise<AiSuggestion> {
+    const newSuggestion: AiSuggestion = {
+      ...suggestion,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as AiSuggestion;
+    this.aiSuggestions.set(newSuggestion.id, newSuggestion);
+    return newSuggestion;
+  }
+
+  async updateSuggestionStatus(id: string, status: string): Promise<AiSuggestion | undefined> {
+    const suggestion = this.aiSuggestions.get(id);
+    if (!suggestion) return undefined;
+    const updated = { ...suggestion, status };
+    this.aiSuggestions.set(id, updated);
+    return updated;
+  }
+
+  // Gamification operations
+  async getUserStats(userId: string): Promise<UserStats | undefined> {
+    return this.userStatsMap.get(userId);
+  }
+
+  async createUserStats(stats: InsertUserStats): Promise<UserStats> {
+    const newStats: UserStats = {
+      ...stats,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as UserStats;
+    this.userStatsMap.set(stats.userId, newStats);
+    return newStats;
+  }
+
+  async updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats | undefined> {
+    const stats = this.userStatsMap.get(userId);
+    if (!stats) return undefined;
+    const updated = { ...stats, ...updates };
+    this.userStatsMap.set(userId, updated);
+    return updated;
+  }
+
+  async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
+    return Array.from(this.achievements.values()).filter(a => a.userId === userId);
+  }
+
+  async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
+    const newAchievement: Achievement = {
+      ...achievement,
+      id: this.generateId(),
+      unlockedAt: new Date(),
+    } as Achievement;
+    this.achievements.set(newAchievement.id, newAchievement);
+    return newAchievement;
+  }
+
+  // MicroGoal operations
+  async getMicroGoalsByUserId(userId: string): Promise<MicroGoal[]> {
+    return Array.from(this.microGoals.values()).filter(m => m.userId === userId);
+  }
+
+  async getMicroGoal(id: string): Promise<MicroGoal | undefined> {
+    return this.microGoals.get(id);
+  }
+
+  async createMicroGoal(microGoal: InsertMicroGoal): Promise<MicroGoal> {
+    const newMicroGoal: MicroGoal = {
+      ...microGoal,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as MicroGoal;
+    this.microGoals.set(newMicroGoal.id, newMicroGoal);
+    return newMicroGoal;
+  }
+
+  async updateMicroGoal(id: string, updates: Partial<MicroGoal>): Promise<MicroGoal | undefined> {
+    const microGoal = this.microGoals.get(id);
+    if (!microGoal) return undefined;
+    const updated = { ...microGoal, ...updates };
+    this.microGoals.set(id, updated);
+    return updated;
+  }
+
+  async deleteMicroGoal(id: string): Promise<void> {
+    this.microGoals.delete(id);
+  }
+
+  // Scenario operations
+  async getScenariosByUserId(userId: string): Promise<Scenario[]> {
+    return Array.from(this.scenarios.values()).filter(s => s.userId === userId);
+  }
+
+  async getScenario(id: string): Promise<Scenario | undefined> {
+    return this.scenarios.get(id);
+  }
+
+  async createScenario(scenario: InsertScenario): Promise<Scenario> {
+    const newScenario: Scenario = {
+      ...scenario,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as Scenario;
+    this.scenarios.set(newScenario.id, newScenario);
+    return newScenario;
+  }
+
+  async deleteScenario(id: string): Promise<void> {
+    this.scenarios.delete(id);
+  }
+
+  // Nudge operations
+  async getNudgesByUserId(userId: string): Promise<Nudge[]> {
+    return Array.from(this.nudges.values()).filter(n => n.userId === userId);
+  }
+
+  async getPendingNudges(userId: string): Promise<Nudge[]> {
+    return Array.from(this.nudges.values())
+      .filter(n => n.userId === userId && n.status === 'pending');
+  }
+
+  async createNudge(nudge: InsertNudge): Promise<Nudge> {
+    const newNudge: Nudge = {
+      ...nudge,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as Nudge;
+    this.nudges.set(newNudge.id, newNudge);
+    return newNudge;
+  }
+
+  async updateNudgeStatus(id: string, status: string): Promise<Nudge | undefined> {
+    const nudge = this.nudges.get(id);
+    if (!nudge) return undefined;
+    const updated = { ...nudge, status };
+    this.nudges.set(id, updated);
+    return updated;
+  }
+
+  async markNudgeActed(id: string): Promise<Nudge | undefined> {
+    const nudge = this.nudges.get(id);
+    if (!nudge) return undefined;
+    const updated = { ...nudge, status: 'acted', actedAt: new Date() };
+    this.nudges.set(id, updated);
+    return updated;
+  }
+
+  // Predictive Analytics operations
+  async getPaydayPrediction(userId: string): Promise<PaydayPrediction | undefined> {
+    return Array.from(this.paydayPredictions.values()).find(p => p.userId === userId);
+  }
+
+  async upsertPaydayPrediction(prediction: InsertPaydayPrediction): Promise<PaydayPrediction> {
+    const existing = await this.getPaydayPrediction(prediction.userId);
+    if (existing) {
+      const updated = { ...existing, ...prediction, updatedAt: new Date() };
+      this.paydayPredictions.set(existing.id, updated);
+      return updated;
+    }
+    const newPrediction: PaydayPrediction = {
+      ...prediction,
+      id: this.generateId(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as PaydayPrediction;
+    this.paydayPredictions.set(newPrediction.id, newPrediction);
+    return newPrediction;
+  }
+
+  async getShortageAlerts(userId: string): Promise<ShortageAlert[]> {
+    return Array.from(this.shortageAlerts.values()).filter(a => a.userId === userId);
+  }
+
+  async createShortageAlert(alert: InsertShortageAlert): Promise<ShortageAlert> {
+    const newAlert: ShortageAlert = {
+      ...alert,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as ShortageAlert;
+    this.shortageAlerts.set(newAlert.id, newAlert);
+    return newAlert;
+  }
+
+  async updateShortageAlertStatus(id: string, status: string): Promise<ShortageAlert | undefined> {
+    const alert = this.shortageAlerts.get(id);
+    if (!alert) return undefined;
+    const updated = { ...alert, status };
+    this.shortageAlerts.set(id, updated);
+    return updated;
+  }
+
+  async getSpendingPatterns(userId: string): Promise<SpendingPattern[]> {
+    return Array.from(this.spendingPatterns.values()).filter(p => p.userId === userId);
+  }
+
+  async upsertSpendingPattern(pattern: InsertSpendingPattern): Promise<SpendingPattern> {
+    const existing = Array.from(this.spendingPatterns.values())
+      .find(p => p.userId === pattern.userId && p.category === pattern.category);
+    if (existing) {
+      const updated = { ...existing, ...pattern };
+      this.spendingPatterns.set(existing.id, updated);
+      return updated;
+    }
+    const newPattern: SpendingPattern = {
+      ...pattern,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SpendingPattern;
+    this.spendingPatterns.set(newPattern.id, newPattern);
+    return newPattern;
+  }
+
+  async getCategoryForecasts(userId: string, month?: string): Promise<CategoryForecast[]> {
+    const forecasts = Array.from(this.categoryForecasts.values()).filter(f => f.userId === userId);
+    if (month) {
+      return forecasts.filter(f => f.month === month);
+    }
+    return forecasts;
+  }
+
+  async upsertCategoryForecast(forecast: InsertCategoryForecast): Promise<CategoryForecast> {
+    const existing = Array.from(this.categoryForecasts.values())
+      .find(f => f.userId === forecast.userId && f.category === forecast.category && f.month === forecast.month);
+    if (existing) {
+      const updated = { ...existing, ...forecast };
+      this.categoryForecasts.set(existing.id, updated);
+      return updated;
+    }
+    const newForecast: CategoryForecast = {
+      ...forecast,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as CategoryForecast;
+    this.categoryForecasts.set(newForecast.id, newForecast);
+    return newForecast;
+  }
+
+  // Spending Habits operations
+  async getSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]> {
+    return Array.from(this.spendingHabitChallenges.values()).filter(c => c.userId === userId);
+  }
+
+  async getActiveSpendingHabitChallenges(userId: string): Promise<SpendingHabitChallenge[]> {
+    return Array.from(this.spendingHabitChallenges.values())
+      .filter(c => c.userId === userId && c.status === 'active');
+  }
+
+  async getSpendingHabitChallenge(id: string): Promise<SpendingHabitChallenge | undefined> {
+    return this.spendingHabitChallenges.get(id);
+  }
+
+  async createSpendingHabitChallenge(challenge: InsertSpendingHabitChallenge): Promise<SpendingHabitChallenge> {
+    const newChallenge: SpendingHabitChallenge = {
+      ...challenge,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SpendingHabitChallenge;
+    this.spendingHabitChallenges.set(newChallenge.id, newChallenge);
+    return newChallenge;
+  }
+
+  async updateSpendingHabitChallenge(id: string, updates: Partial<SpendingHabitChallenge>): Promise<SpendingHabitChallenge | undefined> {
+    const challenge = this.spendingHabitChallenges.get(id);
+    if (!challenge) return undefined;
+    const updated = { ...challenge, ...updates };
+    this.spendingHabitChallenges.set(id, updated);
+    return updated;
+  }
+
+  async getSpendingHabitProgress(challengeId: string): Promise<SpendingHabitProgress[]> {
+    return Array.from(this.spendingHabitProgress.values())
+      .filter(p => p.challengeId === challengeId);
+  }
+
+  async createSpendingHabitProgress(progress: InsertSpendingHabitProgress): Promise<SpendingHabitProgress> {
+    const newProgress: SpendingHabitProgress = {
+      ...progress,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SpendingHabitProgress;
+    this.spendingHabitProgress.set(newProgress.id, newProgress);
+    return newProgress;
+  }
+
+  // Savings Challenges operations
+  async getAllSavingsChallenges(): Promise<SavingsChallenge[]> {
+    return Array.from(this.savingsChallenges.values());
+  }
+
+  async getActiveSavingsChallenges(): Promise<SavingsChallenge[]> {
+    return Array.from(this.savingsChallenges.values())
+      .filter(c => c.status === 'active');
+  }
+
+  async getSavingsChallenge(id: string): Promise<SavingsChallenge | undefined> {
+    return this.savingsChallenges.get(id);
+  }
+
+  async createSavingsChallenge(challenge: InsertSavingsChallenge): Promise<SavingsChallenge> {
+    const newChallenge: SavingsChallenge = {
+      ...challenge,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SavingsChallenge;
+    this.savingsChallenges.set(newChallenge.id, newChallenge);
+    return newChallenge;
+  }
+
+  async updateSavingsChallenge(id: string, updates: Partial<SavingsChallenge>): Promise<SavingsChallenge | undefined> {
+    const challenge = this.savingsChallenges.get(id);
+    if (!challenge) return undefined;
+    const updated = { ...challenge, ...updates };
+    this.savingsChallenges.set(id, updated);
+    return updated;
+  }
+
+  async getUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]> {
+    return Array.from(this.userSavingsChallenges.values())
+      .filter(c => c.userId === userId);
+  }
+
+  async getActiveUserSavingsChallenges(userId: string): Promise<UserSavingsChallenge[]> {
+    return Array.from(this.userSavingsChallenges.values())
+      .filter(c => c.userId === userId && c.status === 'active');
+  }
+
+  async getUserSavingsChallenge(id: string): Promise<UserSavingsChallenge | undefined> {
+    return this.userSavingsChallenges.get(id);
+  }
+
+  async createUserSavingsChallenge(userChallenge: InsertUserSavingsChallenge): Promise<UserSavingsChallenge> {
+    const newUserChallenge: UserSavingsChallenge = {
+      ...userChallenge,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as UserSavingsChallenge;
+    this.userSavingsChallenges.set(newUserChallenge.id, newUserChallenge);
+    return newUserChallenge;
+  }
+
+  async updateUserSavingsChallenge(id: string, updates: Partial<UserSavingsChallenge>): Promise<UserSavingsChallenge | undefined> {
+    const userChallenge = this.userSavingsChallenges.get(id);
+    if (!userChallenge) return undefined;
+    const updated = { ...userChallenge, ...updates };
+    this.userSavingsChallenges.set(id, updated);
+    return updated;
+  }
+
+  async getUserMilestones(userId: string): Promise<SavingsMilestone[]> {
+    return Array.from(this.savingsMilestones.values())
+      .filter(m => m.userId === userId);
+  }
+
+  async createMilestone(milestone: InsertSavingsMilestone): Promise<SavingsMilestone> {
+    const newMilestone: SavingsMilestone = {
+      ...milestone,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SavingsMilestone;
+    this.savingsMilestones.set(newMilestone.id, newMilestone);
+    return newMilestone;
+  }
+
+  async updateMilestone(id: string, updates: Partial<SavingsMilestone>): Promise<SavingsMilestone | undefined> {
+    const milestone = this.savingsMilestones.get(id);
+    if (!milestone) return undefined;
+    const updated = { ...milestone, ...updates };
+    this.savingsMilestones.set(id, updated);
+    return updated;
+  }
+
+  // AI Insights operations
+  async getConversationMessages(userId: string): Promise<ConversationMessage[]> {
+    return Array.from(this.conversationMessages.values())
+      .filter(m => m.userId === userId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  async createConversationMessage(message: InsertConversationMessage): Promise<ConversationMessage> {
+    const newMessage: ConversationMessage = {
+      ...message,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as ConversationMessage;
+    this.conversationMessages.set(newMessage.id, newMessage);
+    return newMessage;
+  }
+
+  async getPredictiveAlerts(userId: string): Promise<PredictiveAlert[]> {
+    return Array.from(this.predictiveAlerts.values())
+      .filter(a => a.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getActivePredictiveAlerts(userId: string): Promise<PredictiveAlert[]> {
+    return Array.from(this.predictiveAlerts.values())
+      .filter(a => a.userId === userId && a.status === 'active')
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createPredictiveAlert(alert: InsertPredictiveAlert): Promise<PredictiveAlert> {
+    const newAlert: PredictiveAlert = {
+      ...alert,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as PredictiveAlert;
+    this.predictiveAlerts.set(newAlert.id, newAlert);
+    return newAlert;
+  }
+
+  async updatePredictiveAlert(id: string, updates: Partial<PredictiveAlert>): Promise<PredictiveAlert | undefined> {
+    const alert = this.predictiveAlerts.get(id);
+    if (!alert) return undefined;
+    const updated = { ...alert, ...updates };
+    this.predictiveAlerts.set(id, updated);
+    return updated;
+  }
+
+  async getSmartSuggestions(userId: string): Promise<SmartSuggestion[]> {
+    return Array.from(this.smartSuggestions.values())
+      .filter(s => s.userId === userId)
+      .sort((a, b) => {
+        const priorityOrder = { high: 0, medium: 1, low: 2 };
+        const aPriority = priorityOrder[s.priority as keyof typeof priorityOrder] || 999;
+        const bPriority = priorityOrder[s.priority as keyof typeof priorityOrder] || 999;
+        if (aPriority !== bPriority) return aPriority - bPriority;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+  }
+
+  async getActiveSmartSuggestions(userId: string): Promise<SmartSuggestion[]> {
+    return Array.from(this.smartSuggestions.values())
+      .filter(s => s.userId === userId && s.status === 'active')
+      .sort((a, b) => {
+        const priorityOrder = { high: 0, medium: 1, low: 2 };
+        const aPriority = priorityOrder[s.priority as keyof typeof priorityOrder] || 999;
+        const bPriority = priorityOrder[s.priority as keyof typeof priorityOrder] || 999;
+        if (aPriority !== bPriority) return aPriority - bPriority;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+  }
+
+  async createSmartSuggestion(suggestion: InsertSmartSuggestion): Promise<SmartSuggestion> {
+    const newSuggestion: SmartSuggestion = {
+      ...suggestion,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SmartSuggestion;
+    this.smartSuggestions.set(newSuggestion.id, newSuggestion);
+    return newSuggestion;
+  }
+
+  async updateSmartSuggestion(id: string, updates: Partial<SmartSuggestion>): Promise<SmartSuggestion | undefined> {
+    const suggestion = this.smartSuggestions.get(id);
+    if (!suggestion) return undefined;
+    const updated = { ...suggestion, ...updates };
+    this.smartSuggestions.set(id, updated);
+    return updated;
+  }
+
+  async getInsightsHistory(userId: string): Promise<InsightHistory[]> {
+    return Array.from(this.insightsHistory.values())
+      .filter(i => i.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createInsightHistory(insight: InsertInsightHistory): Promise<InsightHistory> {
+    const newInsight: InsightHistory = {
+      ...insight,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as InsightHistory;
+    this.insightsHistory.set(newInsight.id, newInsight);
+    return newInsight;
+  }
+
+  // Organization operations
+  async getOrganization(id: string): Promise<Organization | undefined> {
+    return this.organizations.get(id);
+  }
+
+  async getOrganizationByOwnerId(ownerId: string): Promise<Organization | undefined> {
+    return Array.from(this.organizations.values()).find(o => o.ownerId === ownerId);
+  }
+
+  async createOrganization(org: InsertOrganization): Promise<Organization> {
+    const newOrg: Organization = {
+      ...org,
+      id: this.generateId(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as Organization;
+    this.organizations.set(newOrg.id, newOrg);
+    return newOrg;
+  }
+
+  async updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined> {
+    const org = this.organizations.get(id);
+    if (!org) return undefined;
+    const updated = { ...org, ...updates, updatedAt: new Date() };
+    this.organizations.set(id, updated);
+    return updated;
+  }
+
+  async deleteOrganization(id: string): Promise<void> {
+    this.organizations.delete(id);
+  }
+
+  async incrementOrganizationSeats(id: string, delta: number): Promise<Organization | undefined> {
+    const org = this.organizations.get(id);
+    if (!org) return undefined;
+    const updated = { ...org, usedSeats: org.usedSeats + delta, updatedAt: new Date() };
+    this.organizations.set(id, updated);
+    return updated;
+  }
+
+  // Organization member operations
+  async getOrganizationMembers(organizationId: string): Promise<OrganizationMember[]> {
+    return Array.from(this.organizationMembers.values())
+      .filter(m => m.organizationId === organizationId);
+  }
+
+  async getOrganizationMember(id: string): Promise<OrganizationMember | undefined> {
+    return this.organizationMembers.get(id);
+  }
+
+  async getOrganizationMemberByUserId(organizationId: string, userId: string): Promise<OrganizationMember | undefined> {
+    return Array.from(this.organizationMembers.values())
+      .find(m => m.organizationId === organizationId && m.userId === userId);
+  }
+
+  async createOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember> {
+    const newMember: OrganizationMember = {
+      ...member,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as OrganizationMember;
+    this.organizationMembers.set(newMember.id, newMember);
+    return newMember;
+  }
+
+  async updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined> {
+    const member = this.organizationMembers.get(id);
+    if (!member) return undefined;
+    const updated = { ...member, ...updates };
+    this.organizationMembers.set(id, updated);
+    return updated;
+  }
+
+  async removeOrganizationMember(id: string): Promise<void> {
+    this.organizationMembers.delete(id);
+  }
+
+  // SMS Authentication operations
+  async createPhoneVerification(verification: any): Promise<any> {
+    const newVerification = {
+      ...verification,
+      id: this.generateId(),
+      createdAt: new Date(),
+    };
+    this.phoneVerifications.set(newVerification.id, newVerification);
+    return newVerification;
+  }
+
+  async findPhoneVerification(phoneNumber: string, hashedCode: string): Promise<any> {
+    return Array.from(this.phoneVerifications.values())
+      .find(v => v.phoneNumber === phoneNumber && v.hashedCode === hashedCode && !v.verified);
+  }
+
+  async markPhoneVerificationAsVerified(id: string): Promise<void> {
+    const verification = this.phoneVerifications.get(id);
+    if (verification) {
+      verification.verified = true;
+      verification.verifiedAt = new Date();
+    }
+  }
+
+  async getRecentPhoneVerifications(phoneNumber: string, ipAddress: string, minutes: number): Promise<number> {
+    const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+    return Array.from(this.phoneVerifications.values())
+      .filter(v => v.phoneNumber === phoneNumber && v.ipAddress === ipAddress && v.createdAt > cutoff)
+      .length;
+  }
+
+  async getRecentPhoneVerificationsByPhone(phoneNumber: string, minutes: number): Promise<number> {
+    const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+    return Array.from(this.phoneVerifications.values())
+      .filter(v => v.phoneNumber === phoneNumber && v.createdAt > cutoff)
+      .length;
+  }
+
+  async getRecentPhoneVerificationsByIP(ipAddress: string, minutes: number): Promise<number> {
+    const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+    return Array.from(this.phoneVerifications.values())
+      .filter(v => v.ipAddress === ipAddress && v.createdAt > cutoff)
+      .length;
+  }
+
+  async cleanupExpiredPhoneVerifications(): Promise<void> {
+    const cutoff = new Date(Date.now() - 15 * 60 * 1000);
+    Array.from(this.phoneVerifications.entries()).forEach(([id, v]) => {
+      if (v.createdAt < cutoff) {
+        this.phoneVerifications.delete(id);
+      }
+    });
+  }
+
+  async findUserByPhone(phoneNumber: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.phoneNumber === phoneNumber);
+  }
+
+  async createUserWithPhone(data: any): Promise<User> {
+    const newUser: User = {
+      ...data,
+      id: this.generateId(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.users.set(newUser.id, newUser);
+    return newUser;
+  }
+
+  async updateUserPhoneVerification(userId: string, updates: any): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) {
+      Object.assign(user, updates, { updatedAt: new Date() });
+    }
+  }
+
+  // Search Analytics operations
+  async trackSearch(analytics: InsertSearchAnalytics): Promise<SearchAnalytics> {
+    const newAnalytics: SearchAnalytics = {
+      ...analytics,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as SearchAnalytics;
+    this.searchAnalytics.set(newAnalytics.id, newAnalytics);
+    return newAnalytics;
+  }
+
+  async updateSearchClick(searchId: string, resultType: string, resultId: string): Promise<SearchAnalytics | undefined> {
+    const analytics = this.searchAnalytics.get(searchId);
+    if (!analytics) return undefined;
+    const updated = { ...analytics, clickedResultType: resultType, clickedResultId: resultId };
+    this.searchAnalytics.set(searchId, updated);
+    return updated;
+  }
+
+  async getPopularSearches(limit = 10): Promise<Array<{ query: string; count: number }>> {
+    const queryMap = new Map<string, number>();
+    Array.from(this.searchAnalytics.values()).forEach(a => {
+      const count = queryMap.get(a.query) || 0;
+      queryMap.set(a.query, count + 1);
+    });
+    return Array.from(queryMap.entries())
+      .map(([query, count]) => ({ query, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
+  }
+
+  async getFailedSearches(limit = 10): Promise<Array<{ query: string; count: number }>> {
+    const queryMap = new Map<string, number>();
+    Array.from(this.searchAnalytics.values())
+      .filter(a => a.resultsCount === 0)
+      .forEach(a => {
+        const count = queryMap.get(a.query) || 0;
+        queryMap.set(a.query, count + 1);
+      });
+    return Array.from(queryMap.entries())
+      .map(([query, count]) => ({ query, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
+  }
+
+  // Notification operations
+  async getNotifications(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values())
+      .filter(n => n.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getUnreadNotifications(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values())
+      .filter(n => n.userId === userId && !n.isRead)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const newNotification: Notification = {
+      ...notification,
+      id: this.generateId(),
+      createdAt: new Date(),
+    } as Notification;
+    this.notifications.set(newNotification.id, newNotification);
+    return newNotification;
+  }
+
+  async markNotificationAsRead(id: string, isRead: boolean): Promise<Notification | undefined> {
+    const notification = this.notifications.get(id);
+    if (!notification) return undefined;
+    const updated = { ...notification, isRead };
+    this.notifications.set(id, updated);
+    return updated;
+  }
+
+  async snoozeNotification(id: string, snoozedUntil: string): Promise<Notification | undefined> {
+    const notification = this.notifications.get(id);
+    if (!notification) return undefined;
+    const updated = { ...notification, snoozedUntil: new Date(snoozedUntil) };
+    this.notifications.set(id, updated);
+    return updated;
+  }
+
+  async dismissNotification(id: string): Promise<void> {
+    const notification = this.notifications.get(id);
+    if (notification) {
+      notification.dismissedAt = new Date();
+    }
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    Array.from(this.notifications.values())
+      .filter(n => n.userId === userId)
+      .forEach(n => { n.isRead = true; });
+  }
+
+  async clearAllNotifications(userId: string): Promise<void> {
+    const toDelete: string[] = [];
+    this.notifications.forEach((n, id) => {
+      if (n.userId === userId) toDelete.push(id);
+    });
+    toDelete.forEach(id => this.notifications.delete(id));
+  }
+}
+
+export const storage = process.env.NODE_ENV === 'development' 
+  ? new MemStorage() 
+  : new DatabaseStorage();
