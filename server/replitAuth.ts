@@ -58,17 +58,21 @@ export function getSession() {
   });
   
   const isProduction = process.env.NODE_ENV === 'production';
-  console.log(`[Session Config] Environment: ${process.env.NODE_ENV}, secure cookie: ${isProduction}`);
+  console.log(`[Session Config] Environment: ${process.env.NODE_ENV || 'development'}, secure cookie: ${isProduction}, domain: ${process.env.REPLIT_DOMAINS}`);
   
   return session({
+    name: 'connect.sid', // Explicit cookie name
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    rolling: true, // Refresh cookie on each request
+    proxy: true, // Trust the reverse proxy
     cookie: {
+      path: '/', // Explicit path - cookie sent for all routes
       httpOnly: true,
       secure: isProduction,
-      sameSite: 'lax', // CSRF protection: prevents cookie from being sent in cross-site requests
+      sameSite: 'lax', // CSRF protection
       maxAge: sessionTtl,
     },
   });
@@ -174,20 +178,35 @@ async function createSampleData(userId: string): Promise<void> {
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
   
-  // Session middleware with debugging
+  // Session middleware with enhanced debugging
   const sessionMiddleware = getSession();
   app.use((req, res, next) => {
     sessionMiddleware(req, res, (err) => {
       if (err) {
         console.error('[Session Middleware Error]', err);
       }
-      // Only log for API routes to avoid flooding with static asset requests
+      
+      // Intercept response to log Set-Cookie header
+      const originalSetHeader = res.setHeader.bind(res);
+      res.setHeader = function (name: string, value: any) {
+        if (name.toLowerCase() === 'set-cookie' && req.path.startsWith('/api/')) {
+          console.log('[Session] Set-Cookie header being sent:', {
+            path: req.path,
+            cookie: typeof value === 'string' ? value.substring(0, 100) : value,
+          });
+        }
+        return originalSetHeader(name, value);
+      };
+      
+      // Log session state for API routes
       if (req.path.startsWith('/api/')) {
         console.log(`[Session Debug] ${req.method} ${req.path}:`, {
           hasSession: !!req.session,
           sessionID: req.sessionID,
           hasCookie: !!req.headers.cookie,
-          cookieHeader: req.headers.cookie?.substring(0, 50) + '...',
+          cookieHeader: req.headers.cookie ? req.headers.cookie.substring(0, 80) : 'NONE',
+          hasPassport: !!(req.session as any)?.passport,
+          isAuthenticated: req.isAuthenticated?.(),
         });
       }
       next(err);
@@ -466,6 +485,103 @@ export async function setupAuth(app: Express) {
       });
     });
   });
+
+  // DIAGNOSTIC ENDPOINT: Check cookie and session status
+  app.get("/api/auth/diagnostic", (req, res) => {
+    const user = req.user as any;
+    const diagnosticInfo = {
+      timestamp: new Date().toISOString(),
+      isAuthenticated: req.isAuthenticated?.() || false,
+      hasSession: !!req.session,
+      sessionID: req.sessionID,
+      hasCookie: !!req.headers.cookie,
+      cookieHeader: req.headers.cookie || 'NONE',
+      hasUser: !!req.user,
+      userId: user?.userId,
+      hasPassportInSession: !!(req.session as any)?.passport,
+      passportUser: (req.session as any)?.passport?.user,
+      headers: {
+        'user-agent': req.headers['user-agent'],
+        'host': req.headers.host,
+        'origin': req.headers.origin,
+        'referer': req.headers.referer,
+      },
+    };
+    
+    console.log('[Diagnostic] Auth check:', diagnosticInfo);
+    
+    res.json({
+      success: true,
+      message: diagnosticInfo.isAuthenticated ? 'You are logged in!' : 'You are NOT logged in',
+      ...diagnosticInfo,
+    });
+  });
+
+  // DEV-ONLY BYPASS: Temporary login bypass for testing (DEVELOPMENT ONLY)
+  if (process.env.NODE_ENV !== 'production') {
+    app.get("/api/dev-login", async (req, res) => {
+      console.log('[DEV] Creating development session bypass');
+      
+      try {
+        // Create or get test user
+        const testUser = await storage.upsertUser({
+          id: "dev-test-user",
+          email: "dev@test.com",
+          firstName: "Dev",
+          lastName: "User",
+          profileImageUrl: "",
+          trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        });
+        
+        // Create fake passport user object
+        const fakeUser: any = {
+          userId: testUser.id,
+          claims: {
+            sub: testUser.id,
+            email: testUser.email,
+            first_name: testUser.firstName,
+            last_name: testUser.lastName,
+          },
+          expires_at: Math.floor(Date.now() / 1000) + 3600, // 1 hour from now
+          access_token: 'dev-access-token',
+          refresh_token: 'dev-refresh-token',
+        };
+        
+        // Log the user in using passport
+        req.logIn(fakeUser, (err) => {
+          if (err) {
+            console.error('[DEV] Login error:', err);
+            return res.status(500).json({ error: 'Failed to create dev session', details: err.message });
+          }
+          
+          // Save session explicitly
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('[DEV] Session save error:', saveErr);
+              return res.status(500).json({ error: 'Failed to save session', details: saveErr.message });
+            }
+            
+            console.log('[DEV] Session created:', {
+              sessionID: req.sessionID,
+              userId: fakeUser.userId,
+              hasPassport: !!(req.session as any)?.passport,
+            });
+            
+            res.json({
+              success: true,
+              message: 'Development session created! Redirecting to onboarding...',
+              sessionID: req.sessionID,
+              userId: testUser.id,
+              redirectTo: '/onboarding',
+            });
+          });
+        });
+      } catch (error: any) {
+        console.error('[DEV] Error creating dev user:', error);
+        res.status(500).json({ error: 'Failed to create dev user', details: error.message });
+      }
+    });
+  }
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {

@@ -1,11 +1,11 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { 
   ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight, BarChart3, Lightbulb, 
   Wallet, Brain, Zap, Clock, TrendingDown, X, User, ChevronLeft, Target, Lock,
-  CreditCard, DollarSign, Calendar, Bell, PieChart, Activity, Star
+  CreditCard, DollarSign, Calendar, Bell, PieChart, Activity, Star, Code
 } from "lucide-react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -318,6 +318,46 @@ export default function Landing() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [showLoginDialog, setShowLoginDialog] = useState(false);
+  const [, navigate] = useLocation();
+  const [devLoginLoading, setDevLoginLoading] = useState(false);
+
+  // Dev-login handler (only available in development)
+  const handleDevLogin = async () => {
+    setDevLoginLoading(true);
+    try {
+      const response = await fetch('/api/dev-login', {
+        method: 'GET',
+        credentials: 'include', // Important: include cookies
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        toast({
+          title: "Dev Session Created! 🚀",
+          description: "Redirecting to onboarding...",
+        });
+        
+        // Wait a moment for toast to show, then redirect
+        setTimeout(() => {
+          navigate('/onboarding');
+        }, 500);
+      } else {
+        throw new Error(data.message || 'Dev login failed');
+      }
+    } catch (error: any) {
+      console.error('Dev login error:', error);
+      toast({
+        title: "Dev Login Failed",
+        description: error.message || "Failed to create development session",
+        variant: "destructive",
+      });
+    } finally {
+      setDevLoginLoading(false);
+    }
+  };
+
+  const isDevelopment = import.meta.env.DEV;
 
   return (
     <div className="min-h-screen overflow-x-hidden">
@@ -970,6 +1010,26 @@ export default function Landing() {
       </section>
 
       <Footer />
+
+      {/* Dev-login floating button (development only) */}
+      {isDevelopment && !user && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="fixed bottom-6 right-6 z-50"
+        >
+          <Button
+            onClick={handleDevLogin}
+            disabled={devLoginLoading}
+            size="lg"
+            className="gap-2 shadow-2xl hover:scale-105 transition-transform"
+            data-testid="button-dev-login"
+          >
+            <Code className="w-5 h-5" />
+            {devLoginLoading ? 'Creating Session...' : 'Dev Login'}
+          </Button>
+        </motion.div>
+      )}
     </div>
   );
 }

@@ -112,7 +112,7 @@ async function awardPoints(
       message: levelInfo.leveledUp ? getLevelUpMessage(levelInfo.newLevel)?.message : undefined,
     };
   } catch (error) {
-    console.error('[Award Points Error]', error);
+    console.error(`[Award Points Error] ${error}`);
     return null;
   }
 }
@@ -169,7 +169,7 @@ async function setupBusinessOrganization(
 
     return { success: true, organization };
   } catch (error) {
-    console.error('[Setup Org Error] Operation failed, rolling back...', error);
+    console.error(`[Setup Org Error] Operation failed, rolling back... ${error}`);
     
     // Comprehensive rollback: clean up any created resources
     try {
@@ -190,7 +190,7 @@ async function setupBusinessOrganization(
       });
       console.log(`[Setup Org Rollback] Cleared user ${userId} organization association and restored original tier: ${originalTier}`);
     } catch (rollbackError) {
-      console.error('[Setup Org Rollback Error] Failed to rollback completely:', rollbackError);
+      console.error(`[Setup Org Rollback Error] Failed to rollback completely: ${rollbackError}`);
       // Continue - we'll return the original error
     }
     
@@ -236,7 +236,7 @@ async function teardownBusinessOrganization(
           console.log(`[Teardown Org] Cleared organizationId and set tier to 'free_trial' (trial ended) for member ${memberUser.id} (${memberUser.email})`);
         }
       } catch (error) {
-        console.error(`[Teardown Org] Failed to update member ${member.userId}:`, error);
+        console.error(`[Teardown Org] Failed to update member ${member.userId}: ${error}`);
         // Continue with other members even if one fails
       }
     }
@@ -247,7 +247,7 @@ async function teardownBusinessOrganization(
         await storage.removeOrganizationMember(member.id);
         console.log(`[Teardown Org] Removed member record ${member.id}`);
       } catch (error) {
-        console.error(`[Teardown Org] Failed to remove member record ${member.id}:`, error);
+        console.error(`[Teardown Org] Failed to remove member record ${member.id}: ${error}`);
       }
     }
 
@@ -257,7 +257,7 @@ async function teardownBusinessOrganization(
 
     return { success: true };
   } catch (error) {
-    console.error('[Teardown Org Error]', error);
+    console.error(`[Teardown Org Error] ${error}`);
     return { 
       success: false, 
       error: error instanceof Error ? error.message : 'Failed to teardown organization' 
@@ -370,7 +370,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         event = JSON.parse(req.body.toString('utf8')) as Stripe.Event;
       }
     } catch (err) {
-      console.error('[Stripe Webhook] Signature verification failed:', err);
+      console.error(`[Stripe Webhook] Signature verification failed: ${err}`);
       return res.status(400).json({ error: 'Webhook signature verification failed' });
     }
 
@@ -459,7 +459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   console.log(`[Stripe Webhook] Customer balance after credit: $${balanceUSD}`);
                 }
               } catch (balanceError) {
-                console.error(`[Stripe Webhook] Failed to retrieve customer balance:`, balanceError);
+                console.error(`[Stripe Webhook] Failed to retrieve customer balance: ${balanceError}`);
                 // Continue - this is just for logging
               }
             } else if (proratedAmount <= 0) {
@@ -468,7 +468,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.warn(`[Stripe Webhook] Cannot issue prorated credit - Stripe not configured`);
             }
           } catch (creditError) {
-            console.error(`[Stripe Webhook] Failed to issue prorated credit for ${tierInfo.displayName} plan, continuing with cancellation:`, creditError);
+            console.error(`[Stripe Webhook] Failed to issue prorated credit for ${tierInfo.displayName} plan, continuing with cancellation: ${creditError}`);
             // Continue with cancellation even if credit fails - don't block the cancellation
           }
 
@@ -501,7 +501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     terminationResults.push({ userId: memberUser.id, success: true });
                   }
                 } catch (error) {
-                  console.error(`[Stripe Webhook] Failed to terminate member ${member.userId}:`, error);
+                  console.error(`[Stripe Webhook] Failed to terminate member ${member.userId}: ${error}`);
                   terminationResults.push({ userId: member.userId, success: false, error });
                 }
               }
@@ -512,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   await storage.removeOrganizationMember(member.id);
                   console.log(`[Stripe Webhook] Removed organization member record ${member.id}`);
                 } catch (error) {
-                  console.error(`[Stripe Webhook] Failed to remove member record ${member.id}:`, error);
+                  console.error(`[Stripe Webhook] Failed to remove member record ${member.id}: ${error}`);
                 }
               }
 
@@ -521,7 +521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 await storage.deleteOrganization(org.id);
                 console.log(`[Stripe Webhook] Deleted organization ${org.id}`);
               } catch (error) {
-                console.error(`[Stripe Webhook] Failed to delete organization ${org.id}:`, error);
+                console.error(`[Stripe Webhook] Failed to delete organization ${org.id}: ${error}`);
               }
 
               console.log(`[Stripe Webhook] Business Plan termination complete. Results: ${JSON.stringify(terminationResults)}`);
@@ -567,7 +567,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ received: true });
     } catch (error) {
-      console.error('[Stripe Webhook] Error processing webhook:', error);
+      console.error(`[Stripe Webhook] Error processing webhook: ${error}`);
       res.status(500).json({ error: 'Webhook processing failed' });
     }
   });
@@ -582,12 +582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.userId || req.user.claims?.sub;
       
       if (!userId) {
-        console.error("[API] /api/auth/user - No userId found in session:", {
-          hasUser: !!req.user,
-          hasUserId: !!req.user?.userId,
-          hasClaims: !!req.user?.claims,
-          hasSub: !!req.user?.claims?.sub,
-        });
+        console.error(`[API] /api/auth/user - No userId found in session: hasUser=${!!req.user}, hasUserId=${!!req.user?.userId}, hasClaims=${!!req.user?.claims}, hasSub=${!!req.user?.claims?.sub}`);
         return res.status(401).json({ message: "No user ID in session" });
       }
       
@@ -601,7 +596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(user);
     } catch (error) {
-      console.error("Error fetching user:", error);
+      console.error(`Error fetching user: ${error}`);
       res.status(500).json({ message: "Failed to fetch user" });
     }
   });
@@ -655,7 +650,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Update profile error:", error);
+      console.error(`Update profile error: ${error}`);
       res.status(500).json({ error: "Failed to update profile" });
     }
   });
@@ -713,7 +708,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         preferences: weeklySummaryPrefs.weeklySummary,
       });
     } catch (error) {
-      console.error("Save weekly summary preferences error:", error);
+      console.error(`Save weekly summary preferences error: ${error}`);
       res.status(500).json({ error: "Failed to save preferences" });
     }
   });
@@ -753,7 +748,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         levelUpMessage: levelUpInfo?.message,
       });
     } catch (error) {
-      console.error("Complete onboarding error:", error);
+      console.error(`Complete onboarding error: ${error}`);
       res.status(500).json({ error: "Failed to complete onboarding" });
     }
   });
@@ -771,7 +766,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Complete tutorial error:", error);
+      console.error(`Complete tutorial error: ${error}`);
       res.status(500).json({ error: "Failed to complete tutorial" });
     }
   });
@@ -806,7 +801,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Feature discovered error:", error);
+      console.error(`Feature discovered error: ${error}`);
       res.status(500).json({ error: "Failed to update feature discovery" });
     }
   });
@@ -834,7 +829,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: result,
       });
     } catch (error) {
-      console.error("Generate sample data error:", error);
+      console.error(`Generate sample data error: ${error}`);
       res.status(500).json({ error: "Failed to generate sample data" });
     }
   });
@@ -859,7 +854,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: result,
       });
     } catch (error) {
-      console.error("Clear sample data error:", error);
+      console.error(`Clear sample data error: ${error}`);
       res.status(500).json({ error: "Failed to clear sample data" });
     }
   });
@@ -875,7 +870,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Pause subscription error:", error);
+      console.error(`Pause subscription error: ${error}`);
       res.status(500).json({ error: "Failed to pause subscription" });
     }
   });
@@ -889,7 +884,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Resume subscription error:", error);
+      console.error(`Resume subscription error: ${error}`);
       res.status(500).json({ error: "Failed to resume subscription" });
     }
   });
@@ -943,7 +938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentDate: new Date(),
       });
     } catch (error) {
-      console.error("Cancel preview error:", error);
+      console.error(`Cancel preview error: ${error}`);
       res.status(500).json({ error: "Failed to calculate cancellation preview" });
     }
   });
@@ -1006,7 +1001,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // This processes as a rebate/disbursement, not a chargeback or direct refund
           }
         } catch (stripeError) {
-          console.error("Stripe cancellation/credit error:", stripeError);
+          console.error(`Stripe cancellation/credit error: ${stripeError}`);
           // Continue with local cancellation even if Stripe fails
         }
       } else if (user.stripeSubscriptionId && stripe) {
@@ -1014,7 +1009,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           await stripe.subscriptions.cancel(user.stripeSubscriptionId);
         } catch (stripeError) {
-          console.error("Stripe cancellation error:", stripeError);
+          console.error(`Stripe cancellation error: ${stripeError}`);
         }
       } else if (user.stripeSubscriptionId && !stripe) {
         console.warn("Cannot process Stripe cancellation - Stripe not configured");
@@ -1042,7 +1037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } : null,
       });
     } catch (error) {
-      console.error("Cancel subscription error:", error);
+      console.error(`Cancel subscription error: ${error}`);
       res.status(500).json({ error: "Failed to cancel subscription" });
     }
   });
@@ -1061,7 +1056,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json({ user: updatedUser });
     } catch (error) {
-      console.error("Update payment method error:", error);
+      console.error(`Update payment method error: ${error}`);
       res.status(500).json({ error: "Failed to update payment method" });
     }
   });
@@ -1163,7 +1158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`[Subscribe] Created Stripe subscription ${stripeSubscription.id}`);
           }
         } catch (stripeError) {
-          console.error('[Subscribe] Stripe error:', stripeError);
+          console.error(`[Subscribe] Stripe error: ${stripeError}`);
           return res.status(500).json({ 
             error: 'Failed to process subscription with Stripe',
             details: stripeError instanceof Error ? stripeError.message : 'Unknown Stripe error'
@@ -1185,7 +1180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               await stripe.subscriptions.cancel(stripeSubscription.id);
               console.log(`[Subscribe] Rolled back Stripe subscription ${stripeSubscription.id}`);
             } catch (rollbackError) {
-              console.error('[Subscribe] Failed to rollback Stripe subscription:', rollbackError);
+              console.error(`[Subscribe] Failed to rollback Stripe subscription: ${rollbackError}`);
             }
           }
           
@@ -1260,7 +1255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } : undefined,
       });
     } catch (error) {
-      console.error("[Subscribe] Subscription error:", error);
+      console.error(`[Subscribe] Subscription error: ${error}`);
       res.status(500).json({ 
         error: "Failed to update subscription",
         details: error instanceof Error ? error.message : 'Unknown error'
@@ -1317,7 +1312,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Create organization error:", error);
+      console.error(`Create organization error: ${error}`);
       res.status(500).json({ error: "Failed to create organization" });
     }
   });
@@ -1343,7 +1338,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(organization);
     } catch (error) {
-      console.error("Get organization error:", error);
+      console.error(`Get organization error: ${error}`);
       res.status(500).json({ error: "Failed to fetch organization" });
     }
   });
@@ -1427,7 +1422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Invite member error:", error);
+      console.error(`Invite member error: ${error}`);
       res.status(500).json({ error: "Failed to invite team member" });
     }
   });
@@ -1491,7 +1486,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ success: true });
     } catch (error) {
-      console.error("Remove member error:", error);
+      console.error(`Remove member error: ${error}`);
       res.status(500).json({ error: "Failed to remove team member" });
     }
   });
@@ -1532,7 +1527,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedMember);
     } catch (error) {
-      console.error("Accept invitation error:", error);
+      console.error(`Accept invitation error: ${error}`);
       res.status(500).json({ error: "Failed to accept invitation" });
     }
   });
@@ -1587,7 +1582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(membersWithUserDetails);
     } catch (error) {
-      console.error("Get members error:", error);
+      console.error(`Get members error: ${error}`);
       res.status(500).json({ error: "Failed to fetch organization members" });
     }
   });
@@ -1669,7 +1664,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(analytics);
     } catch (error) {
-      console.error("Get organization analytics error:", error);
+      console.error(`Get organization analytics error: ${error}`);
       res.status(500).json({ error: "Failed to fetch organization analytics" });
     }
   });
@@ -1681,7 +1676,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const accounts = await storage.getAccountsByUserId(req.user.claims.sub);
       res.json(accounts);
     } catch (error) {
-      console.error("Get accounts error:", error);
+      console.error(`Get accounts error: ${error}`);
       res.status(500).json({ error: "Failed to fetch accounts" });
     }
   });
@@ -1716,7 +1711,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Create account error:", error);
+      console.error(`Create account error: ${error}`);
       res.status(500).json({ error: "Failed to create account" });
     }
   });
@@ -1734,7 +1729,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const disconnected = await storage.disconnectAccount(id);
       res.json(disconnected);
     } catch (error) {
-      console.error("Disconnect account error:", error);
+      console.error(`Disconnect account error: ${error}`);
       res.status(500).json({ error: "Failed to disconnect account" });
     }
   });
@@ -1763,7 +1758,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updated = await storage.updateAccount(id, updates);
       res.json(updated);
     } catch (error) {
-      console.error("Update account error:", error);
+      console.error(`Update account error: ${error}`);
       res.status(500).json({ error: "Failed to update account" });
     }
   });
@@ -1781,7 +1776,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteAccount(id);
       res.json({ success: true });
     } catch (error) {
-      console.error("Delete account error:", error);
+      console.error(`Delete account error: ${error}`);
       res.status(500).json({ error: "Failed to delete account" });
     }
   });
@@ -1822,7 +1817,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(transactions);
     } catch (error) {
-      console.error("Get transactions error:", error);
+      console.error(`Get transactions error: ${error}`);
       res.status(500).json({ error: "Failed to fetch transactions" });
     }
   });
@@ -1840,7 +1835,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Create transaction error:", error);
+      console.error(`Create transaction error: ${error}`);
       res.status(500).json({ error: "Failed to create transaction" });
     }
   });
@@ -1867,7 +1862,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updated = await storage.updateTransaction(id, updates);
       res.json(updated);
     } catch (error) {
-      console.error("Update transaction error:", error);
+      console.error(`Update transaction error: ${error}`);
       res.status(500).json({ error: "Failed to update transaction" });
     }
   });
@@ -1887,7 +1882,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteTransaction(id);
       res.json({ success: true });
     } catch (error) {
-      console.error("Delete transaction error:", error);
+      console.error(`Delete transaction error: ${error}`);
       res.status(500).json({ error: "Failed to delete transaction" });
     }
   });
@@ -1916,7 +1911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="transactions-${new Date().toISOString().split('T')[0]}.csv"`);
       res.send(csv);
     } catch (error) {
-      console.error("Export transactions error:", error);
+      console.error(`Export transactions error: ${error}`);
       res.status(500).json({ error: "Failed to export transactions" });
     }
   });
@@ -1928,7 +1923,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const goals = await storage.getGoalsByUserId(req.user.claims.sub);
       res.json(goals);
     } catch (error) {
-      console.error("Get goals error:", error);
+      console.error(`Get goals error: ${error}`);
       res.status(500).json({ error: "Failed to fetch goals" });
     }
   });
@@ -1950,7 +1945,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Create goal error:", error);
+      console.error(`Create goal error: ${error}`);
       res.status(500).json({ error: "Failed to create goal" });
     }
   });
@@ -1976,7 +1971,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updated = await storage.updateGoalDetails(id, updates);
       res.json(updated);
     } catch (error) {
-      console.error("Update goal error:", error);
+      console.error(`Update goal error: ${error}`);
       res.status(500).json({ error: "Failed to update goal" });
     }
   });
@@ -2003,7 +1998,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updated);
     } catch (error) {
-      console.error("Contribute to goal error:", error);
+      console.error(`Contribute to goal error: ${error}`);
       res.status(500).json({ error: "Failed to contribute to goal" });
     }
   });
@@ -2022,7 +2017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteGoal(id);
       res.json({ success: true });
     } catch (error) {
-      console.error("Delete goal error:", error);
+      console.error(`Delete goal error: ${error}`);
       res.status(500).json({ error: "Failed to delete goal" });
     }
   });
@@ -2034,7 +2029,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const suggestions = await storage.getSuggestionsByUserId(req.user.claims.sub);
       res.json(suggestions);
     } catch (error) {
-      console.error("Get suggestions error:", error);
+      console.error(`Get suggestions error: ${error}`);
       res.status(500).json({ error: "Failed to fetch suggestions" });
     }
   });
@@ -2119,7 +2114,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
       res.json(savedSuggestions);
     } catch (error) {
-      console.error("Generate suggestions error:", error);
+      console.error(`Generate suggestions error: ${error}`);
       res.status(500).json({ error: "Failed to generate suggestions" });
     }
   });
@@ -2205,7 +2200,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }
-      console.error("Update suggestion error:", error);
+      console.error(`Update suggestion error: ${error}`);
       res.status(500).json({ error: "Failed to update suggestion" });
     }
   });
@@ -2311,7 +2306,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         forecastPoints,
       });
     } catch (error) {
-      console.error("Forecast error:", error);
+      console.error(`Forecast error: ${error}`);
       res.status(500).json({ error: "Failed to generate forecast" });
     }
   });
@@ -2354,7 +2349,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
       res.json(flowScoreResult);
     } catch (error) {
-      console.error("FlowScore error:", error);
+      console.error(`FlowScore error: ${error}`);
       res.status(500).json({ error: "Failed to calculate FlowScore" });
     }
   });
@@ -2383,7 +2378,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
       res.json(stats);
     } catch (error) {
-      console.error("Get stats error:", error);
+      console.error(`Get stats error: ${error}`);
       res.status(500).json({ error: "Failed to get stats" });
     }
   });
@@ -2477,7 +2472,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         res.json({ stats, pointsEarned: 0, isNewDay: false });
       }
     } catch (error) {
-      console.error("Check-in error:", error);
+      console.error(`Check-in error: ${error}`);
       res.status(500).json({ error: "Failed to check in" });
     }
   });
@@ -2489,7 +2484,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const achievements = await storage.getAchievementsByUserId(userId);
       res.json(achievements);
     } catch (error) {
-      console.error("Get achievements error:", error);
+      console.error(`Get achievements error: ${error}`);
       res.status(500).json({ error: "Failed to get achievements" });
     }
   });
@@ -2504,7 +2499,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       // For now, we'll just return success
       res.json({ success: true, optedIn });
     } catch (error) {
-      console.error("Leaderboard opt-in error:", error);
+      console.error(`Leaderboard opt-in error: ${error}`);
       res.status(500).json({ error: "Failed to update leaderboard preference" });
     }
   });
@@ -2518,7 +2513,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const transactions = await storage.getUncategorizedTransactions(userId);
       res.json(transactions);
     } catch (error) {
-      console.error("Get uncategorized transactions error:", error);
+      console.error(`Get uncategorized transactions error: ${error}`);
       res.status(500).json({ error: "Failed to fetch uncategorized transactions" });
     }
   });
@@ -2546,7 +2541,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       res.json(updated);
     } catch (error) {
-      console.error("Categorize transaction error:", error);
+      console.error(`Categorize transaction error: ${error}`);
       res.status(500).json({ error: "Failed to categorize transaction" });
     }
   });
@@ -2568,7 +2563,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const updated = await storage.updateTransactionReviewStatus(id, reviewStatus);
       res.json(updated);
     } catch (error) {
-      console.error("Update review status error:", error);
+      console.error(`Update review status error: ${error}`);
       res.status(500).json({ error: "Failed to update review status" });
     }
   });
@@ -2582,7 +2577,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const scenarios = await storage.getScenariosByUserId(userId);
       res.json(scenarios);
     } catch (error) {
-      console.error("Get scenarios error:", error);
+      console.error(`Get scenarios error: ${error}`);
       res.status(500).json({ error: "Failed to fetch scenarios" });
     }
   });
@@ -2661,7 +2656,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       res.json(scenario);
     } catch (error) {
-      console.error("Create scenario error:", error);
+      console.error(`Create scenario error: ${error}`);
       res.status(500).json({ error: "Failed to create scenario" });
     }
   });
@@ -2680,7 +2675,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       await storage.deleteScenario(id);
       res.json({ success: true });
     } catch (error) {
-      console.error("Delete scenario error:", error);
+      console.error(`Delete scenario error: ${error}`);
       res.status(500).json({ error: "Failed to delete scenario" });
     }
   });
@@ -2721,7 +2716,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         res.json({ success: false, account: updated, error: syncResult.errorReason });
       }
     } catch (error) {
-      console.error("Sync account error:", error);
+      console.error(`Sync account error: ${error}`);
       res.status(500).json({ error: "Failed to sync account" });
     }
   });
@@ -2740,7 +2735,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const health = getSyncHealthStatus(account);
       res.json(health);
     } catch (error) {
-      console.error("Get sync health error:", error);
+      console.error(`Get sync health error: ${error}`);
       res.status(500).json({ error: "Failed to get sync health" });
     }
   });
@@ -2754,7 +2749,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const microGoals = await storage.getMicroGoalsByUserId(userId);
       res.json(microGoals);
     } catch (error) {
-      console.error("Get micro goals error:", error);
+      console.error(`Get micro goals error: ${error}`);
       res.status(500).json({ error: "Failed to fetch micro goals" });
     }
   });
@@ -2767,7 +2762,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const recommendations = analyzeSavingsOpportunities(transactions);
       res.json(recommendations);
     } catch (error) {
-      console.error("Get recommendations error:", error);
+      console.error(`Get recommendations error: ${error}`);
       res.status(500).json({ error: "Failed to generate recommendations" });
     }
   });
@@ -2789,7 +2784,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       res.json(microGoal);
     } catch (error) {
-      console.error("Create micro goal error:", error);
+      console.error(`Create micro goal error: ${error}`);
       res.status(500).json({ error: "Failed to create micro goal" });
     }
   });
@@ -2811,7 +2806,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       res.json(updated);
     } catch (error) {
-      console.error("Toggle micro goal error:", error);
+      console.error(`Toggle micro goal error: ${error}`);
       res.status(500).json({ error: "Failed to toggle micro goal" });
     }
   });
@@ -2830,7 +2825,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       await storage.deleteMicroGoal(id);
       res.json({ success: true });
     } catch (error) {
-      console.error("Delete micro goal error:", error);
+      console.error(`Delete micro goal error: ${error}`);
       res.status(500).json({ error: "Failed to delete micro goal" });
     }
   });
@@ -2844,7 +2839,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const nudges = await storage.getNudgesByUserId(userId);
       res.json(nudges);
     } catch (error) {
-      console.error("Get nudges error:", error);
+      console.error(`Get nudges error: ${error}`);
       res.status(500).json({ error: "Failed to fetch nudges" });
     }
   });
@@ -2856,7 +2851,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const pendingNudges = await storage.getPendingNudges(userId);
       res.json(pendingNudges);
     } catch (error) {
-      console.error("Get pending nudges error:", error);
+      console.error(`Get pending nudges error: ${error}`);
       res.status(500).json({ error: "Failed to fetch pending nudges" });
     }
   });
@@ -2903,7 +2898,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       
       res.json({ generated: createdNudges.length, nudges: createdNudges });
     } catch (error) {
-      console.error("Generate nudges error:", error);
+      console.error(`Generate nudges error: ${error}`);
       res.status(500).json({ error: "Failed to generate nudges" });
     }
   });
@@ -2924,7 +2919,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const updated = await storage.markNudgeActed(id);
       res.json(updated);
     } catch (error) {
-      console.error("Mark nudge acted error:", error);
+      console.error(`Mark nudge acted error: ${error}`);
       res.status(500).json({ error: "Failed to mark nudge as acted" });
     }
   });
@@ -3196,7 +3191,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const challenges = await storage.getSpendingHabitChallenges(userId);
       res.json(challenges);
     } catch (error) {
-      console.error("Get challenges error:", error);
+      console.error(`Get challenges error: ${error}`);
       res.status(500).json({ error: "Failed to get challenges" });
     }
   });
@@ -3363,7 +3358,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const challenges = await storage.getActiveSavingsChallenges();
       res.json(challenges);
     } catch (error) {
-      console.error("Get challenges error:", error);
+      console.error(`Get challenges error: ${error}`);
       res.status(500).json({ error: "Failed to get challenges" });
     }
   });
@@ -3420,7 +3415,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
 
       res.json(userChallenge);
     } catch (error) {
-      console.error("Enroll challenge error:", error);
+      console.error(`Enroll challenge error: ${error}`);
       res.status(500).json({ error: "Failed to enroll in challenge" });
     }
   });
@@ -3905,7 +3900,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
         message: `Successfully linked ${accounts.length} accounts`,
       });
     } catch (error) {
-      console.error("Link account error:", error);
+      console.error(`Link account error: ${error}`);
       res.status(500).json({ error: "Failed to link bank account" });
     }
   });
@@ -4033,11 +4028,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       res.json({ linkToken });
     } catch (error) {
       console.error("[Plaid] Create link token error:", error);
-      console.error("[Plaid] Error details:", {
-        message: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        name: error instanceof Error ? error.name : undefined,
-      });
+      console.error(`[Plaid] Error details: message=${error instanceof Error ? error.message : String(error)}, name=${error instanceof Error ? error.name : 'unknown'}`);
       res.status(500).json({ 
         error: "Failed to create link token",
         details: error instanceof Error ? error.message : String(error)
@@ -4309,7 +4300,7 @@ Format: Return JSON array with objects containing "suggestion" (string) and "amo
       const messages = await storage.getConversationMessages(userId);
       res.json(messages);
     } catch (error) {
-      console.error("Get conversation error:", error);
+      console.error(`Get conversation error: ${error}`);
       res.status(500).json({ error: "Failed to get conversation" });
     }
   });
@@ -4400,7 +4391,7 @@ User question: ${message}`;
 
       res.json({ success: true });
     } catch (error) {
-      console.error("Send message error:", error);
+      console.error(`Send message error: ${error}`);
       res.status(500).json({ error: "Failed to send message" });
     }
   });
@@ -4412,7 +4403,7 @@ User question: ${message}`;
       const alerts = await storage.getPredictiveAlerts(userId);
       res.json(alerts);
     } catch (error) {
-      console.error("Get alerts error:", error);
+      console.error(`Get alerts error: ${error}`);
       res.status(500).json({ error: "Failed to get alerts" });
     }
   });
@@ -4441,7 +4432,7 @@ User question: ${message}`;
 
       res.json(alert);
     } catch (error) {
-      console.error("Create alert error:", error);
+      console.error(`Create alert error: ${error}`);
       res.status(500).json({ error: "Failed to create alert" });
     }
   });
@@ -4459,7 +4450,7 @@ User question: ${message}`;
 
       res.json(alert);
     } catch (error) {
-      console.error("Update alert error:", error);
+      console.error(`Update alert error: ${error}`);
       res.status(500).json({ error: "Failed to update alert" });
     }
   });
@@ -4518,7 +4509,7 @@ User question: ${message}`;
 
       res.json(suggestion);
     } catch (error) {
-      console.error("Update suggestion error:", error);
+      console.error(`Update suggestion error: ${error}`);
       res.status(500).json({ error: "Failed to update suggestion" });
     }
   });
