@@ -7,11 +7,10 @@ export function useAuth() {
   const renderCount = useRef(0);
   renderCount.current++;
   
-  // Use dev auth endpoint in development, regular auth in production
-  const authEndpoint = import.meta.env.DEV ? "/api/dev/auth" : "/api/auth/user";
-  
+  // FIXED: Always use /api/auth/user for consistent cache keys across dev/prod
+  // Backend handles dev mode bypass via x-dev-mode header automatically
   const { data: user, isLoading, error } = useQuery({
-    queryKey: [authEndpoint],
+    queryKey: ["/api/auth/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
     staleTime: 5 * 60 * 1000,

@@ -16,7 +16,8 @@ export default function Onboarding() {
     retry: false,
   });
 
-  // Consolidated auth and onboarding check - only redirect once
+  // FIXED: Guard handles deep-links, but now uses unified cache key to prevent ping-pong
+  // Both Home and Onboarding now share ['/api/auth/user'] cache, eliminating race conditions
   useEffect(() => {
     console.log(`[Onboarding EFFECT] userLoading=${userLoading}, hasUser=${!!user}, onboardingCompleted=${(user as any)?.onboardingCompleted}, redirected=${redirectedRef.current}`);
     
