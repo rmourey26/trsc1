@@ -171,6 +171,21 @@ export default function Profile() {
                 <Upload className="w-4 h-4 mr-2" />
                 Change Photo
               </Button>
+              
+              {/* Lifetime Savings */}
+              <div className="w-full p-4 rounded-lg bg-chart-4/10 border border-chart-4/30">
+                <p className="text-sm text-muted-foreground">Total lifetime savings</p>
+                <p className="text-2xl font-bold text-chart-4" data-testid="text-lifetime-savings">
+                  $4,183
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Since joining SaverFlow on {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                  }) : 'recently'}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>

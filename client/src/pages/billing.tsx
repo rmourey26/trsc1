@@ -236,9 +236,24 @@ export default function Billing() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-bold" data-testid="text-plan-price">{tierDetails.price}</span>
-              {user?.billingCycle && <span className="text-muted-foreground">/ {user.billingCycle === "monthly" ? "month" : "year"}</span>}
+            <div className="space-y-3">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-bold" data-testid="text-plan-price">{tierDetails.price}</span>
+                {user?.billingCycle && <span className="text-muted-foreground">/ {user.billingCycle === "monthly" ? "month" : "year"}</span>}
+              </div>
+              
+              {user?.subscriptionTier !== "free_trial" && (
+                <div className="p-3 rounded-lg bg-chart-4/10 border border-chart-4/30">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-chart-4">
+                      💰 Average ROI: 70x your subscription cost
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Users save $347/month on average - pays for itself in &lt;1 day
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-3">

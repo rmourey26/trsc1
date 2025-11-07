@@ -11,7 +11,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame, Users, Share2, Accessibility } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Wallet, Target, Sparkles, Settings, LogOut, Link as LinkIcon, Calculator, User, CreditCard, Brain, Trophy, Flame, Users, Share2, Accessibility, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -197,7 +197,11 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 space-y-3">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground px-3 py-2">
+          <Shield className="h-3 w-3 text-chart-4" aria-hidden="true" />
+          <span>Secure • Read-only</span>
+        </div>
         <Button
           variant="ghost"
           className="w-full justify-start"

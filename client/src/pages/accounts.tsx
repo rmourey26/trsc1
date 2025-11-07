@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw, Building, PenLine, Loader2 } from "lucide-react";
+import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, RefreshCw, Building, PenLine, Loader2, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -611,6 +611,10 @@ export default function Accounts() {
                         <CardDescription data-testid={`text-account-details-${index}`}>
                           {account.institution} •••• {account.lastFour}
                         </CardDescription>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                          <Shield className="h-3 w-3 text-chart-4" aria-hidden="true" />
+                          <span>Read-only • Recently synced</span>
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">

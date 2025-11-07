@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Shield, Zap, Check, Loader2, Database, ChevronRight } from "lucide-react";
+import { Building2, Shield, Zap, Check, Loader2, Database, ChevronRight, Lock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { usePlaidLink, PlaidLinkOnSuccess, PlaidLinkOnExit } from "react-plaid-link";
@@ -137,6 +137,29 @@ export function BankConnectionStep({ onConnected, onSkip, onUseSampleData }: Ban
 
   return (
     <div className="space-y-6">
+      {/* Trust Messaging - Prominent */}
+      <Card className="bg-muted/30 border-chart-4/30">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <Lock className="h-5 w-5 text-chart-4 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Your security, guaranteed</p>
+              <ul className="text-xs text-muted-foreground space-y-1">
+                <li className="flex items-center gap-1.5">
+                  <Check className="h-3 w-3 text-chart-4" aria-hidden="true" /> Read-only access—we can't move money
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Check className="h-3 w-3 text-chart-4" aria-hidden="true" /> Bank-level 256-bit encryption
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Check className="h-3 w-3 text-chart-4" aria-hidden="true" /> You control everything—we just predict
+                </li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Main options */}
       <div className="space-y-4">
         {/* Connect Bank Option */}

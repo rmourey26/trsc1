@@ -179,23 +179,44 @@ export function SmartSuggestions() {
               </div>
               <div className="flex-1 space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-lg" data-testid="text-suggestion-title">
-                    {currentSuggestion.title}
-                  </h3>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => handleDismiss(currentSuggestion, false)}
-                    disabled={dismissSuggestionMutation.isPending}
-                    data-testid="button-close-suggestion"
-                  >
-                    <X className="w-3 h-3" />
-                  </Button>
+                  <div className="flex-1">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Based on YOUR spending patterns
+                    </p>
+                    <h3 className="font-semibold text-lg" data-testid="text-suggestion-title">
+                      {currentSuggestion.title}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {currentSuggestion.potentialSavings && parseFloat(currentSuggestion.potentialSavings) > 0 && (
+                      <div className="text-right">
+                        <p className="text-lg font-bold text-chart-4" data-testid="text-potential-savings">
+                          +${parseFloat(currentSuggestion.potentialSavings).toFixed(0)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">/month</p>
+                      </div>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => handleDismiss(currentSuggestion, false)}
+                      disabled={dismissSuggestionMutation.isPending}
+                      data-testid="button-close-suggestion"
+                    >
+                      <X className="w-3 h-3" />
+                    </Button>
+                  </div>
                 </div>
                 <p className="text-muted-foreground leading-relaxed" data-testid="text-suggestion-description">
                   {currentSuggestion.description}
                 </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <Badge variant="outline" className="text-xs">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Personalized for you
+                  </Badge>
+                </div>
               </div>
             </div>
 
@@ -214,9 +235,10 @@ export function SmartSuggestions() {
                 onClick={() => handleAccept(currentSuggestion)}
                 disabled={acceptSuggestionMutation.isPending}
                 className="w-full"
+                size="lg"
                 data-testid="button-accept-suggestion"
               >
-                {currentSuggestion.actionLabel}
+                Automate this →
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             )}
@@ -245,6 +267,10 @@ export function SmartSuggestions() {
                 Not for me
               </Button>
             </div>
+            
+            <p className="text-xs text-center text-muted-foreground">
+              💡 This works for people with similar spending patterns
+            </p>
           </div>
 
           {/* Navigation */}

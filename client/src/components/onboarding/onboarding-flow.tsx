@@ -29,6 +29,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { BankConnectionStep } from "./bank-connection-step";
 import { CompletionCelebration } from "./completion-celebration";
+import { ForecastRevealStep } from "./forecast-reveal-step";
 
 interface OnboardingFlowProps {
   onComplete: () => void;
@@ -49,26 +50,28 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
   const [showCelebration, setShowCelebration] = useState(false);
   const [completionData, setCompletionData] = useState<any>(null);
   
-  // Step 2: Goals Setup
+  // Step 2: Bank Connection (handled by BankConnectionStep)
+  const [bankConnected, setBankConnected] = useState(false);
+  const [accountsConnected, setAccountsConnected] = useState(0);
+  
+  // Step 3: Forecast Reveal (no state needed - fetched by component)
+  
+  // Step 4: Goals Setup
   const [goals, setGoals] = useState<Goal[]>([
     { name: "", targetAmount: "", deadline: "" }
   ]);
   
-  // Step 3: Bank Connection (handled by BankConnectionStep)
-  const [bankConnected, setBankConnected] = useState(false);
-  const [accountsConnected, setAccountsConnected] = useState(0);
-  
-  // Step 4: Notifications
+  // Step 5: Notifications
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [pushNotifications, setPushNotifications] = useState(true);
   const [smsNotifications, setSmsNotifications] = useState(false);
   const [weeklyDigest, setWeeklyDigest] = useState(true);
   
-  // Step 5: Privacy Preferences
+  // Step 6: Privacy Preferences
   const [analyticsTracking, setAnalyticsTracking] = useState(true);
   const [nudgesEnabled, setNudgesEnabled] = useState(true);
   
-  const totalSteps = 5;
+  const totalSteps = 6;
   const progress = (currentStep / totalSteps) * 100;
 
   // Ref for auto-advance timeouts (to clean them up on unmount)
@@ -204,8 +207,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
 
   const handleNext = async () => {
     try {
-      // Step 2: Save goals
-      if (currentStep === 2) {
+      // Step 4: Save goals (moved from step 2)
+      if (currentStep === 4) {
         const validGoals = goals.filter(g => g.name && g.targetAmount);
         if (validGoals.length > 0) {
           await createGoalsMutation.mutateAsync(validGoals);
@@ -215,8 +218,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
         return;
       }
 
-      // Step 4: Save notification preferences
-      if (currentStep === 4) {
+      // Step 5: Save notification preferences
+      if (currentStep === 5) {
         await updatePreferencesMutation.mutateAsync({
           notificationPreferences: {
             email: emailNotifications,
@@ -230,8 +233,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
         return;
       }
 
-      // Step 5: Save privacy preferences and complete
-      if (currentStep === 5) {
+      // Step 6: Save privacy preferences and complete
+      if (currentStep === 6) {
         await updatePreferencesMutation.mutateAsync({
           nudgePreferences: {
             enabled: nudgesEnabled,
@@ -296,14 +299,14 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
     setAccountsConnected(count);
     toast({
       title: "Bank Connected!",
-      description: `${count} account${count > 1 ? 's' : ''} connected successfully`,
+      description: `${count} account${count > 1 ? 's' : ''} connected successfully. Generating your forecast...`,
     });
-    // Auto-advance to next step with cleanup
+    // Auto-advance to forecast reveal step (step 3)
     if (autoAdvanceTimeoutRef.current) {
       clearTimeout(autoAdvanceTimeoutRef.current);
     }
     autoAdvanceTimeoutRef.current = setTimeout(() => {
-      setCurrentStep(4);
+      setCurrentStep(3);
       autoAdvanceTimeoutRef.current = null;
     }, 1000);
   };
@@ -313,14 +316,14 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       await generateSampleDataMutation.mutateAsync();
       toast({
         title: "Sample Data Loaded",
-        description: "3 months of realistic transactions have been added",
+        description: "Generating your 90-day forecast...",
       });
-      // Auto-advance to next step with cleanup
+      // Auto-advance to forecast reveal step (step 3)
       if (autoAdvanceTimeoutRef.current) {
         clearTimeout(autoAdvanceTimeoutRef.current);
       }
       autoAdvanceTimeoutRef.current = setTimeout(() => {
-        setCurrentStep(4);
+        setCurrentStep(3);
         autoAdvanceTimeoutRef.current = null;
       }, 1000);
     } catch (error) {
@@ -342,7 +345,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                     completeOnboardingMutation.isPending;
 
   const canProceed = () => {
-    if (currentStep === 2) {
+    // Goals step is now step 4
+    if (currentStep === 4) {
       return goals.some(g => g.name && g.targetAmount);
     }
     return true;
@@ -379,31 +383,16 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                         <Sparkles className="w-8 h-8 text-white" />
                       </div>
                       <CardTitle className="text-center text-3xl">
-                        Welcome to SaverFlow{userName ? `, ${userName}` : ""}
+                        Let's see where your money is headed
                       </CardTitle>
                       <CardDescription className="text-center text-lg">
-                        Let's get you set up in just a few quick steps. This will only take 2 minutes.
+                        Connect your bank (read-only) or use sample data. Either way, you'll see your 90-day forecast in under 60 seconds.
                       </CardDescription>
                     </>
                   )}
 
-                  {/* Step 2: Goals Setup */}
+                  {/* Step 2: Bank Connection */}
                   {currentStep === 2 && (
-                    <>
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-chart-3 to-chart-4 flex items-center justify-center mx-auto mb-4">
-                        <Target className="w-8 h-8 text-white" />
-                      </div>
-                      <CardTitle className="text-center text-2xl">
-                        Set Your Financial Goals
-                      </CardTitle>
-                      <CardDescription className="text-center">
-                        Add 1-3 savings goals to get started. You can always add more later.
-                      </CardDescription>
-                    </>
-                  )}
-
-                  {/* Step 3: Bank Connection */}
-                  {currentStep === 3 && (
                     <>
                       <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center mx-auto mb-4">
                         <Building2 className="w-8 h-8 text-white" />
@@ -412,19 +401,49 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                         Connect Your Bank
                       </CardTitle>
                       <CardDescription className="text-center">
-                        Link your bank account for automatic transaction tracking and AI insights
+                        Almost there... your forecast is generating
                       </CardDescription>
                     </>
                   )}
 
-                  {/* Step 4: Notifications */}
+                  {/* Step 3: Forecast Reveal (NEW) */}
+                  {currentStep === 3 && (
+                    <>
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-chart-3 to-chart-4 flex items-center justify-center mx-auto mb-4">
+                        <TrendingUp className="w-8 h-8 text-white" />
+                      </div>
+                      <CardTitle className="text-center text-2xl">
+                        Your 90-Day Money Forecast
+                      </CardTitle>
+                      <CardDescription className="text-center">
+                        Here's what the next 90 days look like
+                      </CardDescription>
+                    </>
+                  )}
+
+                  {/* Step 4: Goals Setup */}
                   {currentStep === 4 && (
+                    <>
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center mx-auto mb-4">
+                        <Target className="w-8 h-8 text-white" />
+                      </div>
+                      <CardTitle className="text-center text-2xl">
+                        Want to improve this forecast? Set your first goal
+                      </CardTitle>
+                      <CardDescription className="text-center">
+                        Small goals = big impact over 90 days. Add 1-3 to get started.
+                      </CardDescription>
+                    </>
+                  )}
+
+                  {/* Step 5: Notifications */}
+                  {currentStep === 5 && (
                     <>
                       <div className="w-16 h-16 rounded-full bg-gradient-to-br from-chart-5 to-primary flex items-center justify-center mx-auto mb-4">
                         <Bell className="w-8 h-8 text-white" />
                       </div>
                       <CardTitle className="text-center text-2xl">
-                        Stay Updated
+                        Stay Updated (Optional)
                       </CardTitle>
                       <CardDescription className="text-center">
                         Choose how you'd like to receive savings tips and financial insights
@@ -432,14 +451,14 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                     </>
                   )}
 
-                  {/* Step 5: Privacy */}
-                  {currentStep === 5 && (
+                  {/* Step 6: Privacy */}
+                  {currentStep === 6 && (
                     <>
                       <div className="w-16 h-16 rounded-full bg-gradient-to-br from-chart-2 to-chart-3 flex items-center justify-center mx-auto mb-4">
                         <Shield className="w-8 h-8 text-white" />
                       </div>
                       <CardTitle className="text-center text-2xl">
-                        Privacy & Preferences
+                        Privacy & Preferences (Optional)
                       </CardTitle>
                       <CardDescription className="text-center">
                         Control how SaverFlow works for you
@@ -449,37 +468,37 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                 </CardHeader>
 
                 <CardContent className="space-y-6">
-                  {/* Step 1 Content */}
+                  {/* Step 1 Content - Simplified Welcome */}
                   {currentStep === 1 && (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="text-center p-4 rounded-lg bg-muted/50">
-                          <Target className="w-8 h-8 text-primary mx-auto mb-2" />
-                          <h3 className="font-semibold mb-1">Smart Goals</h3>
-                          <p className="text-sm text-muted-foreground">
-                            AI-powered savings suggestions
-                          </p>
-                        </div>
-                        <div className="text-center p-4 rounded-lg bg-muted/50">
-                          <Sparkles className="w-8 h-8 text-chart-3 mx-auto mb-2" />
-                          <h3 className="font-semibold mb-1">AI Insights</h3>
-                          <p className="text-sm text-muted-foreground">
-                            Personalized financial guidance
-                          </p>
-                        </div>
-                        <div className="text-center p-4 rounded-lg bg-muted/50">
-                          <Shield className="w-8 h-8 text-chart-4 mx-auto mb-2" />
-                          <h3 className="font-semibold mb-1">Bank-Level Security</h3>
-                          <p className="text-sm text-muted-foreground">
-                            Your data is always protected
-                          </p>
-                        </div>
+                      <div className="p-6 rounded-lg bg-gradient-to-r from-primary/10 to-chart-2/10 border border-primary/20 text-center">
+                        <Sparkles className="w-12 h-12 text-primary mx-auto mb-3" />
+                        <h3 className="font-bold text-lg mb-2">Ready to see your financial future?</h3>
+                        <p className="text-sm text-muted-foreground">
+                          In just two clicks, you'll see exactly where your money will be 30, 60, and 90 days from now.
+                        </p>
                       </div>
                     </div>
                   )}
 
-                  {/* Step 2 Content */}
+                  {/* Step 2 Content - Bank Connection */}
                   {currentStep === 2 && (
+                    <BankConnectionStep
+                      onConnected={handleBankConnected}
+                      onSkip={handleSkipBankConnection}
+                      onUseSampleData={handleUseSampleData}
+                    />
+                  )}
+
+                  {/* Step 3 Content - Forecast Reveal (NEW) */}
+                  {currentStep === 3 && (
+                    <ForecastRevealStep 
+                      onContinue={handleNext}
+                    />
+                  )}
+
+                  {/* Step 4 Content - Goals Setup */}
+                  {currentStep === 4 && (
                     <div className="space-y-4">
                       {goals.map((goal, index) => (
                         <Card key={index} className="p-4">
@@ -558,17 +577,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                     </div>
                   )}
 
-                  {/* Step 3 Content - Bank Connection */}
-                  {currentStep === 3 && (
-                    <BankConnectionStep
-                      onConnected={handleBankConnected}
-                      onSkip={handleSkipBankConnection}
-                      onUseSampleData={handleUseSampleData}
-                    />
-                  )}
-
-                  {/* Step 4 Content - Notifications */}
-                  {currentStep === 4 && (
+                  {/* Step 5 Content - Notifications */}
+                  {currentStep === 5 && (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
                         <div className="flex items-center gap-3">
@@ -656,8 +666,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                     </div>
                   )}
 
-                  {/* Step 5 Content - Privacy */}
-                  {currentStep === 5 && (
+                  {/* Step 6 Content - Privacy */}
+                  {currentStep === 6 && (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
                         <div className="space-y-0.5">
@@ -706,8 +716,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
 
                   <Separator />
 
-                  {/* Navigation - only show if not on bank connection step */}
-                  {currentStep !== 3 && (
+                  {/* Navigation - only show if not on bank connection step (step 2) */}
+                  {currentStep !== 2 && (
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-2">
                         {currentStep > 1 && (
@@ -721,7 +731,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                             Back
                           </Button>
                         )}
-                        {currentStep < totalSteps && currentStep !== 3 && (
+                        {/* Show skip button prominently for steps 5 and 6 */}
+                        {(currentStep === 5 || currentStep === 6) && (
                           <Button
                             variant="ghost"
                             onClick={handleSkipAll}
@@ -748,9 +759,14 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                             Complete Setup
                             <Check className="w-4 h-4 ml-2" />
                           </>
+                        ) : currentStep === 3 ? (
+                          <>
+                            See how to improve this →
+                            <ChevronRight className="w-4 h-4 ml-2" />
+                          </>
                         ) : (
                           <>
-                            Next
+                            Continue
                             <ChevronRight className="w-4 h-4 ml-2" />
                           </>
                         )}

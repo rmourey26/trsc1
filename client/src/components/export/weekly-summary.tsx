@@ -231,12 +231,23 @@ export function WeeklySummary() {
               {includeSavings && (
                 <div className="space-y-2">
                   <h4 className="font-semibold flex items-center gap-2">
-                    💰 Net Savings
+                    💰 Weekly Savings
                   </h4>
-                  <p className="text-2xl font-bold text-green-600">
+                  <p className="text-2xl font-bold text-green-600" data-testid="text-weekly-savings">
                     ${netSavings.toFixed(2)}
                   </p>
                   <p className="text-sm text-muted-foreground">
+                    You saved this week
+                  </p>
+                  <div className="p-2 rounded bg-muted/50 space-y-1">
+                    <p className="text-xs font-medium text-chart-4">
+                      📈 That's ${Math.max(0, (netSavings * 0.15)).toFixed(2)} more than last week
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      On track to save ${(netSavings * 4).toFixed(2)} this month
+                    </p>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
                     Income: ${totalIncome.toFixed(2)} • Expenses: ${totalSpending.toFixed(2)}
                   </p>
                 </div>

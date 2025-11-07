@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { TrendingUp, Plus, Lightbulb, Check } from "lucide-react";
+import { TrendingUp, Plus, Lightbulb, Check, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 
@@ -74,30 +74,33 @@ export default function MicroGoalsWidget() {
   const topRecommendation = recommendations[0];
 
   return (
-    <Card className="border-chart-4/20">
+    <Card className="border-chart-4/20 bg-gradient-to-br from-chart-4/5 to-transparent">
       <CardHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-chart-4" />
-              <CardTitle>MicroGoal™ Automation</CardTitle>
+              <Zap className="w-5 h-5 text-chart-4" />
+              <CardTitle>Smart Savings Automation</CardTitle>
             </div>
-            <CardDescription>AI-discovered savings opportunity</CardDescription>
+            <CardDescription>Set it and forget it—we save based on YOUR patterns</CardDescription>
           </div>
           <Badge variant="outline" className="bg-chart-4/10 border-chart-4/20 text-chart-4">
             <Lightbulb className="w-3 h-3 mr-1" />
-            Smart Tip
+            Auto-Pilot
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="p-4 rounded-lg bg-muted/30">
+        <div className="p-4 rounded-lg bg-muted/30 border border-chart-4/20">
+          <div className="flex items-start gap-2 mb-2">
+            <Badge variant="secondary" className="text-xs">Permission-based</Badge>
+          </div>
           <h4 className="font-semibold mb-2">{topRecommendation.name}</h4>
           <p className="text-sm text-muted-foreground mb-3">{topRecommendation.description}</p>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-sm">
-              <span className="text-muted-foreground">Potential savings:</span>
-              <span className="font-semibold ml-2 text-chart-4">
+              <p className="text-xs text-muted-foreground mb-1">Saves you automatically:</p>
+              <span className="font-bold text-lg text-chart-4">
                 ${topRecommendation.potentialSavings.toFixed(2)}/mo
               </span>
             </div>
@@ -105,17 +108,21 @@ export default function MicroGoalsWidget() {
               size="sm"
               onClick={() => createMutation.mutate(topRecommendation)}
               disabled={createMutation.isPending}
+              className="bg-chart-4 hover:bg-chart-4/90"
               data-testid="button-activate-microgoal"
             >
-              <Plus className="w-3 h-3 mr-1" />
-              Activate
+              <Zap className="w-3 h-3 mr-1" />
+              Automate This →
             </Button>
           </div>
+        </div>
+        <div className="text-xs text-center text-muted-foreground px-2">
+          ✨ Once activated, this runs automatically. No daily decisions needed.
         </div>
         {recommendations.length > 1 && (
           <Link href="/dashboard/goals">
             <Button variant="outline" size="sm" className="w-full" data-testid="button-view-all-recommendations">
-              View {recommendations.length - 1} more recommendations
+              View {recommendations.length - 1} more automation opportunities
             </Button>
           </Link>
         )}

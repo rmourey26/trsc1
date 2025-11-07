@@ -520,8 +520,8 @@ export default function Landing() {
                 transition={{ duration: 0.8, delay: 0.3 }}
                 className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-tight"
               >
-                Know exactly where your{" "}
-                <span className="gradient-text">money</span> will be in 90 days.
+                Predict your next 90 days of{" "}
+                <span className="gradient-text">money</span>—so you stay ahead.
               </motion.h1>
 
               <motion.p
@@ -530,7 +530,7 @@ export default function Landing() {
                 transition={{ duration: 0.8, delay: 0.4 }}
                 className="text-xl text-muted-foreground leading-relaxed"
               >
-                Built for urban professionals and freelancers who make good money but still feel behind. Get AI-powered forecasts that show you what is coming so you can finally relax.
+                We forecast your finances and give you moves to make today. Feel confident, not confused. Financial calm for people who refuse to stress about money.
               </motion.p>
 
               <motion.div
@@ -615,6 +615,16 @@ export default function Landing() {
                     </a>
                   </div>
                 </div>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.8 }}
+                  className="flex items-center gap-2 text-sm text-muted-foreground justify-center mt-4"
+                >
+                  <Shield className="h-4 w-4 text-chart-4" />
+                  <span>Read-only bank connection • No moves without you • Bank-level encryption</span>
+                </motion.div>
               </div>
             </motion.div>
           </div>
@@ -684,10 +694,10 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-8 text-center">
             {[
-              { end: 12, prefix: '$', suffix: 'M+', label: 'Money Tracked' },
-              { end: 500, suffix: '+', label: 'Early Access Users' },
-              { end: 4.9, suffix: '', label: 'Star Rating' },
-              { end: 200, prefix: '$', suffix: '+', label: 'Avg Monthly Savings' },
+              { end: 347, prefix: '$', suffix: '/mo', label: 'Users save on average' },
+              { end: 92, suffix: '%', label: 'Forecast accuracy' },
+              { end: 5, suffix: ' min', label: 'Aha moment in <' },
+              { end: 2.4, prefix: '$', suffix: 'M', label: 'Saved by our community' },
             ].map((stat, i) => (
               <motion.div
                 key={i}
@@ -730,22 +740,22 @@ export default function Landing() {
               {
                 icon: Brain,
                 title: 'FlowIQ™',
-                tagline: 'Predictive Intelligence Engine',
-                description: 'Analyzes 1000+ data points to forecast your cash flow with 92% accuracy. Knows what\'s coming before you do.',
+                tagline: '90-Day Money Forecast',
+                description: 'See exactly what\'s coming in 30, 60, and 90 days based on YOUR spending patterns—not budgets or generic estimates. Learns how YOU use money and gets smarter over time.',
                 color: 'primary',
               },
               {
-                icon: Zap,
+                icon: Lightbulb,
                 title: 'SmartSave™',
-                tagline: 'Behavioral Savings AI',
-                description: 'Suggests the perfect amount to save at the perfect time based on your spending patterns and upcoming needs.',
+                tagline: 'Automated Savings You\'ll Never Miss',
+                description: 'Get personalized saving suggestions tailored to YOUR patterns—not generic advice. Set it and forget it. We find safe amounts to save automatically based on how YOU spend.',
                 color: 'chart-2',
               },
               {
-                icon: Target,
-                title: 'CashPulse™',
-                tagline: 'Real-time Flow Monitor',
-                description: 'Tracks every dollar movement and alerts you to opportunities and risks before they impact your balance.',
+                icon: Zap,
+                title: 'AutoSave™',
+                tagline: 'Permission-Based Automation',
+                description: 'Set it and forget it. We learn YOUR spending patterns and move money automatically (with your permission). Saves amounts you won\'t miss based on how YOU use money.',
                 color: 'chart-4',
               },
             ].map((feature, i) => (

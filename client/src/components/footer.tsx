@@ -7,7 +7,7 @@ export function Footer() {
     <footer className="bg-slate-900 dark:bg-slate-950 border-t border-slate-800 dark:border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main footer content */}
-        <div className="grid md:grid-cols-5 gap-12 py-16">
+        <div className="grid md:grid-cols-6 gap-12 py-16">
           {/* Brand column */}
           <div className="md:col-span-2 space-y-6">
             <Link href="/">
@@ -152,6 +152,51 @@ export function Footer() {
             </ul>
           </div>
 
+          {/* Security & Trust column */}
+          <div className="space-y-4">
+            <h4 className="font-semibold text-white text-sm uppercase tracking-wider flex items-center gap-2">
+              <Shield className="w-4 h-4 text-chart-4" />
+              Security & Trust
+            </h4>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link href="/security">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-how-we-keep-safe">
+                    How We Keep Your Data Safe
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/security#read-only">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-read-only">
+                    Read-Only Explained
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/security#encryption">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-encryption">
+                    Security & Encryption
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/compliance">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-compliance">
+                    Compliance
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/data-protection">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-data-protection">
+                    Data Protection
+                  </span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+
           {/* Legal column */}
           <div className="space-y-4">
             <h4 className="font-semibold text-white text-sm uppercase tracking-wider">Legal</h4>
@@ -174,27 +219,6 @@ export function Footer() {
                 <Link href="/cookies">
                   <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-cookies">
                     Cookie Policy
-                  </span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/security">
-                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-security-legal">
-                    Security
-                  </span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/compliance">
-                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-compliance">
-                    Compliance
-                  </span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/data-protection">
-                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-data-protection">
-                    Data Protection
                   </span>
                 </Link>
               </li>
