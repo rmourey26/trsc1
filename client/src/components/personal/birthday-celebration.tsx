@@ -100,7 +100,7 @@ export function BirthdayCelebration({ birthday, userName, accountCreatedAt }: Bi
             </p>
             <div className="flex gap-2">
               <Button variant="default" size="sm" asChild data-testid="button-anniversary-insights">
-                <a href="/insights">
+                <a href="/dashboard/insights">
                   <Calendar className="w-4 h-4 mr-2" />
                   View Your Journey
                 </a>

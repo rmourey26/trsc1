@@ -716,7 +716,7 @@ export default function Dashboard() {
                 <p className="text-xs text-muted-foreground">AI-powered tips</p>
               </div>
             </div>
-            <Link href="/insights">
+            <Link href="/dashboard/insights">
               <Button size="sm" variant="outline" className="w-full" data-testid="button-see-breakdown">
                 See breakdown →
               </Button>
