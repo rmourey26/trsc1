@@ -81,6 +81,13 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        brand: {
+          navy: "hsl(var(--brand-navy) / <alpha-value>)",
+          blue: "hsl(var(--brand-blue) / <alpha-value>)",
+          lime: "hsl(var(--brand-lime) / <alpha-value>)",
+          gray: "hsl(var(--brand-gray) / <alpha-value>)",
+          offwhite: "hsl(var(--brand-offwhite) / <alpha-value>)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],

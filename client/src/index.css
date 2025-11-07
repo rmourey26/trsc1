@@ -76,6 +76,13 @@
   --chart-4: 165 70% 50%;
   --chart-5: 145 65% 48%;
 
+  /* Brand Colors for Marketing Site */
+  --brand-navy: 213 69% 12%;
+  --brand-blue: 207 71% 58%;
+  --brand-lime: 82 78% 69%;
+  --brand-gray: 220 9% 46%;
+  --brand-offwhite: 0 0% 98%;
+
   --font-sans: Inter, sans-serif;
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-serif: Georgia, serif;
@@ -194,6 +201,13 @@
   --chart-3: 210 75% 62%;
   --chart-4: 165 65% 55%;
   --chart-5: 145 60% 52%;
+
+  /* Brand Colors for Marketing Site (Dark Mode) */
+  --brand-navy: 213 69% 18%;
+  --brand-blue: 207 71% 65%;
+  --brand-lime: 82 78% 75%;
+  --brand-gray: 220 9% 60%;
+  --brand-offwhite: 0 0% 95%;
 
   --shadow-2xs: 0px 2px 0px 0px hsl(220 15% 8% / 0.00);
   --shadow-xs: 0px 2px 0px 0px hsl(220 15% 8% / 0.00);
