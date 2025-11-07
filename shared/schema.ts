@@ -1012,6 +1012,27 @@ export const notifications = pgTable("notifications", {
   index("idx_notifications_created_at").on(table.createdAt),
 ]);
 
+// Waitlist Entries table
+export const waitlistEntries = pgTable("waitlist_entries", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_waitlist_email").on(table.email),
+  index("idx_waitlist_created_at").on(table.createdAt),
+]);
+
+// Waitlist Entry schemas
+export const insertWaitlistEntrySchema = createInsertSchema(waitlistEntries, {
+  email: z.string().email("Valid email is required").transform(val => val.toLowerCase().trim()),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type WaitlistEntry = typeof waitlistEntries.$inferSelect;
+export type InsertWaitlistEntry = z.infer<typeof insertWaitlistEntrySchema>;
+
 // Conversation Messages schemas
 export const insertConversationMessageSchema = createInsertSchema(conversationMessages).omit({
   id: true,

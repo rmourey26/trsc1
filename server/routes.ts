@@ -7,7 +7,7 @@ import { storage, type IStorage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { requirePremiumAccess } from "./subscription-middleware";
 import { requireOrganizationMember, type OrganizationRequest } from "./middleware/organization-auth";
-import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema } from "@shared/schema";
+import { insertAccountSchema, insertTransactionSchema, insertSavingsGoalSchema, insertMicroGoalSchema, insertWaitlistEntrySchema } from "@shared/schema";
 import { 
   suggestionUpdateSchema, 
   profileUpdateSchema, 
@@ -60,6 +60,9 @@ import { exportUserData, deleteUserData, getUserDataSummary } from "./gdpr";
 import { saveConsent } from "./consent";
 import { sendVerificationSMS, generateVerificationCode, hashVerificationCode, validatePhoneNumber } from "./sms-service";
 import { phoneVerifications } from "@shared/schema";
+import { waitlistStorage } from "./lib/waitlist-storage";
+import { createRateLimiter, enforceMinDelay, validateHoneypot, normalizeEmail } from "./lib/waitlist-utils";
+import { logger } from "./lib/logger";
 
 // Initialize OpenAI with Replit AI Integrations (optional - will be null if not configured)
 const openai = process.env.AI_INTEGRATIONS_OPENAI_API_KEY 
@@ -700,6 +703,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Cookie Consent - Save user preferences (server-side enforcement)
   app.post("/api/consent", saveConsent);
+
+  // ===== WAITLIST ENDPOINT =====
+  
+  // Waitlist - Public endpoint for email collection with rate limiting and bot protection
+  const waitlistRateLimiter = createRateLimiter();
+  
+  app.post("/api/waitlist", waitlistRateLimiter, async (req: Request, res: Response) => {
+    const startTime = Date.now();
+    
+    try {
+      // Validate honeypot field (bot protection)
+      const honeypot = req.body.honeypot || req.body._hp || req.body.website;
+      if (!validateHoneypot(honeypot)) {
+        logger.warn(`[Waitlist] Honeypot field filled, likely bot submission from IP: ${req.ip}`);
+        // Return success to avoid revealing honeypot to bots
+        return res.json({
+          success: true,
+          message: "Thank you for joining our waitlist!",
+          "data-testid": "waitlist-success"
+        });
+      }
+
+      // Validate request body with Zod schema
+      const validatedData = insertWaitlistEntrySchema.parse(req.body);
+      const { email, name } = validatedData;
+
+      // Normalize email
+      const normalizedEmail = normalizeEmail(email);
+
+      logger.info(`[Waitlist] Processing submission for: ${normalizedEmail}`);
+
+      // Check for duplicate
+      const isDuplicate = await waitlistStorage.isDuplicate(normalizedEmail);
+      if (isDuplicate) {
+        logger.info(`[Waitlist] Duplicate email attempt: ${normalizedEmail}`);
+        
+        // Enforce minimum delay even for duplicates
+        const elapsed = Date.now() - startTime;
+        if (elapsed < 1000) {
+          await enforceMinDelay(1000 - elapsed);
+        }
+
+        return res.status(409).json({
+          success: false,
+          message: "You're already on our waitlist! We'll notify you when we launch.",
+          "data-testid": "waitlist-duplicate"
+        });
+      }
+
+      // Add to waitlist with fallback storage
+      await waitlistStorage.addEntry(normalizedEmail, name);
+
+      logger.info(`[Waitlist] Successfully added: ${normalizedEmail}`);
+
+      // Enforce minimum 1-second delay
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 1000) {
+        await enforceMinDelay(1000 - elapsed);
+      }
+
+      res.json({
+        success: true,
+        message: "Thank you for joining our waitlist! We'll notify you when we launch.",
+        "data-testid": "waitlist-success"
+      });
+    } catch (error) {
+      logger.error(`[Waitlist] Error: ${error}`);
+
+      // Enforce minimum delay even for errors
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 1000) {
+        await enforceMinDelay(1000 - elapsed);
+      }
+
+      // Handle Zod validation errors
+      if (error instanceof ZodError) {
+        const firstError = error.errors[0];
+        return res.status(400).json({
+          success: false,
+          message: firstError.message || "Invalid email address. Please enter a valid email.",
+          "data-testid": "waitlist-error"
+        });
+      }
+
+      // Handle duplicate errors from storage layer
+      if ((error as Error).message === 'DUPLICATE_EMAIL') {
+        return res.status(409).json({
+          success: false,
+          message: "You're already on our waitlist! We'll notify you when we launch.",
+          "data-testid": "waitlist-duplicate"
+        });
+      }
+
+      // Generic error response
+      res.status(500).json({
+        success: false,
+        message: "Unable to process your request. Please try again later.",
+        "data-testid": "waitlist-error"
+      });
+    }
+  });
 
   // ===== WEEKLY SUMMARY EMAIL PREFERENCES =====
   

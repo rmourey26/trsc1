@@ -83,6 +83,9 @@ import {
   type InsertInsightHistory,
   type Notification,
   type InsertNotification,
+  waitlistEntries,
+  type WaitlistEntry,
+  type InsertWaitlistEntry,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
@@ -253,6 +256,10 @@ export interface IStorage {
   dismissNotification(id: string): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   clearAllNotifications(userId: string): Promise<void>;
+
+  // Waitlist operations
+  addWaitlistEntry(email: string, name?: string): Promise<WaitlistEntry>;
+  getWaitlistEntryByEmail(email: string): Promise<WaitlistEntry | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1568,6 +1575,23 @@ export class DatabaseStorage implements IStorage {
       .delete(notifications)
       .where(eq(notifications.userId, userId));
   }
+
+  // Waitlist operations
+  async addWaitlistEntry(email: string, name?: string): Promise<WaitlistEntry> {
+    const [entry] = await db
+      .insert(waitlistEntries)
+      .values({ email: email.toLowerCase().trim(), name })
+      .returning();
+    return entry;
+  }
+
+  async getWaitlistEntryByEmail(email: string): Promise<WaitlistEntry | undefined> {
+    const [entry] = await db
+      .select()
+      .from(waitlistEntries)
+      .where(eq(waitlistEntries.email, email.toLowerCase().trim()));
+    return entry || undefined;
+  }
 }
 
 export class MemStorage implements IStorage {
@@ -1599,6 +1623,7 @@ export class MemStorage implements IStorage {
   private notifications: Map<string, Notification> = new Map();
   private searchAnalytics: Map<string, SearchAnalytics> = new Map();
   private phoneVerifications: Map<string, any> = new Map();
+  private waitlistEntriesMap: Map<string, WaitlistEntry> = new Map();
   
   private idCounter = 0;
 
@@ -2784,6 +2809,24 @@ export class MemStorage implements IStorage {
       if (n.userId === userId) toDelete.push(id);
     });
     toDelete.forEach(id => this.notifications.delete(id));
+  }
+
+  // Waitlist operations
+  async addWaitlistEntry(email: string, name?: string): Promise<WaitlistEntry> {
+    const normalizedEmail = email.toLowerCase().trim();
+    const newEntry: WaitlistEntry = {
+      id: ++this.idCounter,
+      email: normalizedEmail,
+      name: name || null,
+      createdAt: new Date(),
+    };
+    this.waitlistEntriesMap.set(normalizedEmail, newEntry);
+    return newEntry;
+  }
+
+  async getWaitlistEntryByEmail(email: string): Promise<WaitlistEntry | undefined> {
+    const normalizedEmail = email.toLowerCase().trim();
+    return this.waitlistEntriesMap.get(normalizedEmail);
   }
 }
 

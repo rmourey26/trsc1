@@ -2,10 +2,12 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { 
   ArrowRight, TrendingUp, Sparkles, Shield, Check, ChevronRight, BarChart3, Lightbulb, 
   Wallet, Brain, Zap, Clock, TrendingDown, X, User, ChevronLeft, Target, Lock,
-  CreditCard, DollarSign, Calendar, Bell, PieChart, Activity, Star, Code
+  CreditCard, DollarSign, Calendar, Bell, PieChart, Activity, Star, Code, CheckCircle2, Mail, Trash2,
+  Info, CheckCircle
 } from "lucide-react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,7 +18,16 @@ import { PhoneLogin } from "@/components/phone-login";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from "recharts";
 
 // Animated particles background component
 function AnimatedParticles() {
@@ -78,6 +89,177 @@ function AnimatedCounter({ end, duration = 2 }: { end: number; duration?: number
   }, [end, duration]);
 
   return <span>{count.toLocaleString()}</span>;
+}
+
+// Waitlist Form Component
+function WaitlistForm() {
+  const { toast } = useToast();
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const waitlistSchema = z.object({
+    email: z.string().email("Please enter a valid email address"),
+    name: z.string().optional(),
+    honeypot: z.string().optional(),
+  });
+
+  type WaitlistFormData = z.infer<typeof waitlistSchema>;
+
+  const form = useForm<WaitlistFormData>({
+    resolver: zodResolver(waitlistSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      honeypot: "",
+    },
+  });
+
+  const onSubmit = async (data: WaitlistFormData) => {
+    // Honeypot check - if filled, likely a bot
+    if (data.honeypot) {
+      console.log("Bot detected via honeypot");
+      return;
+    }
+
+    try {
+      await apiRequest("POST", "/api/waitlist", {
+        email: data.email,
+        name: data.name || undefined,
+      });
+
+      setIsSuccess(true);
+      form.reset();
+
+      setTimeout(() => {
+        setIsSuccess(false);
+      }, 5000);
+    } catch (error: any) {
+      toast({
+        title: "Something went wrong",
+        description: error.message || "Failed to join waitlist. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (isSuccess) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="bg-card border rounded-xl p-8 space-y-4"
+        data-testid="success-message"
+      >
+        <div className="flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-chart-4/10 flex items-center justify-center">
+            <CheckCircle2 className="w-8 h-8 text-chart-4" />
+          </div>
+        </div>
+        <div className="text-center space-y-2">
+          <h3 className="text-xl font-bold">You're on the list!</h3>
+          <p className="text-muted-foreground">
+            We'll notify you when SaverFlow launches. Get ready to see your financial future.
+          </p>
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <Card className="p-6 space-y-6">
+      <div className="space-y-2">
+        <h3 className="text-2xl font-display font-bold">Join the Waitlist</h3>
+        <p className="text-sm text-muted-foreground">
+          Be the first to experience SaverFlow
+        </p>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Hidden honeypot field */}
+          <input
+            type="text"
+            {...form.register("honeypot")}
+            className="sr-only"
+            tabIndex={-1}
+            autoComplete="off"
+            data-testid="input-honeypot"
+          />
+
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email address</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    data-testid="input-email"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  Name <span className="text-muted-foreground text-xs">(optional)</span>
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="text"
+                    placeholder="Your name"
+                    data-testid="input-name"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={form.formState.isSubmitting}
+            data-testid="button-submit-waitlist"
+          >
+            {form.formState.isSubmitting ? (
+              <>
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                  className="w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2"
+                />
+                Joining...
+              </>
+            ) : (
+              "Join the waitlist"
+            )}
+          </Button>
+
+          <p className="text-xs text-center text-muted-foreground">
+            Secure, read-only. We never move your money.{" "}
+            <a 
+              href="#security"
+              className="underline hover:text-foreground transition-colors"
+              data-testid="link-security"
+            >
+              Learn more about security
+            </a>
+          </p>
+        </form>
+      </Form>
+    </Card>
+  );
 }
 
 // Interactive Dashboard Demo Component
@@ -314,6 +496,191 @@ function TestimonialsCarousel() {
   );
 }
 
+// Pricing Toggle and Cards Component
+function PricingToggle() {
+  const [isYearly, setIsYearly] = useState(false);
+
+  const pricingPlans = [
+    {
+      id: 'essential',
+      name: 'Essential',
+      monthlyPrice: 4.99,
+      yearlyPrice: 49.90,
+      popular: false,
+      features: [
+        'Connect up to 3 accounts',
+        '90-day forecast',
+        'Weekly insights',
+      ],
+      buttonVariant: 'outline' as const,
+    },
+    {
+      id: 'pro',
+      name: 'Pro',
+      monthlyPrice: 9.99,
+      yearlyPrice: 99.90,
+      popular: true,
+      features: [
+        'Unlimited accounts',
+        'What-if scenarios',
+        'SmartSave suggestions',
+        'Advanced insights',
+      ],
+      buttonVariant: 'default' as const,
+    },
+    {
+      id: 'business',
+      name: 'Business',
+      monthlyPrice: 14.99,
+      yearlyPrice: 149.90,
+      popular: false,
+      features: [
+        'All Pro features',
+        'Payout and invoice tracking',
+        'Tax reserve automation',
+        'Priority support',
+      ],
+      buttonVariant: 'outline' as const,
+    },
+  ];
+
+  return (
+    <div className="space-y-12">
+      {/* Toggle Switch */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="flex items-center justify-center gap-4"
+      >
+        <span
+          className={`text-lg font-medium transition-colors ${
+            !isYearly ? 'text-foreground' : 'text-muted-foreground'
+          }`}
+          data-testid="text-monthly"
+        >
+          Monthly
+        </span>
+        <Switch
+          checked={isYearly}
+          onCheckedChange={setIsYearly}
+          data-testid="switch-billing"
+        />
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-lg font-medium transition-colors ${
+              isYearly ? 'text-foreground' : 'text-muted-foreground'
+            }`}
+            data-testid="text-yearly"
+          >
+            Yearly
+          </span>
+          <Badge 
+            className="bg-chart-4 hover:bg-chart-4 text-white"
+            data-testid="badge-save"
+          >
+            Save 17%
+          </Badge>
+        </div>
+      </motion.div>
+
+      {/* Pricing Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {pricingPlans.map((plan, index) => (
+          <motion.div
+            key={plan.id}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: index * 0.1 }}
+          >
+            <Card
+              className={`p-8 space-y-6 h-full flex flex-col ${
+                plan.popular
+                  ? 'border-2 border-primary shadow-xl hover:shadow-2xl'
+                  : 'hover-elevate'
+              } transition-all`}
+              data-testid={`card-pricing-${plan.id}`}
+            >
+              {/* Card Header */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-bold" data-testid={`text-plan-name-${plan.id}`}>
+                    {plan.name}
+                  </h3>
+                  {plan.popular && (
+                    <Badge 
+                      className="bg-primary hover:bg-primary text-primary-foreground"
+                      data-testid="badge-popular"
+                    >
+                      Most popular
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Price */}
+                <div className="space-y-1">
+                  <motion.div
+                    key={isYearly ? 'yearly' : 'monthly'}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="flex items-baseline gap-1"
+                  >
+                    <span className="text-5xl font-bold" data-testid={`text-price-${plan.id}`}>
+                      ${isYearly ? plan.yearlyPrice.toFixed(2) : plan.monthlyPrice.toFixed(2)}
+                    </span>
+                    <span className="text-muted-foreground text-lg" data-testid={`text-period-${plan.id}`}>
+                      /{isYearly ? 'yr' : 'mo'}
+                    </span>
+                  </motion.div>
+                </div>
+              </div>
+
+              {/* Features List */}
+              <div className="space-y-3 flex-1">
+                {plan.features.map((feature, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-3"
+                    data-testid={`feature-${plan.id}-${i}`}
+                  >
+                    <CheckCircle className="w-5 h-5 text-chart-4 shrink-0 mt-0.5" />
+                    <span className="text-sm leading-relaxed">{feature}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* CTA Button */}
+              <Button
+                variant={plan.buttonVariant}
+                size="lg"
+                className="w-full"
+                data-testid={`button-trial-${plan.id}`}
+              >
+                Start free trial
+              </Button>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Free Trial Callout */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ delay: 0.3 }}
+        className="text-center"
+      >
+        <p className="text-sm text-muted-foreground" data-testid="text-trial-info">
+          All plans include a 7-day free trial. Cancel anytime.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
 export default function Landing() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -487,179 +854,292 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* Hero Section with Animated Background */}
-      <section className="relative min-h-[85vh] pt-24 sm:pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        {/* Animated gradient background with particles */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-chart-2/10" />
-        <AnimatedParticles />
-        
-        <div className="max-w-7xl mx-auto relative">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left: Hero Content */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8 }}
-              className="space-y-8"
-            >
+      {/* Hero Section with Waitlist Form */}
+      <main>
+        <section className="relative min-h-[85vh] pt-24 sm:pt-32 pb-20 overflow-hidden">
+          {/* Animated gradient background with particles */}
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-navy/10 via-background to-brand-blue/10 dark:from-brand-navy/20 dark:to-brand-blue/20" />
+          <AnimatedParticles />
+          
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              {/* Left: Hero Content */}
               <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="inline-block"
-              >
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-primary/20 to-chart-2/20 border border-primary/30 text-primary font-medium">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Where wellness meets wealth</span>
-                </div>
-              </motion.div>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.3 }}
-                className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-tight"
+                transition={{ duration: 0.8 }}
+                className="space-y-6"
               >
-                Predict your next 90 days of{" "}
-                <span className="gradient-text">money</span>—so you stay ahead.
-              </motion.h1>
+                <motion.h1
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.2 }}
+                  className="text-5xl sm:text-6xl md:text-7xl font-display font-bold tracking-tight leading-tight"
+                  data-testid="hero-headline"
+                >
+                  See your next 90 days of{" "}
+                  <span className="gradient-text">money</span> before it happens
+                </motion.h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4 }}
-                className="text-xl text-muted-foreground leading-relaxed"
-              >
-                We forecast your finances and give you moves to make today. Feel confident, not confused. Financial calm for people who refuse to stress about money.
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.5 }}
-                className="space-y-4"
-              >
-                <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
-                  {[
-                    { icon: Check, text: '7-day free trial' },
-                    { icon: Check, text: 'No credit card' },
-                    { icon: Check, text: '2 min setup' },
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <item.icon className="w-5 h-5 text-chart-4" />
-                      <span>{item.text}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-card/50 border">
-                  <Shield className="w-5 h-5 text-chart-4 shrink-0" />
-                  <div>
-                    <p className="text-sm font-semibold">Bank-level security. Your data stays yours.</p>
-                    <p className="text-xs text-muted-foreground">
-                      Read-only access • AES-256 encryption • Never share your info
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* Right: Phone Login */}
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
-              className="relative flex items-center justify-center lg:justify-end"
-            >
-              <div className="w-full max-w-md">
-                <PhoneLogin />
-                
-                <div className="mt-6 space-y-3">
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-muted"></div>
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <a href="/api/login" className="block">
-                      <Button 
-                        variant="outline" 
-                        size="lg" 
-                        className="w-full"
-                        data-testid="button-google-login"
-                      >
-                        <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
-                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                        </svg>
-                        Google
-                      </Button>
-                    </a>
-                    <a href="/api/login" className="block">
-                      <Button 
-                        variant="outline" 
-                        size="lg" 
-                        className="w-full"
-                        data-testid="button-apple-login"
-                      >
-                        <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-                        </svg>
-                        Apple
-                      </Button>
-                    </a>
-                  </div>
-                </div>
+                <motion.p
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.3 }}
+                  className="text-lg text-muted-foreground leading-relaxed"
+                  data-testid="hero-subtext"
+                >
+                  SaverFlow shows your future balance, predicts expenses, and helps you save smarter
+                </motion.p>
 
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.8 }}
-                  className="flex items-center gap-2 text-sm text-muted-foreground justify-center mt-4"
+                  transition={{ duration: 0.8, delay: 0.4 }}
+                  className="pt-4"
                 >
-                  <Shield className="h-4 w-4 text-chart-4" />
-                  <span>Read-only bank connection • No moves without you • Bank-level encryption</span>
+                  <p className="text-sm text-muted-foreground flex items-center gap-2" data-testid="reassurance-line">
+                    <Shield className="w-4 h-4 text-chart-4" />
+                    Secure, read-only. We never move your money.
+                  </p>
                 </motion.div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+              </motion.div>
 
-      {/* Trust Badges Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 border-y bg-gradient-to-r from-primary/5 to-chart-2/5">
+              {/* Right: Waitlist Form */}
+              <motion.div
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.5 }}
+                className="relative flex items-center justify-center lg:justify-end"
+              >
+                <div className="w-full max-w-md">
+                  <WaitlistForm />
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Security/Trust Section */}
+      <section id="security" className="py-20 px-4 sm:px-6 lg:px-8 border-y bg-gradient-to-r from-primary/5 to-chart-2/5" data-testid="section-security">
         <div className="max-w-7xl mx-auto">
-          <p className="text-center text-sm text-muted-foreground mb-12 uppercase tracking-wider font-medium">
-            Built with security and privacy in mind
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-16"
+          >
+            <h2 className="text-3xl font-bold" data-testid="heading-security">
+              Your security is our priority
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              { icon: Shield, title: 'Bank-Level', subtitle: '256-bit Encryption' },
-              { icon: Lock, title: 'Privacy-First', subtitle: 'Data Protection' },
-              { icon: Check, title: 'GDPR Compliant', subtitle: 'EU Standards' },
-              { icon: Activity, title: 'Read-Only', subtitle: 'Bank Access' },
-            ].map((badge, i) => (
+              {
+                icon: Lock,
+                title: 'Read-only bank connections',
+                description: 'Through trusted providers like Plaid',
+              },
+              {
+                icon: Shield,
+                title: 'Bank-level encryption',
+                description: 'In transit and at rest',
+              },
+              {
+                icon: X,
+                title: 'Disconnect anytime',
+                description: 'You control your data',
+              },
+              {
+                icon: Trash2,
+                title: 'Delete your data',
+                description: 'Available in settings',
+              },
+            ].map((feature, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="flex flex-col items-center gap-3 text-center"
               >
-                <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-primary/10 to-chart-2/10 flex items-center justify-center">
-                  <badge.icon className="w-8 h-8 text-primary" />
-                </div>
-                <div className="text-sm font-semibold">{badge.title}</div>
-                <div className="text-xs text-muted-foreground">{badge.subtitle}</div>
+                <Card className="p-6 space-y-4 h-full text-center" data-testid={`card-security-${i}`}>
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mx-auto">
+                    <feature.icon className="w-6 h-6 text-primary" data-testid={`icon-security-${i}`} />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-semibold" data-testid={`title-security-${i}`}>
+                      {feature.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground" data-testid={`description-security-${i}`}>
+                      {feature.description}
+                    </p>
+                  </div>
+                </Card>
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Demo Dashboard Preview Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8" data-testid="section-demo-dashboard">
+        <div className="max-w-5xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            className="text-center space-y-4 mb-12"
+          >
+            <h2 className="text-3xl sm:text-4xl font-display font-bold" data-testid="heading-demo-dashboard">
+              Your financial forecast at a glance
+            </h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto" data-testid="subheading-demo-dashboard">
+              See where your money is headed with confidence-scored predictions
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="space-y-6"
+          >
+            {/* Confidence Badge */}
+            <div className="flex justify-center">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card border cursor-help" data-testid="badge-confidence">
+                      <Info className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">
+                        <span style={{ color: 'hsl(var(--brand-lime))' }} className="font-bold">85%</span> Confidence
+                      </span>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent data-testid="tooltip-confidence">
+                    <p>Based on your spending patterns and income history</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+
+            {/* Forecast Chart */}
+            <Card data-testid="card-forecast-chart">
+              <CardContent className="pt-6">
+                <div className="h-80 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={[
+                        { day: 'Today', P10: 5247, P50: 5247, P90: 5247 },
+                        { day: '+30d', P10: 3800, P50: 4500, P90: 5200 },
+                        { day: '+60d', P10: 3200, P50: 4200, P90: 5400 },
+                        { day: '+90d', P10: 2900, P50: 4000, P90: 5600 },
+                      ]}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" opacity={0.3} />
+                      <XAxis 
+                        dataKey="day" 
+                        className="text-xs"
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      />
+                      <YAxis 
+                        className="text-xs"
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        tickFormatter={(value) => `$${value.toLocaleString()}`}
+                        domain={[0, 10000]}
+                      />
+                      <RechartsTooltip 
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--card))',
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px',
+                        }}
+                        formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+                        labelStyle={{ color: 'hsl(var(--foreground))' }}
+                      />
+                      <Legend 
+                        wrapperStyle={{ paddingTop: '20px' }}
+                        formatter={(value) => {
+                          const labels: Record<string, string> = {
+                            P10: 'Worst Case (P10)',
+                            P50: 'Expected (P50)',
+                            P90: 'Best Case (P90)',
+                          };
+                          return labels[value] || value;
+                        }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="P10" 
+                        stroke="hsl(var(--muted-foreground))" 
+                        strokeWidth={2}
+                        strokeDasharray="5 5"
+                        dot={{ fill: 'hsl(var(--muted-foreground))', r: 4 }}
+                        activeDot={{ r: 6 }}
+                        data-testid="line-p10"
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="P50" 
+                        stroke="hsl(var(--primary))" 
+                        strokeWidth={3}
+                        dot={{ fill: 'hsl(var(--primary))', r: 5 }}
+                        activeDot={{ r: 7 }}
+                        data-testid="line-p50"
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="P90" 
+                        stroke="hsl(var(--chart-4))" 
+                        strokeWidth={2}
+                        strokeDasharray="5 5"
+                        dot={{ fill: 'hsl(var(--chart-4))', r: 4 }}
+                        activeDot={{ r: 6 }}
+                        data-testid="line-p90"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* SmartSave Suggestion Card */}
+            <Card className="hover-elevate transition-all" data-testid="card-smartsave-suggestion">
+              <CardContent className="p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+                  <div className="flex items-start gap-4 flex-1">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Lightbulb className="w-5 h-5 text-primary" data-testid="icon-smartsave" />
+                    </div>
+                    <div className="space-y-3 flex-1">
+                      <h3 className="font-semibold text-lg" data-testid="title-smartsave">
+                        SmartSave suggestion
+                      </h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-smartsave">
+                        You spent $85 less on dining this week. Save this amount to reach your Emergency Fund 2 months faster.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col items-center sm:items-end gap-3 sm:gap-4">
+                    <Badge 
+                      className="text-lg font-bold px-4 py-2" 
+                      style={{ backgroundColor: 'hsl(var(--brand-lime))', color: 'hsl(var(--brand-navy))' }}
+                      data-testid="badge-amount"
+                    >
+                      $85
+                    </Badge>
+                    <Button variant="outline" size="sm" data-testid="button-apply-suggestion">
+                      Apply suggestion
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
         </div>
       </section>
 
@@ -686,6 +1166,28 @@ export default function Landing() {
           >
             <DashboardDemo />
           </motion.div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8" data-testid="section-pricing">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-4 mb-12"
+          >
+            <h2 className="text-4xl sm:text-5xl font-display font-bold" data-testid="heading-pricing">
+              Simple, transparent pricing
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto" data-testid="text-pricing-subtitle">
+              Start free, upgrade anytime. No hidden fees.
+            </p>
+          </motion.div>
+
+          {/* Billing Toggle */}
+          <PricingToggle />
         </div>
       </section>
 
@@ -853,75 +1355,129 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* How It Works - 3 Steps */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
+      {/* How It Works */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8" data-testid="section-how-it-works">
+        <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             className="text-center space-y-4 mb-16"
           >
-            <h2 className="text-4xl sm:text-5xl font-bold">How it works in 3 simple steps</h2>
-            <p className="text-xl text-muted-foreground">
-              Connect your bank, see your future, and save automatically
-            </p>
+            <h2 className="text-3xl font-display font-bold" data-testid="heading-how-it-works">
+              How it works
+            </h2>
           </motion.div>
 
-          <div className="relative">
-            {/* Connecting line for desktop */}
-            <div className="hidden md:block absolute top-20 left-0 right-0 h-1 bg-gradient-to-r from-primary via-chart-2 to-chart-4 opacity-20" />
-
-            <div className="grid md:grid-cols-3 gap-8 relative">
-              {[
-                {
-                  step: 1,
-                  icon: CreditCard,
-                  title: 'Connect in 60 seconds',
-                  description: 'Link your bank with read-only access. We can view but never move your money.',
-                  color: 'primary',
-                },
-                {
-                  step: 2,
-                  icon: BarChart3,
-                  title: 'See your 90-day forecast',
-                  description: 'Our AI analyzes your patterns and shows exactly where your money will be.',
-                  color: 'chart-2',
-                },
-                {
-                  step: 3,
-                  icon: Wallet,
-                  title: 'Save automatically',
-                  description: 'Approve SmartSave™ suggestions with one tap. Watch your savings grow effortlessly.',
-                  color: 'chart-4',
-                },
-              ].map((step, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.2 }}
-                  className="relative"
-                >
-                  <Card className="p-8 space-y-6 hover-elevate transition-all h-full">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-16 h-16 rounded-full bg-gradient-to-br from-${step.color} to-${step.color}/50 flex items-center justify-center text-2xl font-bold text-white`}>
-                        {step.step}
-                      </div>
-                      <div className={`w-12 h-12 rounded-lg bg-${step.color}/10 flex items-center justify-center`}>
-                        <step.icon className={`w-6 h-6 text-${step.color}`} />
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <h3 className="text-2xl font-bold">{step.title}</h3>
-                      <p className="text-muted-foreground leading-relaxed">{step.description}</p>
-                    </div>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              {
+                icon: Shield,
+                title: 'Connect safely',
+                description: 'Link your bank with read-only access. We never move money.',
+              },
+              {
+                icon: TrendingUp,
+                title: 'See your forecast',
+                description: 'View your 30/60/90-day balance predictions with confidence scores.',
+              },
+              {
+                icon: Sparkles,
+                title: 'Save smarter',
+                description: 'Get AI-powered suggestions to save without sacrifice.',
+              },
+            ].map((step, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+              >
+                <Card className="p-6 space-y-4 h-full" data-testid={`card-how-it-works-${i}`}>
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <step.icon className="w-6 h-6 text-primary" data-testid={`icon-step-${i}`} />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-semibold" data-testid={`title-step-${i}`}>
+                      {step.title}
+                    </h3>
+                    <p className="text-muted-foreground leading-relaxed" data-testid={`description-step-${i}`}>
+                      {step.description}
+                    </p>
+                  </div>
+                </Card>
+              </motion.div>
+            ))}
           </div>
+        </div>
+      </section>
+
+      {/* Social Proof */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-primary/5 to-chart-2/5" data-testid="section-social-proof">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            {[
+              {
+                quote: "SaverFlow gave me clarity I never had. Seeing my forecast changed how I spend.",
+                name: "Sarah K.",
+                role: "Freelancer",
+                initials: "SK",
+              },
+              {
+                quote: "The AI suggestions are spot-on. I'm saving $500/month without feeling restricted.",
+                name: "Marcus T.",
+                role: "Teacher",
+                initials: "MT",
+              },
+              {
+                quote: "Finally, a finance app that doesn't make me anxious. The predictions are surprisingly accurate.",
+                name: "Jamie L.",
+                role: "Designer",
+                initials: "JL",
+              },
+            ].map((testimonial, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+              >
+                <Card className="p-6 space-y-4 h-full" data-testid={`card-testimonial-${i}`}>
+                  <div className="flex items-center gap-3">
+                    <Avatar data-testid={`avatar-${i}`}>
+                      <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                        {testimonial.initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="font-semibold" data-testid={`name-${i}`}>
+                        {testimonial.name}
+                      </div>
+                      <div className="text-sm text-muted-foreground" data-testid={`role-${i}`}>
+                        {testimonial.role}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed italic" data-testid={`quote-${i}`}>
+                    "{testimonial.quote}"
+                  </p>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="text-center"
+          >
+            <p className="text-lg font-medium text-muted-foreground" data-testid="text-trust">
+              Trusted by over 500 people building better flow
+            </p>
+          </motion.div>
         </div>
       </section>
 
