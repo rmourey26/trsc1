@@ -326,10 +326,10 @@ export function ForecastRevealStep({ onContinue }: ForecastRevealStepProps) {
         <Button 
           onClick={onContinue} 
           size="lg"
-          className="gap-2"
-          data-testid="button-continue-forecast"
+          className="w-full gap-2"
+          data-testid="button-forecast-continue"
         >
-          See how to improve this →
+          Continue to Goals →
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

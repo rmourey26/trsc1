@@ -3,7 +3,7 @@
 import express from 'express';
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { storage, type IStorage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { requirePremiumAccess } from "./subscription-middleware";
 import { requireOrganizationMember, type OrganizationRequest } from "./middleware/organization-auth";

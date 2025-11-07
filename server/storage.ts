@@ -2787,6 +2787,6 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = process.env.NODE_ENV === 'development' 
+export const storage: IStorage = process.env.NODE_ENV === 'development' 
   ? new MemStorage() 
   : new DatabaseStorage();

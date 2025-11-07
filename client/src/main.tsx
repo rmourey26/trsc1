@@ -13,4 +13,6 @@ createRoot(document.getElementById("root")!).render(
   </ErrorBoundary>
 );
 
-registerServiceWorker();
+if (import.meta.env.PROD) {
+  registerServiceWorker();
+}
