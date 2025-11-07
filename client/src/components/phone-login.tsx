@@ -119,6 +119,11 @@ export function PhoneLogin() {
       const data = await response.json();
 
       if (data.success) {
+        // Clear dev mode logout flag on successful login
+        if (import.meta.env.DEV) {
+          sessionStorage.removeItem('devModeLoggedOut');
+        }
+        
         toast({
           title: "Success!",
           description: "You're all set. Redirecting...",

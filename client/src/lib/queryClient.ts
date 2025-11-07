@@ -15,7 +15,8 @@ export async function apiRequest(
   const headers: Record<string, string> = data ? { "Content-Type": "application/json" } : {};
   
   // Add x-dev-mode header in development to bypass auth
-  if (import.meta.env.DEV) {
+  // BUT respect logout state - if user explicitly logged out, don't bypass auth
+  if (import.meta.env.DEV && sessionStorage.getItem('devModeLoggedOut') !== 'true') {
     headers['x-dev-mode'] = 'true';
   }
 
@@ -39,7 +40,8 @@ export const getQueryFn: <T>(options: {
     const headers: Record<string, string> = {};
     
     // Add x-dev-mode header in development to bypass auth
-    if (import.meta.env.DEV) {
+    // BUT respect logout state - if user explicitly logged out, don't bypass auth
+    if (import.meta.env.DEV && sessionStorage.getItem('devModeLoggedOut') !== 'true') {
       headers['x-dev-mode'] = 'true';
     }
 

@@ -688,6 +688,17 @@ export default function Landing() {
   const [, navigate] = useLocation();
   const [devLoginLoading, setDevLoginLoading] = useState(false);
 
+  // Clear dev mode logout flag when user is authenticated (for OAuth/Google login)
+  useEffect(() => {
+    if (user && import.meta.env.DEV) {
+      const urlParams = new URLSearchParams(window.location.search);
+      // Only clear if NOT just logged out (logout param present)
+      if (!urlParams.has('logout')) {
+        sessionStorage.removeItem('devModeLoggedOut');
+      }
+    }
+  }, [user]);
+
   // Dev-login handler (only available in development)
   const handleDevLogin = async () => {
     setDevLoginLoading(true);
@@ -776,6 +787,10 @@ export default function Landing() {
                   data-testid="link-logout"
                   onClick={async () => {
                     try {
+                      // Set dev mode logout flag to prevent auto-reauth in development
+                      if (import.meta.env.DEV) {
+                        sessionStorage.setItem('devModeLoggedOut', 'true');
+                      }
                       // Call logout endpoint to destroy session
                       await fetch("/api/logout", { method: "GET", credentials: "include" });
                       // Immediately clear the user query cache to prevent showing stale data
