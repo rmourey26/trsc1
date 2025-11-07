@@ -230,6 +230,16 @@ function Home() {
     
     // AUTO-REDIRECT AUTHENTICATED USERS TO DASHBOARD
     if (isAuthenticated && user) {
+      // Check if user explicitly skipped onboarding to land here
+      const skipToLanding = sessionStorage.getItem('skip_to_landing');
+      
+      if (skipToLanding) {
+        console.log("[Home] User skipped onboarding - staying on landing page");
+        sessionStorage.removeItem('skip_to_landing');
+        redirectedRef.current = true;
+        return;
+      }
+      
       // User is logged in - clear the logout flag so PWA features work
       sessionStorage.removeItem('skipSWRegistration');
       

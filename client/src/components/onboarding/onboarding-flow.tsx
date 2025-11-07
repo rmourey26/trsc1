@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -46,9 +47,11 @@ interface Goal {
 
 export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }: OnboardingFlowProps) {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const [showCelebration, setShowCelebration] = useState(false);
   const [completionData, setCompletionData] = useState<any>(null);
+  const isSkippingRef = useRef(false);
   
   // Step 2: Bank Connection (handled by BankConnectionStep)
   const [bankConnected, setBankConnected] = useState(false);
@@ -193,7 +196,9 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       localStorage.removeItem("onboarding_progress");
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCompletionData(data);
-      setShowCelebration(true);
+      if (!isSkippingRef.current) {
+        setShowCelebration(true);
+      }
     },
     onError: (error: any) => {
       console.error("Failed to complete onboarding:", error);
@@ -261,16 +266,21 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
 
   const handleSkipAll = async () => {
     try {
+      isSkippingRef.current = true;
+      localStorage.removeItem("onboarding_progress");
+      await completeOnboardingMutation.mutateAsync();
+      sessionStorage.setItem("skip_to_landing", "true");
       if (onSkip) {
         onSkip();
       } else {
-        await completeOnboardingMutation.mutateAsync();
+        navigate("/");
       }
     } catch (error) {
-      console.error("Error skipping onboarding:", error);
+      console.error("Error completing onboarding:", error);
+      isSkippingRef.current = false;
       toast({
         title: "Error",
-        description: "Failed to complete setup. Please try again.",
+        description: "Failed to save your progress. Please try again.",
         variant: "destructive",
       });
     }

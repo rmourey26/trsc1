@@ -53,11 +53,11 @@ export default function Onboarding() {
   }
 
   const handleComplete = () => {
-    navigate("/dashboard");
+    navigate("/dashboard/profile");
   };
 
   const handleSkip = () => {
-    navigate("/dashboard");
+    navigate("/");
   };
 
   return <OnboardingFlow onComplete={handleComplete} onSkip={handleSkip} />;
