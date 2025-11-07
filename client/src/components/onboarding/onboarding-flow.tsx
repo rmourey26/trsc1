@@ -37,6 +37,7 @@ interface OnboardingFlowProps {
   onSkip?: () => void;
   onStartTutorial?: () => void;
   userName?: string;
+  onCelebrationChange?: (isShowing: boolean) => void;
 }
 
 interface Goal {
@@ -45,7 +46,7 @@ interface Goal {
   deadline: string;
 }
 
-export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }: OnboardingFlowProps) {
+export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName, onCelebrationChange }: OnboardingFlowProps) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
@@ -79,6 +80,11 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
 
   // Ref for auto-advance timeouts (to clean them up on unmount)
   const autoAdvanceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Notify parent when celebration state changes
+  useEffect(() => {
+    onCelebrationChange?.(showCelebration);
+  }, [showCelebration, onCelebrationChange]);
 
   // Load saved progress from localStorage
   useEffect(() => {
@@ -197,8 +203,7 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCompletionData(data);
       if (!isSkippingRef.current) {
-        // FIXED: Set flag to prevent useEffect redirect while celebration shows
-        sessionStorage.setItem('onboarding_just_completed', 'true');
+        // Show celebration modal (onCelebrationChange callback notifies parent)
         setShowCelebration(true);
       }
     },

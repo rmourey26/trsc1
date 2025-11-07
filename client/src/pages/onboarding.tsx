@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { OnboardingFlow } from "@/components/onboarding";
@@ -10,6 +10,7 @@ export default function Onboarding() {
   
   const [, navigate] = useLocation();
   const redirectedRef = useRef(false);
+  const [isCelebrating, setIsCelebrating] = useState(false);
 
   const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["/api/auth/user"],
@@ -29,13 +30,10 @@ export default function Onboarding() {
       navigate("/");
       redirectedRef.current = true;
     } else if ((user as any).onboardingCompleted) {
-      // FIXED: Check if we JUST completed (celebration showing) vs. stale visit
-      // If celebrating, let the modal handle navigation to avoid interrupting UX
-      const justCompleted = sessionStorage.getItem('onboarding_just_completed');
-      
-      if (justCompleted) {
-        console.log("[Onboarding] Just completed - letting celebration modal handle navigation");
-        sessionStorage.removeItem('onboarding_just_completed'); // Clear flag
+      // FIXED: Check if celebration modal is showing before redirecting
+      // Let modal handle navigation to avoid interrupting celebration UX
+      if (isCelebrating) {
+        console.log("[Onboarding] Celebration showing - letting modal handle navigation");
         return; // Don't redirect - modal will handle it
       }
       
@@ -43,7 +41,7 @@ export default function Onboarding() {
       navigate("/dashboard");
       redirectedRef.current = true;
     }
-  }, [user, userLoading]);
+  }, [user, userLoading, isCelebrating]);
 
   // Show loading while checking auth or when redirecting
   if (userLoading || (user && (user as any).onboardingCompleted)) {
@@ -71,5 +69,11 @@ export default function Onboarding() {
     navigate("/");
   };
 
-  return <OnboardingFlow onComplete={handleComplete} onSkip={handleSkip} />;
+  return (
+    <OnboardingFlow 
+      onComplete={handleComplete} 
+      onSkip={handleSkip}
+      onCelebrationChange={setIsCelebrating}
+    />
+  );
 }
