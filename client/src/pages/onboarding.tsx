@@ -29,7 +29,17 @@ export default function Onboarding() {
       navigate("/");
       redirectedRef.current = true;
     } else if ((user as any).onboardingCompleted) {
-      console.log("[Onboarding] Already completed - redirecting to /dashboard");
+      // FIXED: Check if we JUST completed (celebration showing) vs. stale visit
+      // If celebrating, let the modal handle navigation to avoid interrupting UX
+      const justCompleted = sessionStorage.getItem('onboarding_just_completed');
+      
+      if (justCompleted) {
+        console.log("[Onboarding] Just completed - letting celebration modal handle navigation");
+        sessionStorage.removeItem('onboarding_just_completed'); // Clear flag
+        return; // Don't redirect - modal will handle it
+      }
+      
+      console.log("[Onboarding] Already completed (stale visit) - redirecting to /dashboard");
       navigate("/dashboard");
       redirectedRef.current = true;
     }

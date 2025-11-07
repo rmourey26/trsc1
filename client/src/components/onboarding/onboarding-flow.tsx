@@ -197,6 +197,8 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCompletionData(data);
       if (!isSkippingRef.current) {
+        // FIXED: Set flag to prevent useEffect redirect while celebration shows
+        sessionStorage.setItem('onboarding_just_completed', 'true');
         setShowCelebration(true);
       }
     },
