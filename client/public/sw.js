@@ -1,7 +1,7 @@
-const CACHE_NAME = 'saverflow-v2';
-const STATIC_CACHE = 'saverflow-static-v2';
-const RUNTIME_CACHE = 'saverflow-runtime-v2';
-const IMAGE_CACHE = 'saverflow-images-v2';
+const CACHE_NAME = 'saverflow-v3';
+const STATIC_CACHE = 'saverflow-static-v3';
+const RUNTIME_CACHE = 'saverflow-runtime-v3';
+const IMAGE_CACHE = 'saverflow-images-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -191,9 +191,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (request.destination === 'script') {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   if (
     request.destination === 'style' ||
-    request.destination === 'script' ||
     request.destination === 'font'
   ) {
     event.respondWith(
