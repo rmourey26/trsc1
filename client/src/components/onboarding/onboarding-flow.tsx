@@ -21,7 +21,8 @@ import {
   Mail,
   MessageSquare,
   TrendingUp,
-  Building2
+  Building2,
+  Loader2
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -128,55 +129,93 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
     mutationFn: async (goalsData: Goal[]) => {
       const validGoals = goalsData.filter(g => g.name && g.targetAmount);
       for (const goal of validGoals) {
-        await apiRequest("POST", "/api/goals", {
+        const res = await apiRequest("POST", "/api/goals", {
           name: goal.name,
           targetAmount: goal.targetAmount,
           currentAmount: "0",
           deadline: goal.deadline ? new Date(goal.deadline) : null,
         });
+        await res.json(); // Ensure response is consumed
       }
+    },
+    onError: (error: any) => {
+      console.error("Failed to create goals:", error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to save your goals. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
   // Update preferences mutation
   const updatePreferencesMutation = useMutation({
     mutationFn: async (preferences: any) => {
-      return apiRequest("PATCH", "/api/user/profile", preferences);
+      const res = await apiRequest("PATCH", "/api/user/profile", preferences);
+      return await res.json();
+    },
+    onError: (error: any) => {
+      console.error("Failed to update preferences:", error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to save your preferences. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
   // Generate sample data mutation
   const generateSampleDataMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("POST", "/api/onboarding/sample-data", {});
+      const res = await apiRequest("POST", "/api/onboarding/sample-data", {});
+      return await res.json();
+    },
+    onError: (error: any) => {
+      console.error("Failed to generate sample data:", error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to load sample data. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
   // Complete onboarding mutation
   const completeOnboardingMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("POST", "/api/onboarding/complete", {});
+      const res = await apiRequest("POST", "/api/onboarding/complete", {});
+      return await res.json();
     },
     onSuccess: async (data) => {
       localStorage.removeItem("onboarding_progress");
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      
-      // Parse the response
-      const response = await data.json();
-      setCompletionData(response);
+      setCompletionData(data);
       setShowCelebration(true);
+    },
+    onError: (error: any) => {
+      console.error("Failed to complete onboarding:", error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to complete setup. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
   const handleNext = async () => {
     try {
+      // Step 2: Save goals
       if (currentStep === 2) {
         const validGoals = goals.filter(g => g.name && g.targetAmount);
         if (validGoals.length > 0) {
           await createGoalsMutation.mutateAsync(validGoals);
         }
+        // Advance to next step
+        setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+        return;
       }
 
+      // Step 4: Save notification preferences
       if (currentStep === 4) {
         await updatePreferencesMutation.mutateAsync({
           notificationPreferences: {
@@ -186,28 +225,30 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
             weeklyDigest,
           },
         });
+        // Advance to next step
+        setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+        return;
       }
 
+      // Step 5: Save privacy preferences and complete
       if (currentStep === 5) {
         await updatePreferencesMutation.mutateAsync({
           nudgePreferences: {
             enabled: nudgesEnabled,
           },
         });
+        // Complete onboarding
+        await completeOnboardingMutation.mutateAsync();
+        // Don't advance - celebration modal will be shown
+        return;
       }
 
-      if (currentStep === totalSteps) {
-        await completeOnboardingMutation.mutateAsync();
-      } else {
-        setCurrentStep(prev => Math.min(prev + 1, totalSteps));
-      }
+      // For steps without mutations, just advance
+      setCurrentStep(prev => Math.min(prev + 1, totalSteps));
     } catch (error) {
+      // Error is already handled by mutation's onError callback
+      // Just log it here for debugging
       console.error("Error in onboarding step:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save your progress. Please try again.",
-        variant: "destructive",
-      });
     }
   };
 
@@ -292,7 +333,7 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
   };
 
   const handleSkipBankConnection = () => {
-    setCurrentStep(4);
+    handleSkipAll();
   };
 
   const isLoading = createGoalsMutation.isPending || 
@@ -683,7 +724,7 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                         {currentStep < totalSteps && currentStep !== 3 && (
                           <Button
                             variant="ghost"
-                            onClick={() => setCurrentStep(prev => prev + 1)}
+                            onClick={handleSkipAll}
                             disabled={isLoading}
                             data-testid="button-skip"
                           >
@@ -698,7 +739,10 @@ export function OnboardingFlow({ onComplete, onSkip, onStartTutorial, userName }
                         data-testid="button-next"
                       >
                         {isLoading ? (
-                          "Processing..."
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Processing...
+                          </>
                         ) : currentStep === totalSteps ? (
                           <>
                             Complete Setup

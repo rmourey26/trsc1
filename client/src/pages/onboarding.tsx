@@ -47,5 +47,9 @@ export default function Onboarding() {
     navigate("/dashboard");
   };
 
-  return <OnboardingFlow onComplete={handleComplete} />;
+  const handleSkip = () => {
+    navigate("/dashboard");
+  };
+
+  return <OnboardingFlow onComplete={handleComplete} onSkip={handleSkip} />;
 }
