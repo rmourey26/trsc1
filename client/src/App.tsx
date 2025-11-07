@@ -45,6 +45,7 @@ import About from "@/pages/about";
 import HowItWorks from "@/pages/how-it-works";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
+import Contact from "@/pages/contact";
 import Pricing from "@/pages/pricing";
 import Security from "@/pages/security";
 import Blog from "@/pages/blog";
@@ -272,6 +273,7 @@ function Router() {
       <Route path="/how-it-works" component={HowItWorks} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
+      <Route path="/contact" component={Contact} />
       <Route path="/pricing" component={Pricing} />
       <Route path="/security" component={Security} />
       <Route path="/blog" component={Blog} />

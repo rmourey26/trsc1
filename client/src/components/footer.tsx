@@ -141,13 +141,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a
-                  href="mailto:hello@saverflow.com"
-                  className="text-slate-400 hover:text-white transition-colors"
-                  data-testid="link-footer-contact"
-                >
-                  Contact
-                </a>
+                <Link href="/contact">
+                  <span className="text-slate-400 hover:text-white transition-colors cursor-pointer" data-testid="link-footer-contact">
+                    Contact
+                  </span>
+                </Link>
               </li>
             </ul>
           </div>
@@ -230,7 +228,7 @@ export function Footer() {
         <div className="border-t border-slate-800 py-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-col md:flex-row items-center gap-4 text-sm text-slate-500">
-              <p>&copy; 2025 SaverFlow, Inc. All rights reserved.</p>
+              <p>&copy; 2024 SaverFlow. All rights reserved.</p>
               <div className="hidden md:block w-1 h-1 rounded-full bg-slate-700" />
               <p>Made with care in San Francisco, CA</p>
             </div>

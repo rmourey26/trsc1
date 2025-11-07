@@ -47,6 +47,12 @@ const organizationCreateSchema = z.object({
 const inviteMemberSchema = z.object({
   email: z.string().email("Valid email is required"),
 });
+
+const contactFormSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Valid email is required"),
+  message: z.string().min(10, "Message must be at least 10 characters"),
+});
 import { ZodError } from "zod";
 import OpenAI from "openai";
 import { calculateFlowScore } from "./utils/flowscore";
@@ -801,6 +807,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: "Unable to process your request. Please try again later.",
         "data-testid": "waitlist-error"
+      });
+    }
+  });
+
+  // ===== CONTACT FORM ENDPOINT =====
+  
+  // Contact form - Public endpoint for contact form submissions
+  const contactRateLimiter = createRateLimiter();
+  
+  app.post("/api/contact", contactRateLimiter, async (req: Request, res: Response) => {
+    const startTime = Date.now();
+    
+    try {
+      // Validate request body with Zod schema
+      const validatedData = contactFormSchema.parse(req.body);
+      const { name, email, message } = validatedData;
+
+      logger.info(`[Contact Form] Received message from: ${email}`);
+
+      // In a production environment, you would:
+      // 1. Send an email notification to support@saverflow.com
+      // 2. Store the message in a database for tracking
+      // For now, we'll just log it and return success
+      
+      console.log(`[Contact Form] Name: ${name}, Email: ${email}, Message: ${message}`);
+
+      // Enforce minimum 500ms delay to prevent rapid submissions
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 500) {
+        await enforceMinDelay(500 - elapsed);
+      }
+
+      res.json({
+        success: true,
+        message: "Thank you for contacting us! We'll respond within 24 hours.",
+      });
+    } catch (error) {
+      logger.error(`[Contact Form] Error: ${error}`);
+
+      // Enforce minimum delay even for errors
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 500) {
+        await enforceMinDelay(500 - elapsed);
+      }
+
+      // Handle Zod validation errors
+      if (error instanceof ZodError) {
+        const firstError = error.errors[0];
+        return res.status(400).json({
+          success: false,
+          message: firstError.message || "Please fill out all required fields correctly.",
+        });
+      }
+
+      // Generic error response
+      res.status(500).json({
+        success: false,
+        message: "Unable to send your message. Please try again later.",
       });
     }
   });

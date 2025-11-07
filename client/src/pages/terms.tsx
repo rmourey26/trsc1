@@ -217,6 +217,29 @@ export default function Terms() {
         </div>
       </section>
 
+      {/* Legal Links */}
+      <section className="pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto">
+          <Card className="p-6 bg-muted/30 border-primary/20">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <p className="text-sm font-medium">Related Legal Pages</p>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <Link href="/privacy">
+                  <span className="text-primary hover:underline cursor-pointer" data-testid="link-terms-privacy">
+                    Privacy Policy
+                  </span>
+                </Link>
+                <Link href="/contact">
+                  <span className="text-primary hover:underline cursor-pointer" data-testid="link-terms-contact">
+                    Contact Us
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="max-w-4xl mx-auto text-center space-y-6">
