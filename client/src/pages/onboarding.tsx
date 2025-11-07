@@ -1,29 +1,38 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { OnboardingFlow } from "@/components/onboarding";
 
 export default function Onboarding() {
+  const renderCount = useRef(0);
+  renderCount.current++;
+  console.log(`[Onboarding RENDER #${renderCount.current}]`);
+  
   const [, navigate] = useLocation();
+  const redirectedRef = useRef(false);
 
   const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["/api/auth/user"],
     retry: false,
   });
 
-  // Redirect to landing page if not authenticated
+  // Consolidated auth and onboarding check - only redirect once
   useEffect(() => {
-    if (!userLoading && !user) {
+    console.log(`[Onboarding EFFECT] userLoading=${userLoading}, hasUser=${!!user}, onboardingCompleted=${(user as any)?.onboardingCompleted}, redirected=${redirectedRef.current}`);
+    
+    if (redirectedRef.current) return;
+    if (userLoading) return;
+    
+    if (!user) {
+      console.log("[Onboarding] Not authenticated - redirecting to /");
       navigate("/");
-    }
-  }, [user, userLoading, navigate]);
-
-  // Redirect to dashboard if onboarding is already completed
-  useEffect(() => {
-    if (user && (user as any).onboardingCompleted) {
+      redirectedRef.current = true;
+    } else if ((user as any).onboardingCompleted) {
+      console.log("[Onboarding] Already completed - redirecting to /dashboard");
       navigate("/dashboard");
+      redirectedRef.current = true;
     }
-  }, [user, navigate]);
+  }, [user, userLoading]);
 
   // Show loading while checking auth or when redirecting
   if (userLoading || (user && (user as any).onboardingCompleted)) {

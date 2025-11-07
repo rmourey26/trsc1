@@ -62,15 +62,25 @@ import AccessibilitySettings from "@/pages/accessibility-settings";
 import { useEffect, useRef, useState } from "react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const renderCount = useRef(0);
+  renderCount.current++;
+  console.log(`[DashboardLayout RENDER #${renderCount.current}]`);
+  
   const { user, isLoading, isAuthenticated } = useAuth();
   const [location, navigate] = useLocation();
+  const redirectedRef = useRef(false);
 
   useEffect(() => {
+    console.log(`[DashboardLayout EFFECT] isLoading=${isLoading}, isAuthenticated=${isAuthenticated}, redirected=${redirectedRef.current}`);
+    
+    if (redirectedRef.current) return;
+    
     if (!isLoading && !isAuthenticated) {
-      // Redirect to landing page when not authenticated
+      console.log("[DashboardLayout] Not authenticated - redirecting to /");
       navigate("/");
+      redirectedRef.current = true;
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [isAuthenticated, isLoading]);
 
   if (isLoading) {
     return (
@@ -177,6 +187,9 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Home() {
+  const renderCount = useRef(0);
+  renderCount.current++;
+  
   const { user, isAuthenticated, isLoading } = useAuth();
   const [location, navigate] = useLocation();
   const isInstalled = useIsInstalled();
@@ -188,7 +201,7 @@ function Home() {
     const urlParams = new URLSearchParams(window.location.search);
     const justLoggedOut = urlParams.has('logout');
     
-    console.log("[Home] Auth state check:", { 
+    console.log(`[Home RENDER #${renderCount.current}] Auth state check:`, { 
       isLoading, 
       isAuthenticated, 
       hasUser: !!user,
@@ -235,7 +248,7 @@ function Home() {
     } else {
       console.log("[Home] User NOT authenticated - staying on landing page");
     }
-  }, [isAuthenticated, isLoading, user, navigate]);
+  }, [isAuthenticated, isLoading, user]);
 
   return <Landing />;
 }

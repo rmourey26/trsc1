@@ -1,9 +1,12 @@
 // Reference: blueprint:javascript_log_in_with_replit
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export function useAuth() {
+  const renderCount = useRef(0);
+  renderCount.current++;
+  
   // Use dev auth endpoint in development, regular auth in production
   const authEndpoint = import.meta.env.DEV ? "/api/dev/auth" : "/api/auth/user";
   
@@ -13,13 +16,13 @@ export function useAuth() {
     retry: false,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 
   // Debug logging to identify stale cache issues
   useEffect(() => {
-    console.log(`[useAuth] State: hasUser=${!!user}, userEmail=${(user as any)?.email || 'N/A'}, isLoading=${isLoading}, hasError=${!!error}`);
+    console.log(`[useAuth RENDER #${renderCount.current}] State: hasUser=${!!user}, userEmail=${(user as any)?.email || 'N/A'}, isLoading=${isLoading}, hasError=${!!error}`);
   }, [user, isLoading, error]);
 
   return {

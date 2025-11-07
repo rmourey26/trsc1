@@ -51,7 +51,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { daysUntilTrialExpires, isTrialExpired } from "@/lib/subscription";
 import { format } from "date-fns";
@@ -71,7 +71,12 @@ interface UserData {
 }
 
 export default function Dashboard() {
+  const renderCount = useRef(0);
+  renderCount.current++;
+  console.log(`[Dashboard RENDER #${renderCount.current}]`);
+  
   const [, navigate] = useLocation();
+  const onboardingRedirectRef = useRef(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [dismissBanner, setDismissBanner] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -259,12 +264,16 @@ export default function Dashboard() {
     },
   });
 
-  // Onboarding redirect effect
+  // Onboarding redirect effect - only redirect once
   useEffect(() => {
+    if (onboardingRedirectRef.current) return;
+    
     if (user && !(user as any).onboardingCompleted && !accounts?.length) {
+      console.log("[Dashboard] Onboarding not completed - redirecting");
       navigate("/onboarding");
+      onboardingRedirectRef.current = true;
     }
-  }, [user, accounts, navigate]);
+  }, [user, accounts]);
 
   // Show welcome modal for first-time users (only if onboarding is completed but tutorial not completed)
   useEffect(() => {
