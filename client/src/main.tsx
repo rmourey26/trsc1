@@ -34,4 +34,27 @@ createRoot(document.getElementById("root")!).render(
 
 if (import.meta.env.PROD) {
   registerServiceWorker();
+} else {
+  console.log('[SW] Development mode - unregistering all service workers to prevent caching issues');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      if (registrations.length > 0) {
+        Promise.all(registrations.map(reg => reg.unregister())).then(() => {
+          console.log('[SW] All service workers unregistered in dev mode');
+        });
+      }
+    });
+    
+    caches.keys().then((cacheNames) => {
+      if (cacheNames.length > 0) {
+        Promise.all(
+          cacheNames
+            .filter((name) => name.startsWith('saverflow-'))
+            .map((name) => caches.delete(name))
+        ).then(() => {
+          console.log('[SW] All SaverFlow caches cleared in dev mode');
+        });
+      }
+    });
+  }
 }
